@@ -11,7 +11,7 @@ const { createTunnel } = require('./tunnel');
 const { createNgrok } = require('./ngrok');
 const { createUpdater } = require('./updater');
 
-const VERSION = '2026.11.30-10'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.11.30-11'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -259,7 +259,7 @@ function broadcast(event, data) {
   for (const res of clients) res.write(msg);
 }
 
-setInterval(() => broadcast('time', { now: Date.now() }), 20000);
+setInterval(() => broadcast('time', { now: Date.now() }), 10000); // ngrok/Cloudflare jim ulanishni uzmasligi uchun tez-tez signal
 
 // ---- Jonli efir: telefon kamerasi -> zaldagi ekran (WebRTC, server faqat signal uzatadi) ----
 const liveCams = new Set();

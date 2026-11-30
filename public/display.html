@@ -710,8 +710,10 @@ function connect() {
   es.addEventListener('time', (e) => { timeOffset = JSON.parse(e.data).now - Date.now(); });
   es.addEventListener('reload', () => location.reload());
   es.addEventListener('live', (e) => onLive(JSON.parse(e.data)));
-  es.onopen = () => { $('#status').style.display = 'none'; };
-  es.onerror = () => { $('#status').style.display = 'block'; };
+  let errT = 0;
+  es.onopen = () => { clearTimeout(errT); errT = 0; $('#status').style.display = 'none'; };
+  // qisqa uzilishlarda (EventSource o'zi qayta ulanadi) ogohlantirish ko'rsatmaymiz
+  es.onerror = () => { if (!errT && !isPreview) errT = setTimeout(() => { $('#status').style.display = 'block'; }, 6000); };
 }
 
 document.addEventListener('click', () => {
