@@ -6,6 +6,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const crypto = require('crypto');
 
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
@@ -13,6 +14,10 @@ const PUBLIC_DIR = path.join(ROOT, 'public');
 const UPLOAD_DIR = path.join(ROOT, 'uploads');
 const STATE_FILE = path.join(ROOT, 'state.json');
 const MAX_UPLOAD = 500 * 1024 * 1024; // 500 MB
+const CONFIG_FILE = path.join(ROOT, 'config.json'); // parol (shifrlangan) va kirgan qurilmalar
+const COOKIE = 'uno_session';
+const SESSION_DAYS = 365; // telefon ilovasi bir yil davomida qayta parol so'ramaydi
+const MIN_PASSWORD = 4;
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
@@ -63,6 +68,117 @@ function loadState() {
 
 function saveState() {
   fs.writeFile(STATE_FILE, JSON.stringify(state, null, 2), () => {});
+}
+
+
+// ---- Parol va kirish (admin panel himoyasi) ----
+let config = loadConfig();
+
+function loadConfig() {
+  try {
+    return { sessions: {}, ...JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) };
+  } catch {
+    return { sessions: {} };
+  }
+}
+
+function saveConfig() {
+  fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2));
+}
+
+function hashPassword(password, salt) {
+  return crypto.scryptSync(String(password), salt, 64).toString('hex');
+}
+
+function setPassword(password) {
+  config.salt = crypto.randomBytes(16).toString('hex');
+  config.passwordHash = hashPassword(password, config.salt);
+}
+
+function checkPassword(password) {
+  if (!config.passwordHash) return false;
+  const a = Buffer.from(hashPassword(password, config.salt), 'hex');
+  const b = Buffer.from(config.passwordHash, 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+const sha = (t) => crypto.createHash('sha256').update(t).digest('hex');
+
+function parseCookies(req) {
+  const out = {};
+  for (const part of (req.headers.cookie || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}
+
+function deviceName(req) {
+  const ua = req.headers['user-agent'] || '';
+  if (/iPhone/i.test(ua)) return 'iPhone';
+  if (/iPad/i.test(ua)) return 'iPad';
+  if (/Android/i.test(ua)) return 'Android';
+  if (/Windows/i.test(ua)) return 'Windows kompyuter';
+  if (/Mac OS/i.test(ua)) return 'Mac';
+  return 'Qurilma';
+}
+
+function createSession(req, res) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const now = Date.now();
+  config.sessions[sha(token)] = { device: deviceName(req), created: now, lastSeen: now };
+  saveConfig();
+  res.setHeader('Set-Cookie',
+    `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`);
+}
+
+function currentSessionId(req) {
+  const token = parseCookies(req)[COOKIE];
+  if (!token) return null;
+  const id = sha(token);
+  const s = config.sessions[id];
+  if (!s) return null;
+  if (Date.now() - s.lastSeen > SESSION_DAYS * 86400 * 1000) {
+    delete config.sessions[id];
+    saveConfig();
+    return null;
+  }
+  if (Date.now() - s.lastSeen > 3600 * 1000) { // soatiga bir marta yangilash
+    s.lastSeen = Date.now();
+    saveConfig();
+  }
+  return id;
+}
+
+function clearCookie(res) {
+  res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+}
+
+function isLocal(req) {
+  const a = req.socket.remoteAddress || '';
+  return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
+}
+
+// Parolni taxmin qilishdan himoya: 5 ta noto'g'ri urinishdan keyin 1 daqiqa kutish
+const attempts = new Map();
+function loginBlocked(ip) {
+  const a = attempts.get(ip);
+  return a && a.until > Date.now() ? Math.ceil((a.until - Date.now()) / 1000) : 0;
+}
+function loginFailed(ip) {
+  const a = attempts.get(ip) || { count: 0, until: 0 };
+  a.count++;
+  if (a.count >= 5) { a.until = Date.now() + 60 * 1000; a.count = 0; }
+  attempts.set(ip, a);
+}
+
+if (process.argv.includes('--reset-password')) {
+  delete config.passwordHash;
+  delete config.salt;
+  config.sessions = {};
+  saveConfig();
+  console.log('\n  Parol o‘chirildi. Serverni ishga tushirib, kompyuterning o‘zida yangi parol o‘rnating.\n');
+  process.exit(0);
 }
 
 // ---- Server-Sent Events: monitor sahifasi shu orqali yangilanishlarni oladi ----
@@ -173,16 +289,105 @@ function insideDir(dir, file) {
 // ---- So'rovlarni qayta ishlash ----
 const ALLOWED_KEYS = Object.keys(DEFAULT_STATE).filter((k) => k !== 'rev');
 
+const readJson = async (req) => JSON.parse((await readBody(req, 1024 * 1024)).toString('utf8') || '{}');
+
+function redirect(res, to) {
+  res.writeHead(302, { Location: to, 'Cache-Control': 'no-store' });
+  res.end();
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const p = decodeURIComponent(url.pathname);
+  const ip = req.socket.remoteAddress || '';
 
   try {
-    if (p === '/') {
-      res.writeHead(302, { Location: '/control' });
-      return res.end();
+    // Boshqa saytlardan yuborilgan so'rovlarni rad etish
+    if (req.method !== 'GET' && req.headers.origin) {
+      let originHost = '';
+      try { originHost = new URL(req.headers.origin).host; } catch {}
+      if (originHost !== req.headers.host) return send(res, 403, { error: 'Ruxsat yo‘q' });
     }
-    if (p === '/control') return serveFile(req, res, path.join(PUBLIC_DIR, 'control.html'));
+
+    const sid = currentSessionId(req);
+
+    if (p === '/') return redirect(res, '/control');
+    if (p === '/login') {
+      if (sid) return redirect(res, '/control');
+      return serveFile(req, res, path.join(PUBLIC_DIR, 'login.html'));
+    }
+
+    // ---- Kirish API ----
+    if (p === '/api/auth/status') {
+      return send(res, 200, { hasPassword: !!config.passwordHash, isLocal: isLocal(req), loggedIn: !!sid });
+    }
+
+    if (p === '/api/auth/setup' && req.method === 'POST') {
+      if (config.passwordHash) return send(res, 400, { error: 'Parol allaqachon o‘rnatilgan' });
+      if (!isLocal(req)) return send(res, 403, { error: 'Parolni faqat kompyuterning o‘zida o‘rnatish mumkin' });
+      const { password } = await readJson(req);
+      if (!password || String(password).length < MIN_PASSWORD) {
+        return send(res, 400, { error: `Parol kamida ${MIN_PASSWORD} ta belgidan iborat bo‘lsin` });
+      }
+      setPassword(password);
+      createSession(req, res);
+      return send(res, 200, { ok: true });
+    }
+
+    if (p === '/api/auth/login' && req.method === 'POST') {
+      const wait = loginBlocked(ip);
+      if (wait) return send(res, 429, { error: `Juda ko‘p noto‘g‘ri urinish. ${wait} soniyadan keyin qayta urining` });
+      const { password } = await readJson(req);
+      if (!checkPassword(password)) {
+        loginFailed(ip);
+        return send(res, 401, { error: 'Parol noto‘g‘ri' });
+      }
+      attempts.delete(ip);
+      createSession(req, res);
+      return send(res, 200, { ok: true });
+    }
+
+    if (p === '/api/auth/logout' && req.method === 'POST') {
+      if (sid) { delete config.sessions[sid]; saveConfig(); }
+      clearCookie(res);
+      return send(res, 200, { ok: true });
+    }
+
+    // ---- Shu yerdan pastdagi hamma narsa parol talab qiladi (monitor ekranidan tashqari) ----
+    const open = p === '/display' || p === '/events' || p.startsWith('/uploads/') ||
+      (!p.startsWith('/api/') && p !== '/control' && p !== '/control.html');
+    if (!open && !sid) {
+      if (p === '/control' || p === '/control.html') return redirect(res, '/login');
+      return send(res, 401, { error: 'Avval tizimga kiring' });
+    }
+
+    if (p === '/api/auth/sessions' && req.method === 'GET') {
+      const list = Object.entries(config.sessions)
+        .map(([id, s]) => ({ ...s, current: id === sid }))
+        .sort((a, b) => b.lastSeen - a.lastSeen);
+      return send(res, 200, list);
+    }
+
+    if (p === '/api/auth/change' && req.method === 'POST') {
+      const { current, next } = await readJson(req);
+      if (!checkPassword(current)) return send(res, 400, { error: 'Joriy parol noto‘g‘ri' });
+      if (!next || String(next).length < MIN_PASSWORD) {
+        return send(res, 400, { error: `Yangi parol kamida ${MIN_PASSWORD} ta belgidan iborat bo‘lsin` });
+      }
+      setPassword(next);
+      // Parol o'zgarganda boshqa hamma qurilmalar chiqarib yuboriladi
+      config.sessions = { [sid]: config.sessions[sid] };
+      saveConfig();
+      return send(res, 200, { ok: true });
+    }
+
+    if (p === '/api/auth/logout-others' && req.method === 'POST') {
+      config.sessions = { [sid]: config.sessions[sid] };
+      saveConfig();
+      return send(res, 200, { ok: true });
+    }
+
+    if (p === '/control' || p === '/control.html') return serveFile(req, res, path.join(PUBLIC_DIR, 'control.html'));
     if (p === '/display') return serveFile(req, res, path.join(PUBLIC_DIR, 'display.html'));
 
     if (p === '/events') {
@@ -207,7 +412,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/state' && req.method === 'GET') return send(res, 200, state);
 
     if (p === '/api/state' && req.method === 'POST') {
-      const body = JSON.parse((await readBody(req, 1024 * 1024)).toString('utf8') || '{}');
+      const body = await readJson(req);
       for (const k of ALLOWED_KEYS) if (k in body) state[k] = body[k];
       state.rev = (state.rev || 0) + 1;
       saveState();
@@ -265,6 +470,9 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`  Monitor ekrani:    http://localhost:${PORT}/display`);
   for (const ip of localAddresses()) {
     console.log(`  Telefondan (Wi-Fi): http://${ip}:${PORT}/control`);
+  }
+  if (!config.passwordHash) {
+    console.log('\n  DIQQAT: parol hali o‘rnatilmagan. Boshqaruv panelini shu kompyuterda ochib, parol o‘rnating.');
   }
   console.log('\n  To‘xtatish uchun: Ctrl + C\n');
 });

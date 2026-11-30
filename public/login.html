@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UNO Monitor">
+<meta name="theme-color" content="#2563eb">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.json">
+<title>UNO Monitor — Kirish</title>
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --text:#1d2129; --muted:#6b7280; --line:#e3e5e8; --accent:#2563eb; --danger:#dc2626; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111317; --card:#1b1e24; --text:#e8eaed; --muted:#9aa0a6; --line:#2c3038; --accent:#4f8cff; --danger:#f05252; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px;
+         background:var(--bg); color:var(--text); font:16px/1.45 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+  .card { width:100%; max-width:380px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:28px 22px; }
+  .logo { width:72px; height:72px; border-radius:16px; display:block; margin:0 auto 14px; }
+  h1 { font-size:21px; text-align:center; margin:0 0 4px; }
+  p.sub { text-align:center; color:var(--muted); margin:0 0 20px; font-size:14px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:12px 0 4px; }
+  input { width:100%; font:inherit; font-size:16px; padding:12px; border-radius:10px; border:1px solid var(--line);
+          background:var(--bg); color:var(--text); }
+  button { width:100%; margin-top:18px; font:inherit; padding:13px; border-radius:10px; border:0; background:var(--accent);
+           color:#fff; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  button:disabled { opacity:.6; }
+  .err { color:var(--danger); font-size:14px; margin-top:12px; min-height:20px; text-align:center; }
+  .note { color:var(--muted); font-size:14px; text-align:center; }
+  form, .note { display:none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <img class="logo" src="/apple-touch-icon.png" alt="">
+  <h1>UNO Monitor</h1>
+  <p class="sub" id="sub">Admin panel</p>
+
+  <form id="login">
+    <label for="pw">Parol</label>
+    <input type="password" id="pw" autocomplete="current-password" required autofocus>
+    <button type="submit">Kirish</button>
+  </form>
+
+  <form id="setup">
+    <label for="np1">Yangi parol</label>
+    <input type="password" id="np1" autocomplete="new-password" required minlength="4">
+    <label for="np2">Parolni takrorlang</label>
+    <input type="password" id="np2" autocomplete="new-password" required minlength="4">
+    <button type="submit">Parolni o‘rnatish</button>
+  </form>
+
+  <div class="note" id="nosetup">
+    Parol hali o‘rnatilmagan.<br>Monitor ulangan <b>kompyuterning o‘zida</b> boshqaruv panelini oching
+    (<code>http://localhost:8080/control</code>) va parol o‘rnating. Keyin shu sahifani yangilang.
+  </div>
+
+  <div class="err" id="err"></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const err = (m) => { $('#err').textContent = m || ''; };
+
+async function post(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Xatolik');
+  return j;
+}
+
+async function submit(form, path, body) {
+  const btn = form.querySelector('button');
+  btn.disabled = true; err();
+  try { await post(path, body); location.replace('/control'); }
+  catch (e) { err(e.message); btn.disabled = false; }
+}
+
+$('#login').onsubmit = (e) => {
+  e.preventDefault();
+  submit(e.target, '/api/auth/login', { password: $('#pw').value });
+};
+
+$('#setup').onsubmit = (e) => {
+  e.preventDefault();
+  if ($('#np1').value !== $('#np2').value) return err('Parollar bir xil emas');
+  submit(e.target, '/api/auth/setup', { password: $('#np1').value });
+};
+
+(async () => {
+  const s = await (await fetch('/api/auth/status')).json();
+  if (s.loggedIn) return location.replace('/control');
+  if (s.hasPassword) { $('#login').style.display = 'block'; $('#pw').focus(); }
+  else if (s.isLocal) { $('#sub').textContent = 'Admin panel uchun parol o‘ylab toping'; $('#setup').style.display = 'block'; $('#np1').focus(); }
+  else { $('#nosetup').style.display = 'block'; }
+})();
+</script>
+</body>
+</html>

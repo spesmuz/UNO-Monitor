@@ -46,6 +46,19 @@ iPhone'dan **Rasm va videolar** bo'limiga bosib, galereyadan rasm yoki video tan
 - Ba'zi mehmonlar uchun Wi‑Fi'lar (Guest) qurilmalarni bir-biridan ajratib qo'yadi. Bunday holda asosiy Wi‑Fi'ga ulaning.
 - Wi‑Fi router kompyuterga har safar yangi manzil berishi mumkin. Bunda QR-kodni qaytadan skaner qiling yoki routerda kompyuter uchun doimiy IP manzil belgilang.
 
+## 5. Parol (admin panel himoyasi)
+
+Boshqaruv paneli parol bilan himoyalangan. Monitor ekrani (`/display`) parolsiz ochiladi, chunki u faqat ko'rsatadi, boshqara olmaydi.
+
+- **Birinchi ishga tushirish:** panelni **kompyuterning o'zida** oching (`start.bat` uni avtomatik ochadi) va parol o'ylab toping. Xavfsizlik uchun parolni faqat kompyuterning o'zida o'rnatish mumkin, telefondan emas.
+- **iPhone'da:** bosh ekrandagi "UNO Monitor" ilovasini ochib, parolni bir marta kiriting. Ilova uni 1 yil eslab qoladi.
+- **Parolni o'zgartirish:** panelning **"Xavfsizlik"** bo'limida. Parol o'zgartirilganda boshqa barcha qurilmalar avtomatik chiqarib yuboriladi.
+- **Kirgan qurilmalar:** "Xavfsizlik" bo'limida ro'yxati ko'rinadi. **"Boshqa qurilmalarni chiqarish"** tugmasi bilan hammasini chiqarib yuborish mumkin.
+- Ketma-ket 5 marta noto'g'ri parol kiritilsa, o'sha qurilmadan 1 daqiqa davomida kirib bo'lmaydi.
+- **Parolni unutsangiz:** serverni (qora oynani) yoping, **`parolni-tiklash.bat`** ni ishga tushiring, keyin `start.bat` orqali kompyuterda yangi parol o'rnating.
+
+Parol `config.json` faylida ochiq matn ko'rinishida emas, shifrlangan (scrypt) holda saqlanadi.
+
 ## Foydali eslatmalar
 
 - Yuklangan rasm va videolar `uploads/` papkasida saqlanadi. Oxirgi tanlangan holat `state.json` faylida saqlanadi, shuning uchun kompyuter qayta yoqilganda ham monitor o'sha narsani ko'rsatadi.
