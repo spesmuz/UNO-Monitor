@@ -4,7 +4,7 @@ UNO ichidagi monitorni kompyuter (yoki shu Wi‑Fi'ga ulangan telefon) orqali bo
 
 Monitor kompyuterga **HDMI** orqali ulangan. Dastur kompyuterda kichik server ishga tushiradi:
 
-- **Boshqaruv paneli** (`/control`): monitorga nima chiqishini tanlaysiz.
+- **Boshqaruv paneli** (`/control`): monitorga nima chiqishini tanlaysiz. Kompyuterda yoki **iPhone**'da ochiladi.
 - **Monitor ekrani** (`/display`): monitorda to'liq ekran holatida ochiladi va paneldagi o'zgarishlarni darhol ko'rsatadi.
 
 Monitorga chiqarish mumkin bo'lgan narsalar: **matn**, **rasm**, **video**, **slayd-shou** (bir nechta rasm/video navbatma-navbat), **veb-sahifa**, **soat** va **qora ekran**.
@@ -32,11 +32,19 @@ Shunda kompyuterda bemalol ishlaysiz, monitorda esa faqat UNO Monitor ekrani tur
    - Qo'lda ochish ham mumkin: brauzerda `http://localhost:8080/display` ni oching, oynani monitorga suring va **F11** ni bosing.
 3. Kiosk rejimidan chiqish uchun: **Alt + F4**.
 
-## 4. Telefondan boshqarish
+## 4. iPhone orqali boshqarish
 
-Telefon kompyuter bilan bir xil Wi‑Fi tarmoqda bo'lsa, boshqaruv panelining pastki qismida ko'rsatilgan manzilni (masalan `http://192.168.1.25:8080/control`) telefon brauzerida oching.
+1. iPhone kompyuter bilan **bir xil Wi‑Fi** tarmoqqa ulangan bo'lsin.
+2. Kompyuterdagi boshqaruv panelining pastida **QR-kod** chiqadi. iPhone **Kamera** ilovasini unga tuting va chiqqan havolani bosing. Yoki panelda ko'rsatilgan manzilni (masalan `http://192.168.1.25:8080/control`) Safari'ga qo'lda yozing.
+3. Safari'da **Ulashish (□↑) → "Bosh ekranga qo'shish"** ni bosing. Shunda "UNO Monitor" ikonkasi paydo bo'ladi va panel ilova kabi ochiladi.
 
-Birinchi ishga tushirishda Windows **"Brandmauer" (Firewall)** ruxsat so'rasa, **"Xususiy tarmoqlar" (Private networks)** uchun ruxsat bering.
+iPhone'dan **Rasm va videolar** bo'limiga bosib, galereyadan rasm yoki video tanlab yuklasa bo'ladi.
+
+**iPhone panelni ochmasa:**
+- Birinchi ishga tushirishda Windows **Firewall** ruxsat so'raydi: **"Xususiy tarmoqlar" (Private networks)** uchun ruxsat bering.
+- Windows'da Wi‑Fi tarmog'i **"Xususiy" (Private)** turida bo'lsin: Sozlamalar → Tarmoq va Internet → Wi‑Fi → tarmoq nomi → "Xususiy tarmoq".
+- Ba'zi mehmonlar uchun Wi‑Fi'lar (Guest) qurilmalarni bir-biridan ajratib qo'yadi. Bunday holda asosiy Wi‑Fi'ga ulaning.
+- Wi‑Fi router kompyuterga har safar yangi manzil berishi mumkin. Bunda QR-kodni qaytadan skaner qiling yoki routerda kompyuter uchun doimiy IP manzil belgilang.
 
 ## Foydali eslatmalar
 

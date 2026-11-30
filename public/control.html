@@ -2,7 +2,15 @@
 <html lang="uz">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UNO Monitor">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2563eb">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.json">
 <title>UNO Monitor — Boshqaruv</title>
 <style>
   :root { --bg:#f4f5f7; --card:#fff; --text:#1d2129; --muted:#6b7280; --line:#e3e5e8; --accent:#2563eb; --danger:#dc2626; }
@@ -54,6 +62,26 @@
   .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#111; color:#fff;
            padding:10px 16px; border-radius:8px; opacity:0; transition:opacity .3s; pointer-events:none; }
   .toast.show { opacity:1; }
+  #qr { width:180px; height:180px; background:#fff; padding:10px; border-radius:10px; }
+  #qr svg, #qr img { width:100%; height:100%; display:block; }
+  .phone { display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+  .steps { margin:8px 0 0; padding-left:20px; color:var(--muted); font-size:14px; }
+  /* Telefon (iPhone) uchun */
+  @media (max-width: 640px) {
+    header { padding:10px 12px; padding-top:max(10px, env(safe-area-inset-top)); }
+    header h1 { font-size:17px; }
+    main { padding:12px 12px 96px; gap:12px; }
+    .card { padding:14px; }
+    .modes { grid-template-columns:repeat(3, 1fr); }
+    .modes button { padding:14px 4px; }
+    input[type=text], input[type=url], input[type=number], textarea, select { font-size:16px; } /* iOS zoom qilmasligi uchun */
+    .media { grid-template-columns:repeat(2, 1fr); }
+    .applybar { position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--line);
+                padding:10px 12px; padding-bottom:max(10px, env(safe-area-inset-bottom)); margin:0 !important; z-index:6; }
+    .applybar button { width:100%; flex:1 1 auto !important; padding:14px; font-size:16px; }
+    .desktop-only { display:none !important; }
+  }
+  button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .check { display:flex; gap:8px; align-items:center; margin-top:10px; color:var(--text); font-size:14px; }
 </style>
 </head>
@@ -62,7 +90,7 @@
   <h1>UNO Monitor</h1>
   <div class="row" style="flex:0 1 auto; gap:8px; align-items:center">
     <span id="screens" class="pill off">Monitor ulanmagan</span>
-    <a class="btn" href="/display" target="_blank">Ekranni ochish</a>
+    <a class="btn desktop-only" href="/display" target="_blank">Ekranni ochish</a>
     <button id="reload" title="Monitor sahifasini qayta yuklash">Qayta yuklash</button>
   </div>
 </header>
@@ -114,7 +142,7 @@
       <label class="check" data-only="video slideshow"><input type="checkbox" id="muted"> Ovozsiz</label>
     </div>
 
-    <div class="row" style="margin-top:16px">
+    <div class="row applybar" style="margin-top:16px">
       <button class="primary" id="apply" style="flex:0 0 auto">Monitorga chiqarish</button>
     </div>
   </section>
@@ -126,14 +154,25 @@
     <div class="media" id="media" style="margin-top:12px"></div>
   </section>
 
-  <section class="card addr">
-    <h2>Telefondan boshqarish</h2>
-    <p class="muted">Telefon kompyuter bilan bir xil Wi‑Fi tarmoqda bo‘lsa, quyidagi manzilni telefon brauzerida oching:</p>
-    <div id="addrs"></div>
+  <section class="card addr desktop-only" id="phoneCard">
+    <h2>iPhone orqali boshqarish</h2>
+    <div class="phone">
+      <div id="qr"></div>
+      <div style="flex:1 1 260px">
+        <ol class="steps">
+          <li>iPhone kompyuter bilan <b>bir xil Wi‑Fi</b> tarmoqqa ulangan bo‘lsin.</li>
+          <li>iPhone <b>Kamera</b> ilovasini QR-kodga tuting va chiqqan havolani bosing.</li>
+          <li>Safari'da <b>Ulashish (□↑) → “Bosh ekranga qo‘shish”</b> ni bosing. Panel ilova kabi ochiladigan bo‘ladi.</li>
+        </ol>
+        <p class="muted" style="margin-top:10px">Yoki manzilni Safari'ga qo‘lda yozing:</p>
+        <div id="addrs"></div>
+      </div>
+    </div>
   </section>
 </main>
 <div class="toast" id="toast"></div>
 
+<script src="/qrcode.js"></script>
 <script>
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -272,9 +311,16 @@ drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); upload
 
 async function loadInfo() {
   const info = await api('/api/info');
-  $('#addrs').innerHTML = info.addresses.length
-    ? info.addresses.map(a => `<p><code>http://${a}:${info.port}/control</code></p>`).join('')
-    : '<p class="muted">Wi‑Fi manzili topilmadi.</p>';
+  const urls = info.addresses.map(a => `http://${a}:${info.port}/control`);
+  $('#addrs').innerHTML = urls.length
+    ? urls.map(u => `<p><code>${u}</code></p>`).join('')
+    : '<p class="muted">Wi‑Fi manzili topilmadi. Kompyuter Wi‑Fi’ga ulanganini tekshiring.</p>';
+  if (urls.length && window.qrcode) {
+    const q = qrcode(0, 'M'); q.addData(urls[0]); q.make();
+    $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  } else {
+    $('#qr').style.display = 'none';
+  }
 }
 
 // Ulangan monitorlar sonini kuzatish
