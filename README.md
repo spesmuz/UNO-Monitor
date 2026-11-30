@@ -105,13 +105,17 @@ Shundan keyin telefondagi **UNO pulti** ikonkasi istalgan joyda ishlaydi.
 - Video telefondan kompyuterga to'g'ridan-to'g'ri boradi: telefon va kompyuter **bir xil Wi‑Fi**'da bo'lsa, eng yaxshi ishlaydi.
 - Ovozli efir uchun ekranni `ekran.bat` orqali oching (brauzer ovozni avtomatik bloklamasligi uchun).
 
-## 9. Telefondan yangilash
+## 9. Bir marta o'rnatish va avtomatik yangilanish
 
-Yangi versiyalar ZIP'siz o'rnatiladi: pultda **⚙️ Sozlamalar → Dastur yangilanishi → Tekshirish → Yangilash**.
-Kompyuterdagi dastur yangi versiyani GitHub'dan o'zi yuklab oladi, o'rnatadi va qayta ishga tushadi. Zaldagi ekran va pult yangi versiyaga o'zi o'tadi.
+**Bir marta o'rnatish:** papkadagi **`ornatish.bat`** ni ishga tushiring. Dastur kompyuter yoqilganda o'zi ishga tushadi (xohlasangiz zaldagi ekran ham). Bekor qilish: `ornatishni-bekor-qilish.bat`.
+
+**Avtomatik yangilanish:** dastur har 30 daqiqada GitHub'da yangi versiya bor-yo'qligini tekshiradi va bo'lsa o'zi o'rnatib, qayta ishga tushadi. Zaldagi ekran va pult yangi versiyaga o'zi o'tadi. Jonli efir paytida yangilanmaydi.
+Pultda **⚙️ Sozlamalar → Dastur yangilanishi** bo'limida avtomatik yangilashni o'chirish yoki darhol tekshirish mumkin.
 Parol, sozlamalar, suratlar va `start.bat` tegilmaydi.
 
 - Repo yopiq (private) bo'lsa, bir marta GitHub token kiritiladi (Sozlamalarda yo'riqnoma bor).
+
+**`ekran.bat`** ikkinchi monitor bor-yo'qligini o'zi aniqlaydi: bo'lsa ekranni o'sha monitorda, bo'lmasa shu monitorda ochadi.
 
 ## Foydali eslatmalar
 

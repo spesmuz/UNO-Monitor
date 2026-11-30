@@ -134,7 +134,7 @@ function photosChanged() {
 }
 
 // ---- Parol va kirish (admin panel himoyasi) ----
-const config = { sessions: {}, moderation: true, publicUpload: true, ...readJsonFile(CONFIG_FILE, {}) };
+const config = { sessions: {}, moderation: true, publicUpload: true, autoUpdate: true, ...readJsonFile(CONFIG_FILE, {}) };
 if (!config.liveKey) config.liveKey = crypto.randomBytes(16).toString('hex'); // kamera sahifasi uchun maxfiy kalit
 const saveConfig = () => writeJsonFile(CONFIG_FILE, config);
 saveConfig();
@@ -338,6 +338,29 @@ const guestRateOk = (gid, ip) => rateOk('g:' + gid, 20) && rateOk('ip:' + ip, 60
 const PUBLIC_PATHS = new Set(['/guest', '/api/guest/info', '/api/guest/mine', '/api/guest/upload', '/icon-192.png', '/apple-touch-icon.png', '/favicon.ico',
   '/live', '/api/live/events', '/api/live/begin', '/api/live/end', '/api/live/signal']); // jonli efir yo'llari kalit bilan tekshiriladi
 const allowedFromInternet = (p, req) => viaRemotePanel(req) || PUBLIC_PATHS.has(p) || p.startsWith('/uploads/guests/');
+
+// ---- Avtomatik yangilanish (telefondan tugma bosmasdan) ----
+const lastAuto = { time: 0, result: '' };
+let autoBusy = false;
+async function autoUpdateTick() {
+  if (!config.autoUpdate || autoBusy) return;
+  if (state.scene === 'live') return; // jonli efir paytida yangilamaymiz — keyingi tekshiruvda
+  autoBusy = true;
+  try {
+    const r = await updater.check();
+    lastAuto.time = Date.now();
+    if (!r.available) { lastAuto.result = 'Eng so‘nggi versiya'; return; }
+    const remote = await updater.apply();
+    lastAuto.result = 'Yangilandi: ' + (remote.message || remote.sha);
+    console.log('\n  Avtomatik yangilandi: ' + (remote.message || remote.sha) + '. Dastur qayta ishga tushmoqda…\n');
+    setTimeout(() => process.exit(42), 500);
+  } catch (e) {
+    lastAuto.time = Date.now();
+    lastAuto.result = 'Xato: ' + e.message;
+  } finally {
+    autoBusy = false;
+  }
+}
 
 // ---- Yordamchi funksiyalar ----
 function send(res, code, body, type = 'application/json; charset=utf-8') {
@@ -772,9 +795,14 @@ const server = http.createServer(async (req, res) => {
 
     // ---- Telefondan yangilash ----
     if (p === '/api/update/check' && M === 'GET') {
-      const base = { version: VERSION, local: updater.localVersion(), hasToken: !!config.githubToken };
+      const base = { version: VERSION, local: updater.localVersion(), hasToken: !!config.githubToken, autoUpdate: !!config.autoUpdate, lastAuto };
       try { return send(res, 200, { ...base, ...(await updater.check()) }); }
       catch (e) { return send(res, 200, { ...base, error: e.message }); }
+    }
+    if (p === '/api/update/auto' && M === 'POST') {
+      config.autoUpdate = !!(await readJson(req)).on;
+      saveConfig();
+      return send(res, 200, { ok: true, autoUpdate: config.autoUpdate });
     }
     if (p === '/api/update/token' && M === 'POST') {
       updater.setToken((await readJson(req)).token || '');
@@ -827,5 +855,8 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`  Mehmonlar sahifasi (Wi-Fi): ${lanGuestUrl()}`);
   if (config.publicUpload) tunnel.start();
   if (config.ngrokToken && config.ngrokDomain) ngrok.start(config.ngrokToken, config.ngrokDomain);
+  // Avtomatik yangilanish: ishga tushgandan 1 daqiqa keyin, so'ng har 30 daqiqada
+  setTimeout(autoUpdateTick, Number(process.env.AUTO_UPDATE_DELAY_MS) || 60 * 1000);
+  setInterval(autoUpdateTick, 30 * 60 * 1000);
   console.log('\n  To‘xtatish uchun: Ctrl + C\n');
 });

@@ -549,6 +549,7 @@
   </div>
 
   <div class="group"><div class="gt">Dastur yangilanishi</div>
+    <div class="row"><span class="lbl grow">Avtomatik yangilash<small>Har 30 daqiqada tekshiradi va o‘zi o‘rnatadi</small></span><input type="checkbox" class="switch" id="autoUpd"></div>
     <div class="row"><span class="lbl grow">Joriy versiya<small id="updLocal">—</small></span><button class="btn sm" id="updCheck">Tekshirish</button></div>
     <div class="row"><div class="status" id="updStatus">Tekshirilmagan</div></div>
     <div class="row hidden" id="updRow"><button class="btn gold full" id="updApply"><span data-icon="refresh"></span>Yangilash</button></div>
@@ -1133,6 +1134,7 @@ async function checkUpdate() {
     const r = await api('/api/update/check');
     $('#updLocal').textContent = r.version + (r.local && r.local.date ? ' · ' + fmtWhen(r.local.date) : '');
     $('#ghToken').placeholder = r.hasToken ? 'saqlangan' : 'github_pat_…';
+    $('#autoUpd').checked = !!r.autoUpdate;
     if (r.error) { st.className = 'status bad'; st.textContent = r.error; $('#updRow').classList.add('hidden'); return; }
     if (r.available) {
       st.className = 'status ok'; st.textContent = 'Yangi versiya bor: ' + (r.remote.message || '') + ' (' + fmtWhen(r.remote.date) + ')';
@@ -1141,6 +1143,7 @@ async function checkUpdate() {
   } catch (e) { st.className = 'status bad'; st.textContent = e.message; }
 }
 $('#updCheck').onclick = checkUpdate;
+$('#autoUpd').onchange = async (e) => { await post('/api/update/auto', { on: e.target.checked }); toast(e.target.checked ? 'Avtomatik yangilash yoqildi' : 'Avtomatik yangilash o‘chirildi'); };
 $('#ghSave').onclick = async () => { await post('/api/update/token', { token: $('#ghToken').value.trim() }); $('#ghToken').value = ''; toast('Saqlandi'); checkUpdate(); };
 $('#updApply').onclick = async () => {
   if (!confirm('Dastur yangilansinmi? Ekran bir necha soniya o‘chib-yonadi.')) return;
