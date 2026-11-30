@@ -30,6 +30,13 @@
   .rec { width:84px; height:84px; border-radius:50%; border:4px solid rgba(255,255,255,.9); background:transparent; padding:6px; cursor:pointer; }
   .rec i { display:block; width:100%; height:100%; border-radius:50%; background:var(--red); transition:all .25s; box-shadow:0 6px 18px rgba(255,60,60,.5); }
   .rec.on i { border-radius:12px; transform:scale(.55); }
+  .lenses { display:none; gap:8px; padding:5px; border-radius:999px; background:rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.12);
+            backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+  .lenses button { min-width:44px; height:38px; padding:0 10px; border-radius:999px; border:0; background:transparent; color:#fff; font:700 14px system-ui, sans-serif; cursor:pointer; }
+  .lenses button.on { background:rgba(255,255,255,.18); color:var(--gold-hi); }
+  .zoomrow { display:none; align-items:center; gap:10px; width:min(420px, 86vw); font:600 13px system-ui, sans-serif; color:#eee; }
+  .zoomrow input { flex:1; accent-color:var(--gold); }
+  .stab { display:none; font-size:12px; color:var(--ok); font-weight:700; }
   .msg { text-align:center; font-size:14px; color:#eee; max-width:520px; text-shadow:0 1px 3px rgba(0,0,0,.8); }
   .msg.err { color:#ffb4ad; }
   /* Tik holatda: efirni to'smaydigan maslahat */
@@ -59,6 +66,8 @@
 </div>
 
 <div class="bottom">
+  <div class="lenses" id="lenses"></div>
+  <div class="zoomrow" id="zoomRow"><span>Zoom</span><input type="range" id="zoom" step="0.1"><span id="zoomV">1×</span></div>
   <div class="msg" id="msg">«Efirni boshlash» tugmasini bosing — zaldagi ekran o‘zi jonli videoga o‘tadi.</div>
   <div class="row">
     <button class="icon-btn" id="mic" title="Ovoz"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -76,6 +85,8 @@ const withKey = (u) => (key ? u + (u.includes('?') ? '&' : '?') + 'k=' + encodeU
 const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] };
 
 let stream = null, facing = 'environment', audio = false, live = false;
+let deviceId = '';      // tanlangan orqa kamera (0.5× / 1× / 2–3×)
+let lensList = [];      // [{id, label, kind, zoom}]
 const peers = new Map(); // ekran id -> RTCPeerConnection
 
 function setMsg(t, err) { const m = $('#msg'); m.textContent = t; m.className = 'msg' + (err ? ' err' : ''); }
@@ -93,10 +104,13 @@ async function startCamera() {
     return false;
   }
   try {
-    const s = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
-      audio,
-    });
+    // iPhone bir vaqtda ikkita kamerani ocha olmaydi — avval eskisini yopamiz
+    if (stream) stream.getVideoTracks().forEach((t) => t.stop());
+    const base = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
+    const video = facing === 'environment' && deviceId ? { ...base, deviceId: { exact: deviceId } } : { ...base, facingMode: facing };
+    let s;
+    try { s = await navigator.mediaDevices.getUserMedia({ video, audio }); }
+    catch (e) { if (!deviceId) throw e; deviceId = ''; s = await navigator.mediaDevices.getUserMedia({ video: { ...base, facingMode: facing }, audio }); }
     const old = stream;
     stream = s;
     $('#v').srcObject = s;
@@ -112,6 +126,8 @@ async function startCamera() {
       }
     }
     if (old) old.getTracks().forEach((t) => t.stop());
+    await setupLenses();
+    setupZoom();
     return true;
   } catch (e) {
     $('#tapStart').style.display = 'flex'; // ba'zi iPhone'larda kamera faqat tugma bosilganda yonadi
@@ -174,6 +190,58 @@ async function end() {
 
 $('#rec').onclick = () => (live ? end() : begin());
 $('#flip').onclick = async () => { facing = facing === 'environment' ? 'user' : 'environment'; await startCamera(); };
+
+// ---------- iPhone'ning uchala orqa kamerasi: 0.5× (ultra keng), 1× (asosiy), 2×/3× (telefoto) ----------
+function lensKind(label) {
+  const l = label.toLowerCase();
+  if (/front|передн|facetime/.test(l)) return 'front';
+  if (/dual|triple|двойн|тройн/.test(l)) return 'virtual';
+  if (/ultra|сверхширок|ультраширок/.test(l)) return 'ultra';
+  if (/tele|телефото/.test(l)) return 'tele';
+  if (/back|задн|orqa|rear|environment/.test(l)) return 'wide';
+  return 'other';
+}
+async function setupLenses() {
+  const box = $('#lenses');
+  box.innerHTML = '';
+  if (facing !== 'environment') { box.style.display = 'none'; return; }
+  let devs = [];
+  try { devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput' && d.label); } catch {}
+  const pick = (k) => devs.find((d) => lensKind(d.label) === k);
+  const order = [['ultra', '0.5×'], ['wide', '1×'], ['tele', /3/.test((pick('tele') || {}).label || '') ? '3×' : '2×']];
+  lensList = order.map(([k, label]) => ({ k, label, dev: pick(k) })).filter((x) => x.dev);
+  const curId = stream && stream.getVideoTracks()[0] && stream.getVideoTracks()[0].getSettings().deviceId;
+  if (lensList.length < 2) { box.style.display = 'none'; return; } // bitta kamera bo'lsa — zoom slayderi yetarli
+  for (const L of lensList) {
+    const b = document.createElement('button');
+    b.textContent = L.label;
+    b.classList.toggle('on', L.dev.deviceId === (deviceId || curId));
+    b.onclick = async () => {
+      if (deviceId === L.dev.deviceId) return;
+      deviceId = L.dev.deviceId;
+      setMsg(L.k === 'ultra' ? 'Ultra keng kamera (0.5×)' : L.k === 'tele' ? `Telefoto kamera (${L.label})` : 'Asosiy kamera (1×)');
+      await startCamera();
+    };
+    box.append(b);
+  }
+  box.style.display = 'flex';
+}
+
+// Kamera raqamli zoomni qo'llasa — slayder (iOS 17+ Safari)
+function setupZoom() {
+  const row = $('#zoomRow'), inp = $('#zoom');
+  const t = stream && stream.getVideoTracks()[0];
+  const cap = t && t.getCapabilities ? t.getCapabilities() : {};
+  if (!cap.zoom || cap.zoom.max <= cap.zoom.min) { row.style.display = 'none'; return; }
+  inp.min = cap.zoom.min; inp.max = Math.min(cap.zoom.max, cap.zoom.min * 10); inp.step = 0.1;
+  inp.value = (t.getSettings().zoom || cap.zoom.min);
+  $('#zoomV').textContent = (+inp.value).toFixed(1) + '×';
+  row.style.display = 'flex';
+  inp.oninput = () => {
+    $('#zoomV').textContent = (+inp.value).toFixed(1) + '×';
+    t.applyConstraints({ advanced: [{ zoom: +inp.value }] }).catch(() => {});
+  };
+}
 $('#mic').onclick = async () => {
   audio = !audio;
   $('#mic').classList.toggle('on', audio);
