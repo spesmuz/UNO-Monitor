@@ -8,6 +8,11 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-start "" http://localhost:8080/control
+rem 8080-portni band qilib turgan eski UNO Monitor jarayonini yopish
+for /f "tokens=5" %%p in ('netstat -ano ^| findstr /r /c:":8080 .*LISTENING"') do (
+  echo Eski dastur yopilmoqda ^(PID %%p^)...
+  taskkill /f /pid %%p >nul 2>nul
+)
+start "" cmd /c "timeout /t 3 >nul & start http://localhost:8080/control"
 node server.js
 pause

@@ -694,7 +694,7 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/users' && M === 'GET') return send(res, 200, usersSummary());
 
-    if (p === '/api/info') return send(res, 200, { port: PORT, addresses: localAddresses(), screens: screenCount() });
+    if (p === '/api/info') return send(res, 200, { version: VERSION, port: PORT, addresses: localAddresses(), screens: screenCount() });
 
     if (p.startsWith('/uploads/')) {
       const file = path.join(UPLOAD_DIR, p.slice('/uploads/'.length));
@@ -710,8 +710,20 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+const VERSION = '2026.11.30-3';
+
+server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE') {
+    console.log(`\n  XATO: ${PORT}-port band — UNO Monitor (eski versiyasi) allaqachon ishlab turibdi.`);
+    console.log('  Boshqa qora oynalarni yoping (yoki kompyuterni qayta yoqing) va start.bat ni qayta ishga tushiring.\n');
+  } else {
+    console.log('\n  XATO: ' + e.message + '\n');
+  }
+  process.exit(1);
+});
+
 server.listen(PORT, '0.0.0.0', () => {
-  console.log('\n  UNO Monitor ishga tushdi\n');
+  console.log(`\n  UNO Monitor ishga tushdi (versiya ${VERSION})\n`);
   console.log(`  Boshqaruv paneli:   http://localhost:${PORT}/control`);
   console.log(`  Zaldagi ekran:      http://localhost:${PORT}/display`);
   for (const ip of localAddresses()) console.log(`  iPhone'dan (Wi-Fi): http://${ip}:${PORT}/control`);
