@@ -1,5 +1,50 @@
 # UNO Monitor
 
-UNO ichidagi monitorlarni boshqarish loyihasi.
+UNO ichidagi monitorni kompyuter (yoki shu Wi‑Fi'ga ulangan telefon) orqali boshqarish dasturi.
 
-> Loyiha UNO-Kids repozitoriyasidan alohida yuritiladi.
+Monitor kompyuterga **HDMI** orqali ulangan. Dastur kompyuterda kichik server ishga tushiradi:
+
+- **Boshqaruv paneli** (`/control`): monitorga nima chiqishini tanlaysiz.
+- **Monitor ekrani** (`/display`): monitorda to'liq ekran holatida ochiladi va paneldagi o'zgarishlarni darhol ko'rsatadi.
+
+Monitorga chiqarish mumkin bo'lgan narsalar: **matn**, **rasm**, **video**, **slayd-shou** (bir nechta rasm/video navbatma-navbat), **veb-sahifa**, **soat** va **qora ekran**.
+
+## 1. O'rnatish (bir marta)
+
+1. [nodejs.org](https://nodejs.org) saytidan **Node.js LTS** versiyasini yuklab o'rnating.
+2. Ushbu repozitoriyani yuklab oling: GitHub'da **Code → Download ZIP**, keyin arxivdan chiqaring.
+
+## 2. Monitorni "Kengaytirish" rejimiga o'tkazish
+
+Hozir monitor kompyuter ekranini **takrorlaydi** (dublikat). Bu rejimda monitorda faqat kompyuter ekranidagi narsa ko'rinadi. Monitorda alohida narsa ko'rsatish uchun:
+
+- Klaviaturada **Win + P** ni bosing va **"Kengaytirish" (Extend)** ni tanlang.
+
+Shunda kompyuterda bemalol ishlaysiz, monitorda esa faqat UNO Monitor ekrani turadi.
+
+> Takrorlash rejimida qolsangiz ham dastur ishlaydi, faqat monitorda kompyuter ekranining o'zi ko'rinadi.
+
+## 3. Ishga tushirish
+
+1. **`start.bat`** faylini ikki marta bosing. Server ishga tushadi va brauzerda boshqaruv paneli ochiladi. Bu qora oynani yopmang.
+2. **`ekran.bat`** faylini ikki marta bosing. Monitor ekrani ikkinchi monitorda to'liq ekran holatida ochiladi.
+   - Ekran asosiy monitorda ochilib qolsa, `ekran.bat` faylini Bloknot (Notepad) bilan oching va `set X=1920` qatoridagi sonni asosiy monitoringiz kengligiga moslang.
+   - Qo'lda ochish ham mumkin: brauzerda `http://localhost:8080/display` ni oching, oynani monitorga suring va **F11** ni bosing.
+3. Kiosk rejimidan chiqish uchun: **Alt + F4**.
+
+## 4. Telefondan boshqarish
+
+Telefon kompyuter bilan bir xil Wi‑Fi tarmoqda bo'lsa, boshqaruv panelining pastki qismida ko'rsatilgan manzilni (masalan `http://192.168.1.25:8080/control`) telefon brauzerida oching.
+
+Birinchi ishga tushirishda Windows **"Brandmauer" (Firewall)** ruxsat so'rasa, **"Xususiy tarmoqlar" (Private networks)** uchun ruxsat bering.
+
+## Foydali eslatmalar
+
+- Yuklangan rasm va videolar `uploads/` papkasida saqlanadi. Oxirgi tanlangan holat `state.json` faylida saqlanadi, shuning uchun kompyuter qayta yoqilganda ham monitor o'sha narsani ko'rsatadi.
+- Video ovozli bo'lishi uchun "Ovozsiz" belgisini olib tashlang. Brauzer ovozni bloklasa, `ekran.bat` orqali ochilgan ekranda bu muammo bo'lmaydi.
+- Portni o'zgartirish: `set PORT=9000 && node server.js`.
+
+## Kompyuter yoqilganda avtomatik ishga tushirish (ixtiyoriy)
+
+1. **Win + R** ni bosib, `shell:startup` deb yozing va Enter bosing.
+2. Ochilgan papkaga `start.bat` va `ekran.bat` fayllarining **yorliqlarini** (Shortcut) qo'ying.

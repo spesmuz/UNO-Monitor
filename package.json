@@ -1,0 +1,13 @@
+{
+  "name": "uno-monitor",
+  "version": "1.0.0",
+  "description": "UNO ichidagi monitorni kompyuter yoki telefon orqali boshqarish",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}

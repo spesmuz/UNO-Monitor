@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNO Monitor — Ekran</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #stage > * { width: 100%; height: 100%; border: 0; }
+  .text { display: flex; align-items: center; justify-content: center; text-align: center;
+          padding: 4vw; box-sizing: border-box; font-family: system-ui, "Segoe UI", Arial, sans-serif;
+          font-weight: 700; line-height: 1.15; white-space: pre-wrap; word-break: break-word; }
+  .clock { display: flex; flex-direction: column; align-items: center; justify-content: center;
+           font-family: system-ui, "Segoe UI", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  .clock .t { font-size: 22vw; font-weight: 700; line-height: 1; }
+  .clock .d { font-size: 4vw; opacity: .75; margin-top: 2vw; }
+  img, video { object-fit: contain; background: #000; }
+  .fade { animation: fade .6s ease; }
+  @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+  #status { position: fixed; bottom: 12px; right: 16px; color: #f55; font: 14px system-ui, sans-serif;
+            background: rgba(0,0,0,.6); padding: 4px 10px; border-radius: 6px; display: none; }
+  #hint { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); color: #fff;
+          font: 16px system-ui, sans-serif; background: rgba(40,40,40,.85); padding: 8px 16px;
+          border-radius: 8px; transition: opacity .5s; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="status">Server bilan aloqa yo‘q…</div>
+<div id="hint">To‘liq ekran uchun shu yerni bosing yoki F11</div>
+<script>
+const stage = document.getElementById('stage');
+const statusEl = document.getElementById('status');
+const hint = document.getElementById('hint');
+let current = null;
+let timers = [];
+const DAYS = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
+const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+
+function clearTimers() { timers.forEach(clearInterval); timers = []; }
+
+function el(tag, props = {}) { return Object.assign(document.createElement(tag), props); }
+
+function mediaEl(src, s, isLoopSingle = true) {
+  const isVideo = /\.(mp4|webm|mov|mkv)$/i.test(decodeURIComponent(src));
+  let node;
+  if (isVideo) {
+    node = el('video', { src, autoplay: true, muted: !!s.muted, loop: isLoopSingle, playsInline: true });
+    node.muted = !!s.muted;
+    node.play().catch(() => { node.muted = true; node.play().catch(() => {}); });
+  } else {
+    node = el('img', { src });
+  }
+  node.style.objectFit = s.fit || 'contain';
+  node.classList.add('fade');
+  return node;
+}
+
+function render(s) {
+  clearTimers();
+  stage.innerHTML = '';
+  document.body.style.background = s.bgColor || '#000';
+
+  switch (s.mode) {
+    case 'text': {
+      const d = el('div', { className: 'text fade', textContent: s.text || '' });
+      d.style.color = s.textColor; d.style.background = s.bgColor;
+      d.style.fontSize = (s.textSize || 10) + 'vw';
+      stage.append(d);
+      break;
+    }
+    case 'image':
+    case 'video':
+      if (s.media) stage.append(mediaEl(s.media, s));
+      break;
+    case 'web':
+      if (s.url) stage.append(el('iframe', { src: s.url, allow: 'autoplay; fullscreen', className: 'fade' }));
+      break;
+    case 'clock': {
+      const d = el('div', { className: 'clock fade' });
+      d.style.color = s.textColor; d.style.background = s.bgColor;
+      const t = el('div', { className: 't' }), dt = el('div', { className: 'd' });
+      d.append(t, dt); stage.append(d);
+      const tick = () => {
+        const now = new Date();
+        const p2 = (n) => String(n).padStart(2, '0');
+        t.textContent = `${p2(now.getHours())}:${p2(now.getMinutes())}:${p2(now.getSeconds())}`;
+        dt.textContent = `${DAYS[now.getDay()]}, ${now.getDate()}-${MONTHS[now.getMonth()]} ${now.getFullYear()}-yil`;
+      };
+      tick(); timers.push(setInterval(tick, 1000));
+      break;
+    }
+    case 'slideshow': {
+      const list = s.slideshow || [];
+      if (!list.length) break;
+      let i = 0;
+      const show = () => {
+        stage.innerHTML = '';
+        const src = list[i % list.length];
+        const node = mediaEl(src, s, list.length === 1);
+        stage.append(node);
+        clearTimers();
+        if (node.tagName === 'VIDEO' && list.length > 1) {
+          node.onended = () => { i++; show(); };
+        } else if (list.length > 1) {
+          timers.push(setInterval(() => { i++; show(); }, Math.max(2, s.interval || 8) * 1000));
+        }
+      };
+      show();
+      break;
+    }
+    case 'black':
+    default:
+      document.body.style.background = '#000';
+  }
+}
+
+function connect() {
+  const es = new EventSource(new URLSearchParams(location.search).has('preview') ? '/events?role=preview' : '/events?role=display');
+  es.addEventListener('state', (e) => { current = JSON.parse(e.data); render(current); });
+  es.addEventListener('reload', () => location.reload());
+  es.onopen = () => { statusEl.style.display = 'none'; };
+  es.onerror = () => { statusEl.style.display = 'block'; };
+}
+
+document.addEventListener('click', () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+});
+document.addEventListener('fullscreenchange', () => { hint.style.opacity = document.fullscreenElement ? 0 : 1; });
+setTimeout(() => { hint.style.opacity = 0; }, 6000);
+if (new URLSearchParams(location.search).has('preview')) { hint.remove(); document.body.style.cursor = 'default'; }
+
+connect();
+</script>
+</body>
+</html>

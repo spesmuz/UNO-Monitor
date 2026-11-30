@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNO Monitor — Boshqaruv</title>
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --text:#1d2129; --muted:#6b7280; --line:#e3e5e8; --accent:#2563eb; --danger:#dc2626; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111317; --card:#1b1e24; --text:#e8eaed; --muted:#9aa0a6; --line:#2c3038; --accent:#4f8cff; --danger:#f05252; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, "Segoe UI", Arial, sans-serif; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px;
+           background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  .pill { font-size:13px; padding:3px 10px; border-radius:999px; background:var(--bg); color:var(--muted); }
+  .pill.on { color:#16a34a; } .pill.off { color:var(--danger); }
+  main { max-width:960px; margin:0 auto; padding:16px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card h2 { font-size:15px; margin:0 0 12px; }
+  .modes { display:grid; grid-template-columns:repeat(auto-fill, minmax(110px,1fr)); gap:8px; }
+  .modes button { padding:12px 8px; }
+  .modes button.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button, .btn { font:inherit; padding:9px 14px; border-radius:8px; border:1px solid var(--line);
+                 background:var(--card); color:var(--text); cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.danger { color:var(--danger); }
+  button:hover { filter:brightness(.97); }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  input[type=text], input[type=url], input[type=number], textarea, select {
+    width:100%; font:inherit; padding:9px 10px; border-radius:8px; border:1px solid var(--line);
+    background:var(--bg); color:var(--text); }
+  textarea { min-height:90px; resize:vertical; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:end; }
+  .row > * { flex:1 1 140px; }
+  header .row > * { flex:0 0 auto; }
+  input[type=color] { width:100%; height:40px; border:1px solid var(--line); border-radius:8px; background:none; padding:2px; }
+  .panel { display:none; } .panel.show { display:block; }
+  .media { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:10px; }
+  .m { border:2px solid var(--line); border-radius:10px; overflow:hidden; background:var(--bg); position:relative; }
+  .m.sel { border-color:var(--accent); }
+  .m .thumb { aspect-ratio:16/9; width:100%; object-fit:cover; display:block; background:#000; cursor:pointer; }
+  .m .meta { padding:6px 8px; font-size:12px; display:flex; gap:6px; align-items:center; justify-content:space-between; }
+  .m .meta span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .m .meta button { padding:2px 8px; font-size:12px; }
+  .m .order { position:absolute; top:6px; left:6px; background:var(--accent); color:#fff; border-radius:999px;
+              min-width:22px; height:22px; font-size:12px; display:flex; align-items:center; justify-content:center; padding:0 6px; }
+  .drop { border:2px dashed var(--line); border-radius:10px; padding:18px; text-align:center; color:var(--muted); cursor:pointer; }
+  .drop.over { border-color:var(--accent); color:var(--accent); }
+  .muted { color:var(--muted); font-size:13px; }
+  .addr code { background:var(--bg); padding:2px 6px; border-radius:6px; }
+  #preview { width:100%; aspect-ratio:16/9; border:1px solid var(--line); border-radius:10px; background:#000; display:block; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#111; color:#fff;
+           padding:10px 16px; border-radius:8px; opacity:0; transition:opacity .3s; pointer-events:none; }
+  .toast.show { opacity:1; }
+  .check { display:flex; gap:8px; align-items:center; margin-top:10px; color:var(--text); font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>UNO Monitor</h1>
+  <div class="row" style="flex:0 1 auto; gap:8px; align-items:center">
+    <span id="screens" class="pill off">Monitor ulanmagan</span>
+    <a class="btn" href="/display" target="_blank">Ekranni ochish</a>
+    <button id="reload" title="Monitor sahifasini qayta yuklash">Qayta yuklash</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Monitorda hozir</h2>
+    <iframe id="preview" src="/display?preview=1" tabindex="-1"></iframe>
+  </section>
+
+  <section class="card">
+    <h2>Nima ko‘rsatilsin?</h2>
+    <div class="modes" id="modes">
+      <button data-mode="text">Matn</button>
+      <button data-mode="image">Rasm</button>
+      <button data-mode="video">Video</button>
+      <button data-mode="slideshow">Slayd-shou</button>
+      <button data-mode="web">Veb-sahifa</button>
+      <button data-mode="clock">Soat</button>
+      <button data-mode="black">Qora ekran</button>
+    </div>
+
+    <div class="panel" data-panel="text clock">
+      <div data-only="text">
+        <label>Matn</label>
+        <textarea id="text"></textarea>
+      </div>
+      <div class="row">
+        <div><label>Matn rangi</label><input type="color" id="textColor"></div>
+        <div><label>Fon rangi</label><input type="color" id="bgColor"></div>
+        <div data-only="text"><label>Matn o‘lchami</label><input type="number" id="textSize" min="1" max="40" step="0.5"></div>
+      </div>
+    </div>
+
+    <div class="panel" data-panel="web">
+      <label>Veb-sahifa manzili</label>
+      <input type="url" id="url" placeholder="https://...">
+      <p class="muted">Ba’zi saytlar (masalan Google, Instagram) boshqa sahifa ichida ochilishni taqiqlaydi. YouTube uchun “embed” havolasidan foydalaning: https://www.youtube.com/embed/VIDEO_ID?autoplay=1&mute=1</p>
+    </div>
+
+    <div class="panel" data-panel="image video slideshow">
+      <p class="muted" id="mediaHint"></p>
+      <div class="row">
+        <div><label>Joylashuv</label>
+          <select id="fit"><option value="contain">To‘liq ko‘rinsin (chetlari qora)</option><option value="cover">Ekranni to‘ldirsin (kesiladi)</option></select>
+        </div>
+        <div data-only="slideshow"><label>Rasm almashish vaqti (soniya)</label><input type="number" id="interval" min="2" max="600"></div>
+      </div>
+      <label class="check" data-only="video slideshow"><input type="checkbox" id="muted"> Ovozsiz</label>
+    </div>
+
+    <div class="row" style="margin-top:16px">
+      <button class="primary" id="apply" style="flex:0 0 auto">Monitorga chiqarish</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Rasm va videolar</h2>
+    <div class="drop" id="drop">Fayllarni shu yerga tashlang yoki bosib tanlang<br><span class="muted">Rasm: JPG, PNG, GIF, WEBP · Video: MP4, WEBM</span></div>
+    <input type="file" id="file" multiple accept="image/*,video/*" hidden>
+    <div class="media" id="media" style="margin-top:12px"></div>
+  </section>
+
+  <section class="card addr">
+    <h2>Telefondan boshqarish</h2>
+    <p class="muted">Telefon kompyuter bilan bir xil Wi‑Fi tarmoqda bo‘lsa, quyidagi manzilni telefon brauzerida oching:</p>
+    <div id="addrs"></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+let state = {};
+let draft = {};
+let media = [];
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+function fillForm() {
+  for (const id of ['text', 'textColor', 'bgColor', 'textSize', 'url', 'fit', 'interval']) $('#' + id).value = draft[id] ?? '';
+  $('#muted').checked = !!draft.muted;
+  $$('#modes button').forEach(b => b.classList.toggle('active', b.dataset.mode === draft.mode));
+  $$('.panel').forEach(p => p.classList.toggle('show', p.dataset.panel.split(' ').includes(draft.mode)));
+  $$('[data-only]').forEach(e => e.style.display = e.dataset.only.split(' ').includes(draft.mode) ? '' : 'none');
+  $('#mediaHint').textContent = {
+    image: 'Pastdagi ro‘yxatdan bitta rasmni tanlang.',
+    video: 'Pastdagi ro‘yxatdan bitta videoni tanlang. Video takrorlanib turadi.',
+    slideshow: 'Pastdagi ro‘yxatdan bir nechta rasm/videoni ketma-ket bosib tanlang. Raqam ko‘rsatish tartibini bildiradi.',
+  }[draft.mode] || '';
+  renderMedia();
+}
+
+function readForm() {
+  draft.text = $('#text').value;
+  draft.textColor = $('#textColor').value;
+  draft.bgColor = $('#bgColor').value;
+  draft.textSize = parseFloat($('#textSize').value) || 10;
+  draft.url = $('#url').value.trim();
+  draft.fit = $('#fit').value;
+  draft.interval = parseInt($('#interval').value, 10) || 8;
+  draft.muted = $('#muted').checked;
+}
+
+function renderMedia() {
+  const box = $('#media');
+  box.innerHTML = '';
+  if (!media.length) { box.innerHTML = '<p class="muted">Hali fayl yuklanmagan.</p>'; return; }
+  for (const m of media) {
+    const card = document.createElement('div');
+    card.className = 'm';
+    const thumb = m.type === 'video'
+      ? Object.assign(document.createElement('video'), { src: m.url + '#t=0.5', muted: true, preload: 'metadata' })
+      : Object.assign(document.createElement('img'), { src: m.url, loading: 'lazy' });
+    thumb.className = 'thumb';
+    let selected = false;
+    if (draft.mode === 'slideshow') {
+      const idx = (draft.slideshow || []).indexOf(m.url);
+      if (idx >= 0) { selected = true; card.append(Object.assign(document.createElement('div'), { className: 'order', textContent: idx + 1 })); }
+    } else if ((draft.mode === 'image' || draft.mode === 'video') && draft.media === m.url) selected = true;
+    card.classList.toggle('sel', selected);
+    thumb.onclick = () => pick(m);
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const name = Object.assign(document.createElement('span'), { textContent: m.name, title: m.name });
+    const del = Object.assign(document.createElement('button'), { className: 'danger', textContent: 'O‘chirish' });
+    del.onclick = () => remove(m);
+    meta.append(name, del);
+    card.prepend(thumb);
+    card.append(meta);
+    box.append(card);
+  }
+}
+
+function pick(m) {
+  readForm();
+  if (draft.mode === 'slideshow') {
+    const list = draft.slideshow = [...(draft.slideshow || [])];
+    const i = list.indexOf(m.url);
+    i >= 0 ? list.splice(i, 1) : list.push(m.url);
+  } else {
+    draft.mode = m.type;
+    draft.media = m.url;
+  }
+  fillForm();
+}
+
+async function remove(m) {
+  if (!confirm(`"${m.name}" o‘chirilsinmi?`)) return;
+  await api('/api/media/' + encodeURIComponent(m.name), { method: 'DELETE' });
+  draft.slideshow = (draft.slideshow || []).filter(u => u !== m.url);
+  if (draft.media === m.url) draft.media = '';
+  await loadMedia();
+  toast('O‘chirildi');
+}
+
+async function loadMedia() { media = await api('/api/media'); renderMedia(); }
+
+async function upload(files) {
+  for (const f of files) {
+    toast(`Yuklanmoqda: ${f.name}`);
+    try {
+      await api('/api/upload?name=' + encodeURIComponent(f.name), { method: 'POST', body: f });
+    } catch (e) { toast(`Xato: ${e.message}`); }
+  }
+  await loadMedia();
+  toast('Yuklandi');
+}
+
+async function apply() {
+  readForm();
+  if ((draft.mode === 'image' || draft.mode === 'video') && !draft.media) return toast('Avval fayl tanlang');
+  if (draft.mode === 'slideshow' && !(draft.slideshow || []).length) return toast('Slayd-shou uchun fayllarni tanlang');
+  if (draft.mode === 'web' && !/^https?:\/\//i.test(draft.url)) return toast('Manzil http:// yoki https:// bilan boshlansin');
+  state = await api('/api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft) });
+  toast('Monitorga chiqarildi');
+}
+
+$$('#modes button').forEach(b => b.onclick = async () => {
+  readForm();
+  draft.mode = b.dataset.mode;
+  if (draft.mode === 'image' && draft.media && /\.(mp4|webm|mov|mkv)$/i.test(draft.media)) draft.media = '';
+  if (draft.mode === 'video' && draft.media && !/\.(mp4|webm|mov|mkv)$/i.test(draft.media)) draft.media = '';
+  fillForm();
+  if (draft.mode === 'black' || draft.mode === 'clock') apply();
+});
+$('#apply').onclick = apply;
+$('#reload').onclick = async () => { await api('/api/reload', { method: 'POST' }); toast('Monitor qayta yuklandi'); };
+
+const drop = $('#drop');
+drop.onclick = () => $('#file').click();
+$('#file').onchange = (e) => { upload([...e.target.files]); e.target.value = ''; };
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); upload([...e.dataTransfer.files]); };
+
+async function loadInfo() {
+  const info = await api('/api/info');
+  $('#addrs').innerHTML = info.addresses.length
+    ? info.addresses.map(a => `<p><code>http://${a}:${info.port}/control</code></p>`).join('')
+    : '<p class="muted">Wi‑Fi manzili topilmadi.</p>';
+}
+
+// Ulangan monitorlar sonini kuzatish
+const es = new EventSource('/events?role=panel');
+es.addEventListener('screens', (e) => {
+  const n = JSON.parse(e.data).count;
+  const el = $('#screens');
+  el.textContent = n ? `Monitor ulangan (${n})` : 'Monitor ulanmagan';
+  el.className = 'pill ' + (n ? 'on' : 'off');
+});
+
+(async () => {
+  state = await api('/api/state');
+  draft = structuredClone(state);
+  fillForm();
+  loadMedia();
+  loadInfo();
+})();
+</script>
+</body>
+</html>
