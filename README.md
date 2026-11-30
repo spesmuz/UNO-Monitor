@@ -66,17 +66,17 @@ Parol `config.json` faylida ochiq matn ko'rinishida emas, shifrlangan (scrypt) h
 
 ## 6. Mehmonlar surat yuborishi (QR-kod orqali)
 
-1. Pultda **⚙️ Sozlamalar → Mehmonlar sahifasi** bo'limiga restoran **Wi‑Fi nomi** va **parolini** yozing va **Saqlash** ni bosing.
-2. **📺 Ekran** bo'limida **"Surat QR kodi"** ni tanlang. Ekranda ikkita QR-kod chiqadi:
-   - **1. Wi‑Fi'ga ulaning:** iPhone kamerasi bilan skaner qilinsa, telefon Wi‑Fi'ga o'zi ulanadi;
-   - **2. Suratni yuklang:** mehmonning telefonida surat yuklash sahifasi ochiladi, hech narsa o'rnatish shart emas.
-3. Mehmon suratni yuklaydi va u pultdagi **🖼️ Suratlar → Tekshiruvni kutmoqda** bo'limiga tushadi (tabda qizil son chiqadi).
+1. **📺 Ekran** bo'limida **"Surat QR kodi"** ni tanlang. Ekranda QR-kod chiqadi.
+2. Mehmon telefon kamerasini QR-kodga tutadi va ochilgan sahifadan suratini yuklaydi. Hech narsa o'rnatish yoki Wi‑Fi'ga ulanish shart emas: **mobil internet orqali ham ishlaydi**.
+3. Surat pultdagi **🖼️ Suratlar → Tekshiruvni kutmoqda** bo'limiga tushadi (tabda qizil son chiqadi).
 4. **✅ Ko'rsatish** ni bossangiz, surat ekranda chiqadi. Mehmon o'z sahifasida "Ekranda" yozuvini ko'radi.
 
-- "Mehmonlar suratlari" sahnasida ham ekranning burchagida kichik QR-kod turadi.
-- Tekshiruvni o'chirib qo'ysangiz (Suratlar → birinchi katakcha), suratlar darhol ekranda chiqadi.
-- Mehmonlar sahifasi faqat restoran Wi‑Fi'si ichida ishlaydi.
-- QR-kod ochilmasa: kompyuter va mehmon bir xil Wi‑Fi'da ekanini tekshiring. Kerak bo'lsa, **Mehmonlar sahifasi → Qo'shimcha** bo'limiga kompyuterning IP manzilini yozing.
+**Mobil internet orqali ishlashi (⚙️ → Mehmonlar sahifasi → "Mobil internet orqali ham"):**
+- Dastur Cloudflare'ning bepul tunnel xizmati orqali `https://....trycloudflare.com` manzilini oladi. Birinchi ishga tushirishda Cloudflare dasturi (~40 MB) avtomatik yuklab olinadi va `bin/` papkasiga saqlanadi.
+- Internetdan **faqat surat yuklash sahifasi** ochiladi. Pult, ekran va sozlamalar internetdan yopiq.
+- Manzil har safar dastur qayta ishga tushganda o'zgaradi, ekrandagi QR-kod esa o'zi yangilanadi. QR-kodni qog'ozga chop etmang, faqat ekranda ko'rsating.
+- Kompyuterda internet bo'lishi kerak. Internet uzilsa, dastur Wi‑Fi rejimiga o'tadi. Wi‑Fi nomi va paroli yozilgan bo'lsa, ekranda Wi‑Fi QR-kodi chiqadi.
+- Bitta fayl hajmi 95 MB gacha.
 
 ## Foydali eslatmalar
 

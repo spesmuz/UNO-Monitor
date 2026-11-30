@@ -193,7 +193,7 @@ function qrSvg(text) {
 const wifiEsc = (v) => String(v || '').replace(/([\\;,:"])/g, '\\$1');
 function wifiQrText() {
   const g = S.guest || {};
-  if (!g.wifiName) return '';
+  if (!g.wifiName || S.publicActive) return ''; // internet orqali ishlasa, Wi-Fi shart emas
   return g.wifiPass ? `WIFI:T:WPA;S:${wifiEsc(g.wifiName)};P:${wifiEsc(g.wifiPass)};;` : `WIFI:T:nopass;S:${wifiEsc(g.wifiName)};;`;
 }
 
@@ -467,7 +467,7 @@ function nextSlide() {
 
 // ---------- Asosiy chizish ----------
 function keyFor(s) {
-  const base = { scene: s.scene, lang: s.lang, brand: s.brand, guestUrl: s.guestUrl, guest: s.guest };
+  const base = { scene: s.scene, lang: s.lang, brand: s.brand, guestUrl: s.guestUrl, guest: s.guest, pub: s.publicActive };
   const part = { logo: { logo: s.logo }, qr: { logo: s.logo }, text: { text: s.text }, birthday: { b: s.birthday },
     video: { v: s.video }, photos: { p: s.photos } }[s.scene] || {};
   return JSON.stringify({ ...base, ...part });

@@ -331,9 +331,13 @@
 <section class="page" data-page="settings">
   <div class="card">
     <h2>📸 Mehmonlar sahifasi</h2>
-    <p class="muted">Mehmonlar ekrandagi QR-kodni skaner qiladi va shu sahifadan surat yuklaydi. Ular restoran Wi‑Fi'siga ulangan bo‘lishi kerak.</p>
+    <p class="muted">Mehmonlar ekrandagi QR-kodni skaner qiladi va shu sahifadan surat yuklaydi.</p>
+    <label class="check"><input type="checkbox" id="publicUpload"> Mobil internet orqali ham (Wi‑Fi shart emas)</label>
+    <div class="status" id="tunnelStatus"></div>
+    <p class="muted">Internetdan faqat surat yuklash sahifasi ochiladi — pult va boshqa sozlamalar yopiq. Manzil har safar dastur qayta ishga tushganda o‘zgaradi, ekrandagi QR-kod esa o‘zi yangilanadi.</p>
+    <label class="l">Hozirgi manzil (QR-kod shu yerga olib boradi)</label>
     <div class="row"><input class="grow" type="text" id="guestUrl" readonly><button class="b" id="copyGuest">Nusxa</button></div>
-    <label class="l">Restoran Wi‑Fi nomi (ekranda Wi‑Fi QR-kodi chiqadi)</label>
+    <label class="l">Restoran Wi‑Fi nomi (internet ulanmagan paytda ekranda Wi‑Fi QR-kodi chiqadi)</label>
     <input type="text" id="wifiName" placeholder="Masalan: UNO_Guest" autocomplete="off">
     <label class="l">Wi‑Fi paroli (parolsiz bo‘lsa, bo‘sh qoldiring)</label>
     <input type="text" id="wifiPass" autocomplete="off">
@@ -792,11 +796,21 @@ function renderSettings() {
   if (!settings) return;
   renderModeration();
   $('#guestUrl').value = settings.guestUrl;
+  $('#publicUpload').checked = settings.publicUpload;
+  renderTunnel(settings.tunnel);
   const urls = settings.addresses.map((a) => `http://${a}:${settings.port}/control`);
   $('#addrs').replaceChildren(...urls.map((u) => el('p', '', { innerHTML: `<code>${u}</code>` })));
   if (urls.length) { const q = qrcode(0, 'M'); q.addData(urls[0]); q.make(); $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
   $('#screenUrl').value = settings.addresses.length ? `http://${settings.addresses[0]}:${settings.port}/display` : `${location.origin}/display`;
 }
+function renderTunnel(t) {
+  const st = $('#tunnelStatus');
+  if (!settings || !settings.publicUpload) { st.className = 'status'; st.textContent = 'O‘chirilgan: mehmonlar faqat Wi‑Fi orqali yuklay oladi'; return; }
+  if (t.state === 'on') { st.className = 'status ok'; st.textContent = '✅ Internet orqali ishlayapti'; }
+  else if (t.state === 'error') { st.className = 'status bad'; st.textContent = '⚠️ ' + (t.error || 'Ulanmadi') + ' (hozircha Wi‑Fi orqali ishlaydi)'; }
+  else { st.className = 'status'; st.textContent = '⏳ Internetga ulanmoqda… (birinchi marta 1–2 daqiqa)'; }
+}
+$('#publicUpload').onchange = async (e) => { settings = await post('/api/settings', { publicUpload: e.target.checked }); renderSettings(); };
 $('#copyGuest').onclick = async () => {
   try { await navigator.clipboard.writeText($('#guestUrl').value); toast('Nusxa olindi'); } catch { $('#guestUrl').select(); document.execCommand('copy'); toast('Nusxa olindi'); }
 };
@@ -874,6 +888,7 @@ es.addEventListener('screens', (e) => {
   st.className = 'status ' + (n ? 'ok' : 'bad');
   st.textContent = n ? `✅ Zaldagi ekran ulangan (${n})` : 'Zaldagi ekran ulanmagan';
 });
+es.addEventListener('tunnel', (e) => { if (settings) { settings.tunnel = JSON.parse(e.data); renderTunnel(settings.tunnel); } });
 let lastPending = null;
 es.addEventListener('admin', (e) => {
   const n = JSON.parse(e.data).pending; setBadge(n);

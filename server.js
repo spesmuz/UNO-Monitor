@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const { createTunnel } = require('./tunnel');
 
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
@@ -20,7 +21,7 @@ const PHOTOS_FILE = path.join(DATA_DIR, 'photos.json');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const TEMPLATES_FILE = path.join(DATA_DIR, 'templates.json');
 const MAX_UPLOAD = 500 * 1024 * 1024; // 500 MB (admin)
-const MAX_GUEST_UPLOAD = 150 * 1024 * 1024; // mehmon yuklashi uchun
+const MAX_GUEST_UPLOAD = 95 * 1024 * 1024; // mehmon yuklashi uchun (Cloudflare 100 MB gacha o'tkazadi)
 const GUEST_COOKIE = 'uno_guest';
 const COOKIE = 'uno_session';
 const SESSION_DAYS = 365; // telefon ilovasi bir yil davomida qayta parol so'ramaydi
@@ -129,7 +130,7 @@ function photosChanged() {
 }
 
 // ---- Parol va kirish (admin panel himoyasi) ----
-const config = { sessions: {}, moderation: true, ...readJsonFile(CONFIG_FILE, {}) };
+const config = { sessions: {}, moderation: true, publicUpload: true, ...readJsonFile(CONFIG_FILE, {}) };
 const saveConfig = () => writeJsonFile(CONFIG_FILE, config);
 saveConfig();
 
@@ -198,10 +199,18 @@ function clearCookie(res) {
   res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
 }
 
+// Cloudflare tunneli orqali internetdan kelgan so'rov (tunnel ham 127.0.0.1 dan ulanadi!)
+function fromInternet(req) {
+  return !!(req.headers['cf-connecting-ip'] || req.headers['cf-ray'] || /\.trycloudflare\.com$/i.test((req.headers.host || '').split(':')[0]));
+}
+
 function isLocal(req) {
+  if (fromInternet(req)) return false;
   const a = req.socket.remoteAddress || '';
   return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
 }
+
+const clientIp = (req) => (fromInternet(req) && req.headers['cf-connecting-ip']) || req.socket.remoteAddress || '';
 
 // Parolni taxmin qilishdan himoya: 5 ta noto'g'ri urinishdan keyin 1 daqiqa kutish
 const attempts = new Map();
@@ -246,8 +255,19 @@ function bestAddress() {
   return list.find((a) => a.startsWith('192.168.')) || list.find((a) => a.startsWith('10.')) ||
     list.find((a) => /^172\.(1[6-9]|2\d|3[01])\./.test(a)) || list[0] || 'localhost';
 }
-const guestUrl = () => `http://${(state.guest.host || '').trim() || bestAddress()}:${PORT}/guest`;
-const statePayload = () => ({ ...state, now: Date.now(), guestUrl: guestUrl() });
+const lanGuestUrl = () => `http://${(state.guest.host || '').trim() || bestAddress()}:${PORT}/guest`;
+const publicActive = () => !!(config.publicUpload && tunnel.status.state === 'on' && tunnel.status.url);
+const guestUrl = () => (publicActive() ? `${tunnel.status.url}/guest` : lanGuestUrl());
+const statePayload = () => ({ ...state, now: Date.now(), guestUrl: guestUrl(), publicActive: publicActive() });
+
+const tunnel = createTunnel({
+  root: ROOT,
+  port: PORT,
+  onChange: (st) => {
+    broadcast('tunnel', st);
+    broadcast('state', statePayload());
+  },
+});
 
 function guestId(req, res) {
   let g = parseCookies(req)[GUEST_COOKIE];
@@ -269,16 +289,21 @@ function trackGuest(gid, { name, visit } = {}) {
   return u;
 }
 
-// Bir mehmon 10 daqiqada ko'pi bilan 20 ta fayl yuklay oladi
+// Bir mehmon 10 daqiqada ko'pi bilan 20 ta, bir IP manzil 60 ta fayl yuklay oladi
 const guestUploads = new Map();
-function guestRateOk(gid) {
+function rateOk(key, max) {
   const now = Date.now();
-  const list = (guestUploads.get(gid) || []).filter((t) => now - t < 10 * 60 * 1000);
-  if (list.length >= 20) return false;
+  const list = (guestUploads.get(key) || []).filter((t) => now - t < 10 * 60 * 1000);
+  if (list.length >= max) return false;
   list.push(now);
-  guestUploads.set(gid, list);
+  guestUploads.set(key, list);
   return true;
 }
+const guestRateOk = (gid, ip) => rateOk('g:' + gid, 20) && rateOk('ip:' + ip, 60);
+
+// Internetdan faqat shu manzillar ochiladi
+const PUBLIC_PATHS = new Set(['/guest', '/api/guest/info', '/api/guest/mine', '/api/guest/upload', '/icon-192.png', '/apple-touch-icon.png', '/favicon.ico']);
+const allowedFromInternet = (p) => PUBLIC_PATHS.has(p) || p.startsWith('/uploads/guests/');
 
 // ---- Yordamchi funksiyalar ----
 function send(res, code, body, type = 'application/json; charset=utf-8') {
@@ -397,6 +422,9 @@ function settingsPublic() {
   return {
     moderation: !!config.moderation,
     guestUrl: guestUrl(),
+    lanGuestUrl: lanGuestUrl(),
+    publicUpload: !!config.publicUpload,
+    tunnel: { ...tunnel.status },
     addresses: localAddresses(),
     port: PORT,
   };
@@ -411,8 +439,9 @@ const server = http.createServer(async (req, res) => {
   } catch {
     return send(res, 400, { error: 'Noto‘g‘ri manzil' });
   }
-  const ip = req.socket.remoteAddress || '';
+  const ip = clientIp(req);
   const M = req.method;
+  if (fromInternet(req) && !allowedFromInternet(p)) return send(res, 404, { error: 'Topilmadi' });
 
   try {
     // Boshqa saytlardan yuborilgan so'rovlarni rad etish
@@ -461,7 +490,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/guest/upload' && M === 'POST') {
       const gid = guestId(req, res);
-      if (!guestRateOk(gid)) return send(res, 429, { error: 'too_many' });
+      if (!guestRateOk(gid, ip)) return send(res, 429, { error: 'too_many' });
       const author = (url.searchParams.get('author') || '').trim().slice(0, 40);
       const u = trackGuest(gid, { name: author });
       const up = await saveUpload(req, url, GUEST_DIR, '/uploads/guests/', MAX_GUEST_UPLOAD);
@@ -610,6 +639,12 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/settings' && M === 'POST') {
       const b = await readJson(req);
       if ('moderation' in b) config.moderation = !!b.moderation;
+      if ('publicUpload' in b) {
+        config.publicUpload = !!b.publicUpload;
+        saveConfig();
+        config.publicUpload ? tunnel.start() : tunnel.stop();
+        broadcast('state', statePayload());
+      }
       saveConfig();
       return send(res, 200, settingsPublic());
     }
@@ -638,6 +673,7 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`  Zaldagi ekran:      http://localhost:${PORT}/display`);
   for (const ip of localAddresses()) console.log(`  iPhone'dan (Wi-Fi): http://${ip}:${PORT}/control`);
   if (!config.passwordHash) console.log('\n  DIQQAT: parol hali o‘rnatilmagan. Boshqaruv panelini shu kompyuterda ochib, parol o‘rnating.');
-  console.log(`  Mehmonlar sahifasi:  ${guestUrl()}`);
+  console.log(`  Mehmonlar sahifasi (Wi-Fi): ${lanGuestUrl()}`);
+  if (config.publicUpload) tunnel.start();
   console.log('\n  To‘xtatish uchun: Ctrl + C\n');
 });

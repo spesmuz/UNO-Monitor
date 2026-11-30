@@ -4,3 +4,4 @@ uploads/*
 state.json
 config.json
 data/
+bin/
