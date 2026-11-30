@@ -9,7 +9,9 @@ const os = require('os');
 const crypto = require('crypto');
 const { createTunnel } = require('./tunnel');
 const { createNgrok } = require('./ngrok');
+const { createUpdater } = require('./updater');
 
+const VERSION = '2026.11.30-8'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -280,7 +282,9 @@ function bestAddress() {
 const lanGuestUrl = () => `http://${(state.guest.host || '').trim() || bestAddress()}:${PORT}/guest`;
 const publicActive = () => !!(config.publicUpload && tunnel.status.state === 'on' && tunnel.status.url);
 const guestUrl = () => (publicActive() ? `${tunnel.status.url}/guest` : lanGuestUrl());
-const statePayload = () => ({ ...state, now: Date.now(), guestUrl: guestUrl(), publicActive: publicActive() });
+const appVersion = () => `${VERSION}:${(updater.localVersion().sha || '').slice(0, 7)}`;
+const statePayload = () => ({ ...state, now: Date.now(), guestUrl: guestUrl(), publicActive: publicActive(), appVersion: appVersion() });
+const updater = createUpdater({ root: ROOT, getConfig: () => config, saveConfig });
 
 const ngrok = createNgrok({
   root: ROOT,
@@ -766,6 +770,28 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/users' && M === 'GET') return send(res, 200, usersSummary());
 
+    // ---- Telefondan yangilash ----
+    if (p === '/api/update/check' && M === 'GET') {
+      const base = { version: VERSION, local: updater.localVersion(), hasToken: !!config.githubToken };
+      try { return send(res, 200, { ...base, ...(await updater.check()) }); }
+      catch (e) { return send(res, 200, { ...base, error: e.message }); }
+    }
+    if (p === '/api/update/token' && M === 'POST') {
+      updater.setToken((await readJson(req)).token || '');
+      return send(res, 200, { ok: true, hasToken: !!config.githubToken });
+    }
+    if (p === '/api/update/apply' && M === 'POST') {
+      try {
+        const remote = await updater.apply();
+        send(res, 200, { ok: true, remote });
+        console.log('\n  Yangilandi: ' + (remote.message || remote.sha) + '. Dastur qayta ishga tushmoqda…\n');
+        setTimeout(() => process.exit(42), 700); // start.bat 42-kodni ko'rib, dasturni qayta ishga tushiradi
+      } catch (e) {
+        send(res, 500, { error: e.message });
+      }
+      return;
+    }
+
     if (p === '/api/info') return send(res, 200, { version: VERSION, port: PORT, addresses: localAddresses(), screens: screenCount() });
 
     if (p.startsWith('/uploads/')) {
@@ -781,8 +807,6 @@ const server = http.createServer(async (req, res) => {
     send(res, e.code === 400 ? 400 : 500, { error: e.message });
   }
 });
-
-const VERSION = '2026.11.30-7';
 
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') {

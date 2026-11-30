@@ -105,6 +105,14 @@ Shundan keyin telefondagi **UNO pulti** ikonkasi istalgan joyda ishlaydi.
 - Video telefondan kompyuterga to'g'ridan-to'g'ri boradi: telefon va kompyuter **bir xil Wi‑Fi**'da bo'lsa, eng yaxshi ishlaydi.
 - Ovozli efir uchun ekranni `ekran.bat` orqali oching (brauzer ovozni avtomatik bloklamasligi uchun).
 
+## 9. Telefondan yangilash
+
+Yangi versiyalar ZIP'siz o'rnatiladi: pultda **⚙️ Sozlamalar → Dastur yangilanishi → Tekshirish → Yangilash**.
+Kompyuterdagi dastur yangi versiyani GitHub'dan o'zi yuklab oladi, o'rnatadi va qayta ishga tushadi. Zaldagi ekran va pult yangi versiyaga o'zi o'tadi.
+Parol, sozlamalar, suratlar va `start.bat` tegilmaydi.
+
+- Repo yopiq (private) bo'lsa, bir marta GitHub token kiritiladi (Sozlamalarda yo'riqnoma bor).
+
 ## Foydali eslatmalar
 
 - Yuklangan rasm va videolar `uploads/` papkasida, mehmonlar suratlari `uploads/guests/` da, ro'yxatlar `data/` papkasida saqlanadi. Ekran holati `state.json` da saqlanadi, shuning uchun kompyuter qayta yoqilganda ham ekran o'sha narsani ko'rsatadi.

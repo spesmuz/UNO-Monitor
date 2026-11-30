@@ -548,6 +548,15 @@
     <div class="row"><button class="btn danger grow" id="logoutOthers">Boshqa qurilmalarni chiqarish</button><button class="btn grow" id="logout">Chiqish</button></div>
   </div>
 
+  <div class="group"><div class="gt">Dastur yangilanishi</div>
+    <div class="row"><span class="lbl grow">Joriy versiya<small id="updLocal">—</small></span><button class="btn sm" id="updCheck">Tekshirish</button></div>
+    <div class="row"><div class="status" id="updStatus">Tekshirilmagan</div></div>
+    <div class="row hidden" id="updRow"><button class="btn gold full" id="updApply"><span data-icon="refresh"></span>Yangilash</button></div>
+    <div class="row col"><details><summary>Repo yopiq bo‘lsa: GitHub token ›</summary>
+      <p class="hint" style="margin:10px 0">github.com → Settings → Developer settings → Fine-grained tokens → yangi token: faqat UNO-Monitor repo, «Contents: Read-only».</p>
+      <div class="between"><input type="password" id="ghToken" placeholder="github_pat_…" autocomplete="off"><button class="btn sm" id="ghSave">Saqlash</button></div></details></div>
+  </div>
+
   <div class="group"><div class="row"><button class="btn full" id="reload"><span data-icon="refresh"></span>Zaldagi ekranni qayta yuklash</button></div></div>
 </section>
 </main>
@@ -666,7 +675,7 @@ function go(tab, sub) {
   $$('[data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === tab));
   try { localStorage.setItem('unoTab', tab); } catch {}
   if (tab === 'users') loadUsers();
-  if (tab === 'settings') { loadSettings(); loadSessions(); }
+  if (tab === 'settings') { loadSettings(); loadSessions(); checkUpdate(); }
   if (tab === 'suratlar') { loadPhotos(); goSub(sub || (photos.some((x) => x.status === 'pending') ? 'check' : currentSub)); }
   if (tab === 'ekran') requestAnimationFrame(fitPreview);
   scrollTo({ top: 0 });
@@ -1114,6 +1123,42 @@ $('#ngOff').onclick = async () => {
 };
 $('#copyRemote').onclick = () => copyFrom($('#remoteUrl'));
 $('#reload').onclick = async () => { await post('/api/reload'); toast('Ekran qayta yuklandi'); };
+
+// ---------- Telefondan yangilash ----------
+const fmtWhen = (d) => (d ? new Date(d).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
+async function checkUpdate() {
+  const st = $('#updStatus');
+  st.className = 'status wait'; st.textContent = 'Tekshirilmoqda…';
+  try {
+    const r = await api('/api/update/check');
+    $('#updLocal').textContent = r.version + (r.local && r.local.date ? ' · ' + fmtWhen(r.local.date) : '');
+    $('#ghToken').placeholder = r.hasToken ? 'saqlangan' : 'github_pat_…';
+    if (r.error) { st.className = 'status bad'; st.textContent = r.error; $('#updRow').classList.add('hidden'); return; }
+    if (r.available) {
+      st.className = 'status ok'; st.textContent = 'Yangi versiya bor: ' + (r.remote.message || '') + ' (' + fmtWhen(r.remote.date) + ')';
+    } else { st.className = 'status'; st.textContent = 'Eng so‘nggi versiya o‘rnatilgan'; }
+    $('#updRow').classList.toggle('hidden', !r.available);
+  } catch (e) { st.className = 'status bad'; st.textContent = e.message; }
+}
+$('#updCheck').onclick = checkUpdate;
+$('#ghSave').onclick = async () => { await post('/api/update/token', { token: $('#ghToken').value.trim() }); $('#ghToken').value = ''; toast('Saqlandi'); checkUpdate(); };
+$('#updApply').onclick = async () => {
+  if (!confirm('Dastur yangilansinmi? Ekran bir necha soniya o‘chib-yonadi.')) return;
+  const st = $('#updStatus'); st.className = 'status wait'; st.textContent = 'Yuklanmoqda va o‘rnatilmoqda…';
+  $('#updApply').disabled = true;
+  try {
+    const before = (await api('/api/info')).version;
+    await post('/api/update/apply');
+    st.textContent = 'Dastur qayta ishga tushmoqda…';
+    const t0 = Date.now();
+    const wait = async () => {
+      try { await api('/api/info'); if (Date.now() - t0 > 2500) return location.reload(); } catch {}
+      if (Date.now() - t0 < 90000) setTimeout(wait, 1500); else { st.className = 'status bad'; st.textContent = 'Dastur qayta ishga tushmadi. Kompyuterdagi start.bat ni oching.'; }
+    };
+    setTimeout(wait, 2500);
+    void before;
+  } catch (e) { st.className = 'status bad'; st.textContent = e.message; $('#updApply').disabled = false; }
+};
 $('#logout').onclick = async () => { if (!confirm('Pultdan chiqilsinmi?')) return; await post('/api/auth/logout'); location.replace('/login'); };
 $('#logoutOthers').onclick = async () => { if (!confirm('Boshqa hamma qurilmalar chiqarilsinmi?')) return; await post('/api/auth/logout-others'); toast('Chiqarildi'); loadSessions(); };
 $('#pwForm').onsubmit = async (e) => {
