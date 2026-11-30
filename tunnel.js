@@ -8,7 +8,7 @@ const path = require('path');
 const { spawn, spawnSync } = require('child_process');
 
 const RELEASE = 'https://github.com/cloudflare/cloudflared/releases/latest/download/';
-const URL_RE = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/i;
+const URL_RE = /https:\/\/(?!api\.)[a-z0-9-]+\.trycloudflare\.com/i; // api.trycloudflare.com — xato xabarlaridagi manzil, tunnel emas
 
 function binaryInfo(binDir) {
   if (process.env.CLOUDFLARED_BIN) return { file: process.env.CLOUDFLARED_BIN };
