@@ -392,7 +392,10 @@
 
   <div class="subpage" data-subpage="feed">
     <div class="group"><div class="gt">Ekranda ko‘rinishi</div>
-      <div class="row"><div class="seg" style="width:100%" id="layoutSeg">
+      <div class="row col"><span class="lbl">O‘tish effekti</span>
+        <div class="seg" style="width:100%" id="effectSeg">
+          <button data-effect="carousel">3D karusel</button><button data-effect="cube">3D kub</button><button data-effect="flip">3D varaq</button><button data-effect="fade">Oddiy</button></div></div>
+      <div class="row col" id="layoutRow"><span class="lbl">Surat joylashuvi</span><div class="seg" style="width:100%" id="layoutSeg">
         <button data-layout="frame">4:5 ramka</button><button data-layout="full">To‘liq</button><button data-layout="blur">Xira fonda</button></div></div>
       <div class="row col"><div class="between"><span class="lbl">Har bir surat</span><span class="val" id="intervalV">8 soniya</span></div>
         <input type="range" id="interval" min="3" max="30" step="1"></div>
@@ -889,6 +892,7 @@ function renderModeration() {
   $('#modHint').textContent = on ? 'Yangi suratlar siz tasdiqlaguningizcha ekranda chiqmaydi' : 'Mehmonlar suratlari darhol ekranda chiqadi';
 }
 $$('[data-layout]').forEach((b) => (b.onclick = () => save({ photos: { layout: b.dataset.layout } })));
+$$('[data-effect]').forEach((b) => (b.onclick = () => save({ photos: { effect: b.dataset.effect } }, 'Effekt: ' + b.textContent)));
 $('#interval').oninput = (e) => { $('#intervalV').textContent = e.target.value + ' soniya'; saveLater('iv', { photos: { interval: +e.target.value } }); };
 $('#addPhoto').onclick = async () => {
   const files = await pickFile('image/*,video/*', true);
@@ -1154,6 +1158,9 @@ function renderAll() {
   setRange('textPulse', S.text.pulse); $('#textPulseV').textContent = pulseLabel(S.text.pulse);
   // Suratlar
   $$('[data-layout]').forEach((b) => b.classList.toggle('on', b.dataset.layout === S.photos.layout));
+  const eff = S.photos.effect || 'carousel';
+  $$('[data-effect]').forEach((b) => b.classList.toggle('on', b.dataset.effect === eff));
+  $('#layoutRow').classList.toggle('hidden', eff === 'carousel'); // karuselda suratlar doim 4:5 ramkada
   setRange('interval', S.photos.interval); $('#intervalV').textContent = S.photos.interval + ' soniya';
   if (S.guest && ![$('#wifiName'), $('#wifiPass'), $('#guestHost')].includes(document.activeElement)) {
     $('#wifiName').value = S.guest.wifiName || ''; $('#wifiPass').value = S.guest.wifiPass || ''; $('#guestHost').value = S.guest.host || '';
