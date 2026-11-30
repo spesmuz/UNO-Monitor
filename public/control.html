@@ -477,7 +477,7 @@ function buildBgPicker(holder) {
     <div class="row"><button class="b" data-act="black">⬛ Qora fon</button><button class="b" data-act="upload">📁 Rasm yoki video yuklash</button></div>
     <div class="row" style="margin-top:10px"><input class="grow" type="url" placeholder="YouTube havolasi yoki video/rasmga havola"><button class="b" data-act="url">Qo‘yish</button></div>
     <p class="muted">YouTube videosi ovozsiz va takror-takror aylanadi. Ba’zi videolar egasi tomonidan boshqa saytlarda ko‘rsatishga yopilgan bo‘ladi: unda boshqa videoni tanlang yoki faylni yuklang.</p>`;
-  const set = (bg, msg) => save({ [key]: { bg } }, msg);
+  const set = (bg, msg) => save({ [key]: { bg }, scene: key }, msg); // fon o'zgarsa, o'sha sahifa ekranga chiqadi
   holder.querySelector('[data-act=black]').onclick = () => set({ type: 'black', src: '' }, 'Qora fon qo‘yildi');
   holder.querySelector('[data-act=upload]').onclick = async () => {
     const [f] = await pickFile('image/*,video/*');
@@ -508,7 +508,7 @@ $('#copyUrl').onclick = async () => {
   try { await navigator.clipboard.writeText(v); toast('Nusxa olindi'); }
   catch { $('#screenUrl').select(); document.execCommand('copy'); toast('Nusxa olindi'); }
 };
-$('#saveWelcome').onclick = () => save({ logo: { welcome: $('#welcome').value.trim() } }, 'Saqlandi');
+$('#saveWelcome').onclick = () => save({ logo: { welcome: $('#welcome').value.trim() }, scene: 'logo' }, 'Saqlandi — ekranda Logotip sahifasi');
 $('#logoDim').oninput = (e) => { $('#logoDimV').textContent = e.target.value + '%'; saveLater('ld', { logo: { dim: +e.target.value } }); };
 $('#logoPulse').oninput = (e) => { $('#logoPulseV').textContent = pulseLabel(e.target.value); saveLater('lp', { logo: { pulse: +e.target.value } }); };
 $('#videoUpload').onclick = async () => {
