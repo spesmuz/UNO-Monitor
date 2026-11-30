@@ -206,7 +206,8 @@ const viaRemotePanel = (req) => !!config.ngrokDomain && hostOf(req) === config.n
 
 // Tunnel orqali internetdan kelgan so'rov (tunnellar ham 127.0.0.1 dan ulanadi!)
 function fromInternet(req) {
-  return !!(req.headers['cf-connecting-ip'] || req.headers['cf-ray'] || req.headers['x-forwarded-for'] ||
+  // X-Forwarded-For ishlatilmaydi: ba'zi antivirus/VPN/brauzerlar uni kompyuterning o'zidagi so'rovlarga ham qo'shadi
+  return !!(req.headers['cf-connecting-ip'] || req.headers['cf-ray'] ||
     /\.trycloudflare\.com$/i.test(hostOf(req)) || viaRemotePanel(req));
 }
 
@@ -370,7 +371,15 @@ function localAddresses() {
 
 function serveFile(req, res, filePath) {
   fs.stat(filePath, (err, st) => {
-    if (err || !st.isFile()) return send(res, 404, { error: 'Topilmadi' });
+    if (err || !st.isFile()) {
+      const rel = path.relative(ROOT, filePath);
+      if (filePath.startsWith(PUBLIC_DIR) && /\.html$/.test(filePath)) {
+        console.log(`  XATO: ${rel} fayli topilmadi. ZIP'ni papkaga to'liq qayta chiqaring.`);
+        return send(res, 404, `<meta charset="utf-8"><body style="font:18px system-ui;padding:30px;background:#111;color:#eee">` +
+          `<h2>${rel} fayli topilmadi</h2><p>Dastur fayllari to‘liq emas. UNO-Monitor.zip ni papka ustiga qayta chiqaring ("Заменить" → "Да") va start.bat ni qayta ishga tushiring.</p>`, 'text/html; charset=utf-8');
+      }
+      return send(res, 404, { error: 'Topilmadi' });
+    }
     const type = MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
     const range = req.headers.range;
     const cache = filePath.startsWith(UPLOAD_DIR) ? 'public, max-age=86400' : 'no-cache';
@@ -456,7 +465,7 @@ const server = http.createServer(async (req, res) => {
   }
   const ip = clientIp(req);
   const M = req.method;
-  if (fromInternet(req) && !allowedFromInternet(p, req)) return send(res, 404, { error: 'Topilmadi' });
+  if (fromInternet(req) && !allowedFromInternet(p, req)) return send(res, 404, { error: 'Bu sahifa internetdan yopiq' });
 
   try {
     // Boshqa saytlardan yuborilgan so'rovlarni rad etish
