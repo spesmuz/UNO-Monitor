@@ -13,12 +13,15 @@ for /l %%i in (1,1,30) do (
   timeout /t 2 >nul
 )
 :open
+rem Oldingi (yopilgan, lekin orqa fonda qolgan) ekran oynasini to'liq yopamiz — aks holda yangisi ochilmaydi
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*uno-monitor-screen*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>nul
+timeout /t 1 >nul
 set CHROME="%ProgramFiles%\Google\Chrome\Application\chrome.exe"
 if not exist %CHROME% set CHROME="%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"
 if not exist %CHROME% set CHROME="%LocalAppData%\Google\Chrome\Application\chrome.exe"
 set EDGE="%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"
 if exist %CHROME% (
-  start "" %CHROME% --kiosk --new-window --window-position=%X%,0 --autoplay-policy=no-user-gesture-required --user-data-dir="%TEMP%\uno-monitor-screen" %URL%
+  start "" %CHROME% --kiosk --new-window --window-position=%X%,0 --autoplay-policy=no-user-gesture-required --no-first-run --disable-session-crashed-bubble --user-data-dir="%TEMP%\uno-monitor-screen" %URL%
 ) else (
-  start "" %EDGE% --kiosk %URL% --edge-kiosk-type=fullscreen --window-position=%X%,0 --autoplay-policy=no-user-gesture-required --user-data-dir="%TEMP%\uno-monitor-screen"
+  start "" %EDGE% --kiosk %URL% --edge-kiosk-type=fullscreen --window-position=%X%,0 --autoplay-policy=no-user-gesture-required --no-first-run --disable-session-crashed-bubble --user-data-dir="%TEMP%\uno-monitor-screen"
 )
