@@ -9,6 +9,7 @@ const zlib = require('zlib');
 // Yangilanish paytida tegilmaydigan narsalar
 const API = process.env.UPDATE_API || 'https://api.github.com'; // sinov uchun almashtirish mumkin
 const CODELOAD = process.env.UPDATE_CODELOAD || 'https://codeload.github.com';
+const WEB = process.env.UPDATE_WEB || 'https://github.com';
 const KEEP = new Set(['config.json', 'state.json', 'data', 'uploads', 'bin', '.uno-version', 'update_tmp', 'start.bat', '.git']);
 
 // Zip arxivni ochish (tashqi dasturlarsiz, Windows/Linux/Mac'da bir xil ishlaydi)
@@ -53,6 +54,21 @@ function createUpdater({ root, getConfig, saveConfig }) {
     try { return JSON.parse(fs.readFileSync(versionFile, 'utf8')); } catch { return { sha: '', date: '' }; }
   };
 
+  async function fromAtom(apiStatus) {
+    const r = await fetch(`${WEB}/${repo()}/commits/${branch()}.atom`, { headers: { 'User-Agent': 'uno-monitor-updater' } });
+    if (!r.ok) throw new Error(`GitHub javob bermadi (HTTP ${apiStatus}/${r.status})`);
+    const t = await r.text();
+    const entry = (t.match(/<entry>([\s\S]*?)<\/entry>/) || [])[1] || '';
+    const sha = (entry.match(/Commit\/([0-9a-f]{40})/) || [])[1];
+    if (!sha) throw new Error('GitHub javobini o‘qib bo‘lmadi');
+    const dec = (x) => x.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+    return {
+      sha,
+      date: (entry.match(/<updated>([^<]+)<\/updated>/) || [])[1] || '',
+      message: dec(((entry.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '').trim()),
+    };
+  }
+
   async function check() {
     status.state = 'checking'; status.error = '';
     try {
@@ -60,11 +76,14 @@ function createUpdater({ root, getConfig, saveConfig }) {
       if (r.status === 404 || r.status === 401) {
         throw new Error(getConfig().githubToken ? 'GitHub tokeni noto‘g‘ri yoki repoga ruxsati yo‘q' : 'Repo yopiq (private). GitHub tokenini kiriting yoki repoga ochiq ruxsat bering');
       }
-      if (!r.ok) throw new Error(`GitHub javob bermadi (HTTP ${r.status})`);
-      const j = await r.json();
-      status.remote = {
-        sha: j.sha, date: j.commit?.committer?.date || '', message: (j.commit?.message || '').split('\n')[0],
-      };
+      if (r.ok) {
+        const j = await r.json();
+        status.remote = { sha: j.sha, date: j.commit?.committer?.date || '', message: (j.commit?.message || '').split('\n')[0] };
+      } else {
+        // API cheklagan bo'lsa (soatiga 60 so'rov) — cheklovsiz commit lentasidan o'qiymiz
+        status.remote = await fromAtom(r.status);
+      }
+      const j = { sha: status.remote.sha };
       status.state = 'idle';
       const local = localVersion();
       return { local, remote: status.remote, available: !local.sha || local.sha !== j.sha };
