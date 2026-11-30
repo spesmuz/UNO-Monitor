@@ -28,15 +28,19 @@ const UNO = {
   T: {
     uz: {
       sendPhoto: 'Suratingizni yuboring',
-      sendPhotoSub: 'Telefon kamerasini QR-kodga tuting va botga surat yuboring — u shu ekranda paydo bo‘ladi',
-      noBot: 'Telegram bot hali ulanmagan',
+      sendPhotoSub: 'Telefon kamerasini QR-kodga tuting va suratingizni yuklang — u shu ekranda paydo bo‘ladi',
+      sendPhotoSub2: 'Telefon kamerasini QR-kodlarga navbat bilan tuting — surat shu ekranda paydo bo‘ladi',
+      wifiStep: 'Wi‑Fi’ga ulaning',
+      uploadStep: 'Suratni yuklang',
       noPhotos: 'Hozircha suratlar yo‘q — birinchi bo‘ling!',
       scan: 'Surat yuborish',
     },
     ru: {
       sendPhoto: 'Отправьте своё фото',
-      sendPhotoSub: 'Наведите камеру телефона на QR-код и отправьте фото боту — оно появится на этом экране',
-      noBot: 'Telegram-бот ещё не подключён',
+      sendPhotoSub: 'Наведите камеру телефона на QR-код и загрузите фото — оно появится на этом экране',
+      sendPhotoSub2: 'Наведите камеру телефона на QR-коды по очереди — фото появится на этом экране',
+      wifiStep: 'Подключитесь к Wi‑Fi',
+      uploadStep: 'Загрузите фото',
       noPhotos: 'Пока фото нет — будьте первым!',
       scan: 'Отправить фото',
     },

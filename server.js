@@ -7,7 +7,6 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
-const { createBot } = require('./bot');
 
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
@@ -16,11 +15,13 @@ const UPLOAD_DIR = path.join(ROOT, 'uploads');
 const GUEST_DIR = path.join(UPLOAD_DIR, 'guests');
 const DATA_DIR = path.join(ROOT, 'data');
 const STATE_FILE = path.join(ROOT, 'state.json');
-const CONFIG_FILE = path.join(ROOT, 'config.json'); // parol (shifrlangan), qurilmalar, bot tokeni
+const CONFIG_FILE = path.join(ROOT, 'config.json'); // parol (shifrlangan), qurilmalar, sozlamalar
 const PHOTOS_FILE = path.join(DATA_DIR, 'photos.json');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const TEMPLATES_FILE = path.join(DATA_DIR, 'templates.json');
-const MAX_UPLOAD = 500 * 1024 * 1024; // 500 MB
+const MAX_UPLOAD = 500 * 1024 * 1024; // 500 MB (admin)
+const MAX_GUEST_UPLOAD = 150 * 1024 * 1024; // mehmon yuklashi uchun
+const GUEST_COOKIE = 'uno_guest';
 const COOKIE = 'uno_session';
 const SESSION_DAYS = 365; // telefon ilovasi bir yil davomida qayta parol so'ramaydi
 const MIN_PASSWORD = 4;
@@ -79,6 +80,7 @@ const DEFAULT_STATE = {
     social: 'none', nick: '',
   },
   dance: { on: false, bpm: 110, anchor: 0, intensity: 6, targets: ['logo', 'text', 'flash', 'fade'] },
+  guest: { wifiName: '', wifiPass: '', host: '' }, // mehmonlar sahifasi: Wi-Fi va manzil
   rev: 0,
 };
 
@@ -99,7 +101,7 @@ const saveState = () => writeJsonFile(STATE_FILE, state);
 
 // ---- Mehmonlar suratlari, foydalanuvchilar, shablonlar ----
 let photos = readJsonFile(PHOTOS_FILE, []); // {id,url,type,from,caption,status,layout,time}
-const users = readJsonFile(USERS_FILE, {}); // tgId -> {id,name,username,first,last,count,lang}
+const users = readJsonFile(USERS_FILE, {}); // mehmonId -> {id,name,first,last,count,uploads}
 const templates = readJsonFile(TEMPLATES_FILE, { text: [], birthday: [] });
 const savePhotos = () => writeJsonFile(PHOTOS_FILE, photos);
 const saveUsers = () => writeJsonFile(USERS_FILE, users);
@@ -127,8 +129,7 @@ function photosChanged() {
 }
 
 // ---- Parol va kirish (admin panel himoyasi) ----
-const config = { sessions: {}, moderation: true, admins: [], ...readJsonFile(CONFIG_FILE, {}) };
-if (!config.adminCode) config.adminCode = String(crypto.randomInt(100000, 999999));
+const config = { sessions: {}, moderation: true, ...readJsonFile(CONFIG_FILE, {}) };
 const saveConfig = () => writeJsonFile(CONFIG_FILE, config);
 saveConfig();
 
@@ -239,29 +240,44 @@ function broadcast(event, data) {
 
 setInterval(() => broadcast('time', { now: Date.now() }), 20000);
 
-// ---- Telegram bot ----
-const bot = createBot({
-  getConfig: () => config,
-  saveConfig,
-  getState: () => state,
-  users,
-  saveUsers,
-  guestDir: GUEST_DIR,
-  addPhoto,
-  setPhotoStatus: (id, status) => {
-    const p = photos.find((x) => x.id === id);
-    if (!p) return null;
-    p.status = status;
-    savePhotos();
-    photosChanged();
-    return p;
-  },
-  countUserPhotos: (tgId) => photos.filter((p) => String(p.from?.id) === String(tgId)).length,
-  onStatus: () => broadcast('bot', botPublic()),
-});
+// ---- Mehmonlar (QR orqali surat yuklash sahifasi) ----
+function bestAddress() {
+  const list = localAddresses();
+  return list.find((a) => a.startsWith('192.168.')) || list.find((a) => a.startsWith('10.')) ||
+    list.find((a) => /^172\.(1[6-9]|2\d|3[01])\./.test(a)) || list[0] || 'localhost';
+}
+const guestUrl = () => `http://${(state.guest.host || '').trim() || bestAddress()}:${PORT}/guest`;
+const statePayload = () => ({ ...state, now: Date.now(), guestUrl: guestUrl() });
 
-function botPublic() {
-  return { username: bot.status.username || config.botUsername || '', connected: bot.status.connected };
+function guestId(req, res) {
+  let g = parseCookies(req)[GUEST_COOKIE];
+  if (!/^[a-f0-9]{24}$/.test(g || '')) {
+    g = crypto.randomBytes(12).toString('hex');
+    res.setHeader('Set-Cookie', `${GUEST_COOKIE}=${g}; Path=/; SameSite=Lax; Max-Age=${365 * 86400}`);
+  }
+  return g;
+}
+
+function trackGuest(gid, { name, visit } = {}) {
+  const now = Date.now();
+  const u = users[gid] || { id: gid, first: now, count: 0, uploads: 0, name: '' };
+  if (name) u.name = String(name).slice(0, 40);
+  if (visit) u.count = (u.count || 0) + 1;
+  u.last = now;
+  users[gid] = u;
+  saveUsers();
+  return u;
+}
+
+// Bir mehmon 10 daqiqada ko'pi bilan 20 ta fayl yuklay oladi
+const guestUploads = new Map();
+function guestRateOk(gid) {
+  const now = Date.now();
+  const list = (guestUploads.get(gid) || []).filter((t) => now - t < 10 * 60 * 1000);
+  if (list.length >= 20) return false;
+  list.push(now);
+  guestUploads.set(gid, list);
+  return true;
 }
 
 // ---- Yordamchi funksiyalar ----
@@ -295,11 +311,12 @@ function safeName(name) {
   return { base, ext };
 }
 
-async function saveUpload(req, url, dir, prefix) {
+async function saveUpload(req, url, dir, prefix, limit = MAX_UPLOAD) {
   const { base, ext } = safeName(url.searchParams.get('name') || 'fayl');
   if (![...IMAGE_EXT, ...VIDEO_EXT].includes(ext)) throw Object.assign(new Error('Faqat rasm yoki video fayl yuklash mumkin'), { code: 400 });
   const name = `${base}_${newId()}${ext}`;
-  const data = await readBody(req, MAX_UPLOAD);
+  const data = await readBody(req, limit);
+  if (!data.length) throw Object.assign(new Error('Fayl bo‘sh'), { code: 400 });
   fs.writeFileSync(path.join(dir, name), data);
   return { url: prefix + encodeURIComponent(name), type: VIDEO_EXT.includes(ext) ? 'video' : 'image' };
 }
@@ -361,12 +378,11 @@ function applyStatePatch(patch) {
   if ((patch.dance && patch.dance.alignNow) || !state.dance.anchor) state.dance.anchor = Date.now();
   state.rev++;
   saveState();
-  broadcast('state', { ...state, now: Date.now() });
+  broadcast('state', statePayload());
 }
 
 function usersSummary() {
-  const admins = new Set((config.admins || []).map(String));
-  const list = Object.values(users).filter((u) => !admins.has(String(u.id)));
+  const list = Object.values(users);
   const now = Date.now();
   const startOfDay = new Date().setHours(0, 0, 0, 0);
   return {
@@ -380,10 +396,7 @@ function usersSummary() {
 function settingsPublic() {
   return {
     moderation: !!config.moderation,
-    hasToken: !!config.botToken,
-    bot: { ...botPublic(), error: bot.status.error || '' },
-    adminCode: config.adminCode,
-    admins: (config.admins || []).map((id) => ({ id, name: users[id]?.name || '', username: users[id]?.username || '' })),
+    guestUrl: guestUrl(),
     addresses: localAddresses(),
     port: PORT,
   };
@@ -421,9 +434,8 @@ const server = http.createServer(async (req, res) => {
     if (p === '/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
       const role = url.searchParams.get('role');
-      res.write(`event: state\ndata: ${JSON.stringify({ ...state, now: Date.now() })}\n\n`);
+      res.write(`event: state\ndata: ${JSON.stringify(statePayload())}\n\n`);
       res.write(`event: photos\ndata: ${JSON.stringify(shownPhotos())}\n\n`);
-      res.write(`event: bot\ndata: ${JSON.stringify(botPublic())}\n\n`);
       clients.add(res);
       if (role === 'display') displays.add(res);
       res.write(`event: screens\ndata: ${JSON.stringify({ count: screenCount() })}\n\n`);
@@ -434,6 +446,33 @@ const server = http.createServer(async (req, res) => {
         broadcast('screens', { count: screenCount() });
       });
       return;
+    }
+
+    // ---- Mehmonlar sahifasi (parolsiz) ----
+    if (p === '/guest') return serveFile(req, res, path.join(PUBLIC_DIR, 'guest.html'));
+    if (p === '/api/guest/info') {
+      const gid = guestId(req, res);
+      const u = trackGuest(gid, { visit: true });
+      return send(res, 200, { lang: state.lang, brand: state.brand, moderation: !!config.moderation, name: u.name || '' });
+    }
+    if (p === '/api/guest/mine') {
+      const gid = guestId(req, res);
+      return send(res, 200, photos.filter((x) => x.from?.id === gid).map(({ id, url, type, status, time }) => ({ id, url, type, status, time })));
+    }
+    if (p === '/api/guest/upload' && M === 'POST') {
+      const gid = guestId(req, res);
+      if (!guestRateOk(gid)) return send(res, 429, { error: 'too_many' });
+      const author = (url.searchParams.get('author') || '').trim().slice(0, 40);
+      const u = trackGuest(gid, { name: author });
+      const up = await saveUpload(req, url, GUEST_DIR, '/uploads/guests/', MAX_GUEST_UPLOAD);
+      u.uploads = (u.uploads || 0) + 1;
+      saveUsers();
+      const ph = addPhoto({
+        ...up, from: { id: gid, name: u.name || 'Mehmon' },
+        caption: (url.searchParams.get('caption') || '').trim().slice(0, 120),
+        status: config.moderation ? 'pending' : 'shown',
+      });
+      return send(res, 200, { id: ph.id, status: ph.status });
     }
 
     // ---- Kirish API ----
@@ -505,10 +544,10 @@ const server = http.createServer(async (req, res) => {
     }
 
     // ---- Ekran holati ----
-    if (p === '/api/state' && M === 'GET') return send(res, 200, { ...state, now: Date.now() });
+    if (p === '/api/state' && M === 'GET') return send(res, 200, statePayload());
     if (p === '/api/state' && M === 'POST') {
       applyStatePatch(await readJson(req));
-      return send(res, 200, { ...state, now: Date.now() });
+      return send(res, 200, statePayload());
     }
     if (p === '/api/reload' && M === 'POST') {
       broadcast('reload', {});
@@ -531,11 +570,9 @@ const server = http.createServer(async (req, res) => {
       if (!ph) return send(res, 404, { error: 'Surat topilmadi' });
       if (M === 'POST') {
         const b = await readJson(req);
-        const wasPending = ph.status === 'pending';
         for (const k of ['status', 'caption', 'layout']) if (k in b) ph[k] = b[k];
         savePhotos();
         photosChanged();
-        if (wasPending && ph.status !== 'pending') bot.notifyGuestDecision(ph);
         return send(res, 200, ph);
       }
       if (M === 'DELETE') {
@@ -568,19 +605,11 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    // ---- Sozlamalar va bot ----
+    // ---- Sozlamalar ----
     if (p === '/api/settings' && M === 'GET') return send(res, 200, settingsPublic());
     if (p === '/api/settings' && M === 'POST') {
       const b = await readJson(req);
       if ('moderation' in b) config.moderation = !!b.moderation;
-      if ('removeAdmin' in b) config.admins = (config.admins || []).filter((id) => String(id) !== String(b.removeAdmin));
-      if (b.newAdminCode) config.adminCode = String(crypto.randomInt(100000, 999999));
-      if ('botToken' in b) {
-        config.botToken = String(b.botToken || '').trim();
-        delete config.botUsername;
-        saveConfig();
-        await bot.restart();
-      }
       saveConfig();
       return send(res, 200, settingsPublic());
     }
@@ -609,6 +638,6 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`  Zaldagi ekran:      http://localhost:${PORT}/display`);
   for (const ip of localAddresses()) console.log(`  iPhone'dan (Wi-Fi): http://${ip}:${PORT}/control`);
   if (!config.passwordHash) console.log('\n  DIQQAT: parol hali o‘rnatilmagan. Boshqaruv panelini shu kompyuterda ochib, parol o‘rnating.');
+  console.log(`  Mehmonlar sahifasi:  ${guestUrl()}`);
   console.log('\n  To‘xtatish uchun: Ctrl + C\n');
-  bot.restart();
 });

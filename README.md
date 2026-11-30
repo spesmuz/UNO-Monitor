@@ -1,18 +1,18 @@
 # UNO Monitor
 
-Zaldagi katta ekranni **iPhone** (yoki kompyuter) orqali boshqarish va mehmonlar **Telegram bot** orqali surat yuborishi uchun dastur. Hammasi zaldagi kompyuterda ishlaydi, tashqi server yoki obuna kerak emas.
+Zaldagi katta ekranni **iPhone** (yoki kompyuter) orqali boshqarish va mehmonlar **QR-kod** orqali o'z suratlarini ekranga yuborishi uchun dastur. Hammasi zaldagi kompyuterda ishlaydi, tashqi server yoki obuna kerak emas.
 
 **Pult bo'limlari:**
 
 | Bo'lim | Nima qiladi |
 |---|---|
-| 📺 **Ekran** | Ekranda nima turishini tanlash: Logotip, Bot QR kodi, Mehmonlar suratlari, Yozuv, Tug'ilgan kun, Video, Qora ekran. Ekran tili (o'zbekcha/ruscha), logotip foni (qora / rasm / video / YouTube), qoraytirish, pulsatsiya, ekran proporsiyasi |
+| 📺 **Ekran** | Ekranda nima turishini tanlash: Logotip, Surat QR kodi, Mehmonlar suratlari, Yozuv, Tug'ilgan kun, Video, Qora ekran. Ekran tili (o'zbekcha/ruscha), logotip foni (qora / rasm / video / YouTube), qoraytirish, pulsatsiya, ekran proporsiyasi |
 | 🪩 **Raqs** | Logotip va yozuv musiqa zarbiga mos tebranadi: BPM, TAP, zarbni tekislash, kuchi, fon chaqnashi |
 | 📝 **Yozuv** | Katta yozuv: shrift, rang, gradiyent, fon, saqlangan shablonlar |
-| 🖼️ **Suratlar** | Mehmonlar botga yuborgan suratlar/videolar: tekshiruv (moderatsiya), ko'rsatish/yashirish, izoh, ko'rinish (4:5 ramka, to'liq, xira fonda) |
+| 🖼️ **Suratlar** | Mehmonlar QR orqali yuklagan suratlar/videolar: tekshiruv (moderatsiya), ko'rsatish/yashirish, izoh, ko'rinish (4:5 ramka, to'liq, xira fonda) |
 | 🎂 **Tavallud** | Tug'ilgan kun tabrigi: 3 ta shablon (Konfetti, Oltin kecha, Sharlar), 8 tagacha surat, ism, tabrik, Instagram/Telegram |
-| 👤 **Foydalanuvchilar** | Botdan foydalangan mehmonlar statistikasi |
-| ⚙️ **Sozlamalar** | Telegram bot tokeni, adminlar, brend va logotip, parol, iPhone QR |
+| 👤 **Mehmonlar** | Surat yuklash sahifasini ochgan mehmonlar statistikasi |
+| ⚙️ **Sozlamalar** | Mehmonlar sahifasi va Wi‑Fi, brend va logotip, parol, iPhone QR |
 
 ## 1. O'rnatish (bir marta)
 
@@ -64,16 +64,19 @@ Boshqaruv paneli parol bilan himoyalangan. Monitor ekrani (`/display`) parolsiz 
 
 Parol `config.json` faylida ochiq matn ko'rinishida emas, shifrlangan (scrypt) holda saqlanadi.
 
-## 6. Telegram bot (mehmonlar surat yuborishi uchun)
+## 6. Mehmonlar surat yuborishi (QR-kod orqali)
 
-1. Telegram'da **@BotFather** ni oching, `/newbot` yuboring, bot nomi va manzilini (`...bot` bilan tugaydi) yozing.
-2. BotFather bergan **tokenni** pultning **⚙️ Sozlamalar → Telegram bot** bo'limiga qo'yib, **Saqlash** ni bosing.
-3. Ekranda **"Bot QR kodi"** ni tanlang — mehmonlar QR-kodni skaner qilib, botga surat yuboradi.
-4. **Adminlar:** botga Sozlamalarda ko'rsatilgan `/admin 123456` buyrug'ini yuboring. Shunda yangi suratlar tekshiruv uchun botga ham keladi va u yerdan "Ko'rsatish"/"Rad etish" mumkin.
+1. Pultda **⚙️ Sozlamalar → Mehmonlar sahifasi** bo'limiga restoran **Wi‑Fi nomi** va **parolini** yozing va **Saqlash** ni bosing.
+2. **📺 Ekran** bo'limida **"Surat QR kodi"** ni tanlang. Ekranda ikkita QR-kod chiqadi:
+   - **1. Wi‑Fi'ga ulaning:** iPhone kamerasi bilan skaner qilinsa, telefon Wi‑Fi'ga o'zi ulanadi;
+   - **2. Suratni yuklang:** mehmonning telefonida surat yuklash sahifasi ochiladi, hech narsa o'rnatish shart emas.
+3. Mehmon suratni yuklaydi va u pultdagi **🖼️ Suratlar → Tekshiruvni kutmoqda** bo'limiga tushadi (tabda qizil son chiqadi).
+4. **✅ Ko'rsatish** ni bossangiz, surat ekranda chiqadi. Mehmon o'z sahifasida "Ekranda" yozuvini ko'radi.
 
-- Eski botingizning tokenini ishlatmang: u boshqa xizmatda ishlayotgan bo'lsa, ikkalasi ham to'xtab qoladi. **Yangi bot yarating.**
-- Bot shu kompyuterda ishlaydi: kompyuter yoqiq, `start.bat` ochiq va internet bo'lishi kerak.
-- Telegram 20 MB dan katta fayllarni botlarga bermaydi — mehmon qisqaroq video yuborishi kerak.
+- "Mehmonlar suratlari" sahnasida ham ekranning burchagida kichik QR-kod turadi.
+- Tekshiruvni o'chirib qo'ysangiz (Suratlar → birinchi katakcha), suratlar darhol ekranda chiqadi.
+- Mehmonlar sahifasi faqat restoran Wi‑Fi'si ichida ishlaydi.
+- QR-kod ochilmasa: kompyuter va mehmon bir xil Wi‑Fi'da ekanini tekshiring. Kerak bo'lsa, **Mehmonlar sahifasi → Qo'shimcha** bo'limiga kompyuterning IP manzilini yozing.
 
 ## Foydali eslatmalar
 

@@ -44,7 +44,14 @@
   .qr-card svg { display:block; width:52vh; height:52vh; }
   .qr-text h1 { font-size:9vh; margin:0 0 3vh; color:var(--gold2); font-weight:600; line-height:1.05; }
   .qr-text p { font-size:4vh; margin:0 0 4vh; color:#e9dfc8; max-width:40vw; font-family:"Montserrat", Arial, sans-serif; font-weight:500; line-height:1.35; }
-  .qr-text .bot { font-size:5vh; color:var(--gold); font-family:"Montserrat", Arial, sans-serif; font-weight:700; }
+  .qr-cards { display:flex; gap:4vw; }
+  .qr-item { display:flex; flex-direction:column; align-items:center; gap:2.2vh; }
+  .qr-label { font:700 3.6vh "Montserrat", Arial, sans-serif; color:var(--gold2); }
+  .qr-sub { font:600 2.8vh "Montserrat", Arial, sans-serif; color:#e9dfc8; margin-top:-1vh; }
+  .qr-wrap.two { flex-direction:column; gap:4vh; text-align:center; }
+  .qr-wrap.two .qr-card svg { width:40vh; height:40vh; }
+  .qr-wrap.two .qr-text h1 { font-size:7vh; margin-bottom:1.5vh; }
+  .qr-wrap.two .qr-text p { max-width:none; margin:0; font-size:3.2vh; }
   .mini-qr { position:absolute; right:3vh; bottom:3vh; z-index:4; display:flex; align-items:center; gap:1.6vh;
              background:rgba(0,0,0,.55); padding:1.4vh 1.8vh; border-radius:1.6vh; border:1px solid rgba(226,201,138,.4); }
   .mini-qr .q { background:#fff; padding:.8vh; border-radius:.8vh; } .mini-qr svg { width:13vh; height:13vh; display:block; }
@@ -118,7 +125,6 @@ const isPreview = new URLSearchParams(location.search).has('preview');
 
 let S = null;            // ekran holati
 let photos = [];         // ekranga ruxsat berilgan suratlar
-let botInfo = { username: '', connected: false };
 let timeOffset = 0;
 let sceneKey = '';
 let sceneTimers = [];
@@ -184,13 +190,18 @@ function qrSvg(text) {
   const q = qrcode(0, 'M'); q.addData(text); q.make();
   return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
 }
-const botLink = () => `https://t.me/${botInfo.username}`;
+const wifiEsc = (v) => String(v || '').replace(/([\\;,:"])/g, '\\$1');
+function wifiQrText() {
+  const g = S.guest || {};
+  if (!g.wifiName) return '';
+  return g.wifiPass ? `WIFI:T:WPA;S:${wifiEsc(g.wifiName)};P:${wifiEsc(g.wifiPass)};;` : `WIFI:T:nopass;S:${wifiEsc(g.wifiName)};;`;
+}
 
 function miniQr() {
-  if (!botInfo.username) return null;
+  if (!S.guestUrl) return null;
   const box = el('div', 'mini-qr');
-  const q = el('div', 'q'); q.innerHTML = qrSvg(botLink());
-  box.append(q, el('span', '', { textContent: tr('scan') + ' @' + botInfo.username }));
+  const q = el('div', 'q'); q.innerHTML = qrSvg(S.guestUrl);
+  box.append(q, el('span', '', { textContent: tr('scan') }));
   return box;
 }
 
@@ -276,16 +287,21 @@ function sceneQr() {
   setBackground(S.logo.bg, Math.max(S.logo.dim, 55));
   fxStart('dust');
   sceneEl.append(Object.assign(makeLogo(12, 0), { className: 'corner-logo beat-logo' }));
-  if (!botInfo.username) {
-    sceneEl.append(el('div', 'empty fade-in', { innerHTML: `<h1>${tr('noBot')}</h1>` }));
-    return;
-  }
-  const wrap = el('div', 'qr-wrap fade-in');
-  const card = el('div', 'qr-card'); card.innerHTML = qrSvg(botLink());
+  const wifi = wifiQrText();
+  const wrap = el('div', 'qr-wrap fade-in' + (wifi ? ' two' : ''));
   const txt = el('div', 'qr-text');
-  txt.append(el('h1', 'beat-text', { textContent: tr('sendPhoto') }), el('p', '', { textContent: tr('sendPhotoSub') }),
-    el('div', 'bot', { textContent: '@' + botInfo.username }));
-  wrap.append(card, txt);
+  txt.append(el('h1', 'beat-text', { textContent: tr('sendPhoto') }), el('p', '', { textContent: tr(wifi ? 'sendPhotoSub2' : 'sendPhotoSub') }));
+  const cards = el('div', 'qr-cards');
+  const mk = (text, n, label, sub) => {
+    const box = el('div', 'qr-item');
+    const card = el('div', 'qr-card'); card.innerHTML = qrSvg(text);
+    box.append(card, el('div', 'qr-label', { textContent: (wifi ? n + '. ' : '') + label }));
+    if (sub) box.append(el('div', 'qr-sub', { textContent: sub }));
+    return box;
+  };
+  if (wifi) cards.append(mk(wifi, 1, tr('wifiStep'), `${S.guest.wifiName}${S.guest.wifiPass ? ' · ' + S.guest.wifiPass : ''}`));
+  cards.append(mk(S.guestUrl, 2, tr('uploadStep'), ''));
+  wrap.append(cards, txt);
   sceneEl.append(wrap);
 }
 
@@ -451,7 +467,7 @@ function nextSlide() {
 
 // ---------- Asosiy chizish ----------
 function keyFor(s) {
-  const base = { scene: s.scene, lang: s.lang, brand: s.brand, bot: botInfo.username };
+  const base = { scene: s.scene, lang: s.lang, brand: s.brand, guestUrl: s.guestUrl, guest: s.guest };
   const part = { logo: { logo: s.logo }, qr: { logo: s.logo }, text: { text: s.text }, birthday: { b: s.birthday },
     video: { v: s.video }, photos: { p: s.photos } }[s.scene] || {};
   return JSON.stringify({ ...base, ...part });
@@ -508,7 +524,6 @@ function connect() {
     render(langChanged);
   });
   es.addEventListener('photos', (e) => updatePhotos(JSON.parse(e.data), photos.length === 0 && !slides.seen.size));
-  es.addEventListener('bot', (e) => { botInfo = JSON.parse(e.data); if (S) render(true); });
   es.addEventListener('time', (e) => { timeOffset = JSON.parse(e.data).now - Date.now(); });
   es.addEventListener('reload', () => location.reload());
   es.onopen = () => { $('#status').style.display = 'none'; };

@@ -131,7 +131,7 @@
   <div class="top">
     <div class="brand"><div class="mark" id="mark">UNO</div><h1>UNO pulti</h1></div>
     <button class="ibtn txt" id="langBtn" title="Ekran tili">UZ</button>
-    <button class="ibtn" data-go="users" title="Bot foydalanuvchilari">👤</button>
+    <button class="ibtn" data-go="users" title="Mehmonlar">👤</button>
     <button class="ibtn" data-go="settings" title="Sozlamalar">⚙️</button>
   </div>
   <nav class="tabs" id="tabs">
@@ -150,14 +150,14 @@
     <h2>Zaldagi ekranda nima</h2>
     <div class="grid2" id="scenes">
       <button class="b big" data-scene="logo">✈️ Logotip</button>
-      <button class="b big" data-scene="qr">📱 Bot QR kodi</button>
+      <button class="b big" data-scene="qr">📱 Surat QR kodi</button>
       <button class="b big" data-scene="photos">🖼️ Mehmonlar suratlari</button>
       <button class="b big" data-scene="text">📝 Yozuv</button>
       <button class="b big" data-scene="birthday">🎂 Tug‘ilgan kun</button>
       <button class="b big" data-scene="video">🎬 Video</button>
       <button class="b big" data-scene="black">⬛ Qora ekran</button>
     </div>
-    <label class="l">Ekran va bot tili</label>
+    <label class="l">Ekran va mehmonlar sahifasi tili</label>
     <div class="row"><button class="b" data-lang="uz">O‘zbekcha</button><button class="b" data-lang="ru">Русский</button></div>
     <label class="l">Zaldagi ekran havolasi</label>
     <div class="row"><input class="grow" type="text" id="screenUrl" readonly><button class="b" id="copyUrl">Nusxa olish</button></div>
@@ -315,14 +315,14 @@
 <!-- ================= FOYDALANUVCHILAR ================= -->
 <section class="page" data-page="users">
   <div class="card">
-    <h2>👤 Bot foydalanuvchilari</h2>
-    <p class="muted">Botni ochgan mehmonlar. Adminlar hisobga olinmaydi.</p>
+    <h2>👤 Mehmonlar</h2>
+    <p class="muted">Surat yuklash sahifasini ochgan mehmonlar (har bir telefon alohida hisoblanadi).</p>
     <div class="stats">
       <div class="stat"><div class="n" id="uTotal">0</div><div class="k">jami</div></div>
       <div class="stat"><div class="n" id="u7">0</div><div class="k">7 kunda faol</div></div>
       <div class="stat"><div class="n" id="uToday">0</div><div class="k">bugun yangi</div></div>
     </div>
-    <div class="row"><input class="grow" type="search" id="uSearch" placeholder="Ism, @nik yoki ID bo‘yicha qidirish"><button class="round" id="uRefresh">↻</button></div>
+    <div class="row"><input class="grow" type="search" id="uSearch" placeholder="Ism bo‘yicha qidirish"><button class="round" id="uRefresh">↻</button></div>
     <div id="uList"></div>
   </div>
 </section>
@@ -330,24 +330,18 @@
 <!-- ================= SOZLAMALAR ================= -->
 <section class="page" data-page="settings">
   <div class="card">
-    <h2>🤖 Telegram bot</h2>
-    <div class="status" id="botStatus"></div>
-    <p class="muted">Mehmonlar shu botga surat yuboradi va u zaldagi ekranda paydo bo‘ladi. Bot shu kompyuterda ishlaydi — kompyuter va <code>start.bat</code> yoqiq turishi kerak.</p>
-    <ol class="steps">
-      <li>Telegram'da <b>@BotFather</b> ni oching va <code>/newbot</code> yuboring.</li>
-      <li>Bot nomini va <code>...bot</code> bilan tugaydigan manzilini yozing.</li>
-      <li>BotFather bergan <b>tokenni</b> nusxalab, pastga qo‘ying va «Saqlash»ni bosing.</li>
-    </ol>
-    <p class="muted">Eski botingizning tokenini ishlatmang — u hozirgi xizmatda ishlayotgan bo‘lsa, ikkalasi ham to‘xtab qoladi. Yangi bot yarating.</p>
-    <div class="row"><input class="grow" type="password" id="botToken" placeholder="123456789:AA..." autocomplete="off"><button class="b gold" id="botSave">Saqlash</button></div>
-    <button class="b red sm hidden" id="botRemove" style="margin-top:10px">Botni uzish</button>
-  </div>
-
-  <div class="card">
-    <h2>🛡️ Adminlar (tekshiruv xabarlari)</h2>
-    <p class="muted">Yangi suratlar tekshiruv uchun adminlarga botda keladi — u yerdan ham «Ko‘rsatish» yoki «Rad etish» mumkin. Admin bo‘lish uchun botga quyidagini yuboring:</p>
-    <p><code id="adminCmd">/admin ......</code> <button class="b sm" id="newCode">Yangi kod</button></p>
-    <div id="adminList"></div>
+    <h2>📸 Mehmonlar sahifasi</h2>
+    <p class="muted">Mehmonlar ekrandagi QR-kodni skaner qiladi va shu sahifadan surat yuklaydi. Ular restoran Wi‑Fi'siga ulangan bo‘lishi kerak.</p>
+    <div class="row"><input class="grow" type="text" id="guestUrl" readonly><button class="b" id="copyGuest">Nusxa</button></div>
+    <label class="l">Restoran Wi‑Fi nomi (ekranda Wi‑Fi QR-kodi chiqadi)</label>
+    <input type="text" id="wifiName" placeholder="Masalan: UNO_Guest" autocomplete="off">
+    <label class="l">Wi‑Fi paroli (parolsiz bo‘lsa, bo‘sh qoldiring)</label>
+    <input type="text" id="wifiPass" autocomplete="off">
+    <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Qo‘shimcha: kompyuter manzili</summary>
+      <p class="muted">Odatda o‘zi aniqlanadi. QR-kod ishlamasa, kompyuterning Wi‑Fi'dagi IP manzilini yozing (masalan 192.168.1.25).</p>
+      <input type="text" id="guestHost" placeholder="avtomatik" autocomplete="off" inputmode="decimal">
+    </details>
+    <button class="b gold" id="guestSave" style="margin-top:12px">Saqlash</button>
   </div>
 
   <div class="card">
@@ -644,7 +638,7 @@ function renderModeration() {
   const on = settings?.moderation;
   $('#moderation').checked = !!on;
   $('#modHint').textContent = on
-    ? 'Yoqilgan: mehmonlarning yangi suratlari avval shu yerga tushadi va siz «Ko‘rsatish»ni bosmaguningizcha ekranda chiqmaydi. Botdagi adminlarga ham xabar keladi.'
+    ? 'Yoqilgan: mehmonlarning yangi suratlari avval shu yerga tushadi va siz «Ko‘rsatish»ni bosmaguningizcha ekranda chiqmaydi.'
     : 'O‘chirilgan: mehmonlar yuborgan suratlar darhol ekranda chiqadi.';
 }
 $$('[data-layout]').forEach((b) => (b.onclick = () => save({ photos: { layout: b.dataset.layout } })));
@@ -674,7 +668,7 @@ function photoCard(p, pending) {
   body.append(who);
   if (pending) {
     if (p.caption) body.append(el('div', 'who', { textContent: '💬 ' + p.caption }));
-    const acts = el('div', 'acts');
+    const acts = el('div', 'acts'); acts.style.flexDirection = 'column';
     acts.append(Object.assign(el('button', 'b gold'), { textContent: '✅ Ko‘rsatish', onclick: () => setPhoto(p.id, { status: 'shown' }, 'Ekranga chiqarildi') }),
       Object.assign(el('button', 'b red'), { textContent: '❌ Rad etish', onclick: () => setPhoto(p.id, { status: 'hidden' }, 'Rad etildi') }));
     body.append(acts);
@@ -781,13 +775,12 @@ $('#uSearch').oninput = renderUsers;
 function renderUsers() {
   if (!usersData) return;
   $('#uTotal').textContent = usersData.total; $('#u7').textContent = usersData.active7; $('#uToday').textContent = usersData.today;
-  const q = $('#uSearch').value.trim().toLowerCase().replace(/^@/, '');
-  const list = usersData.list.filter((u) => !q || (u.name || '').toLowerCase().includes(q) || (u.username || '').toLowerCase().includes(q) || String(u.id).includes(q));
+  const q = $('#uSearch').value.trim().toLowerCase();
+  const list = usersData.list.filter((u) => !q || (u.name || '').toLowerCase().includes(q));
   $('#uList').replaceChildren(...list.map((u) => {
     const row = el('div', 'urow');
-    const l = el('div'); l.append(Object.assign(el('b'), { textContent: u.name || '—' }));
-    if (u.username) { l.append(document.createTextNode(' · ')); l.append(Object.assign(el('a'), { href: 'https://t.me/' + u.username, target: '_blank', textContent: '@' + u.username })); }
-    row.append(l, el('div', 'r', { textContent: `oxirgi: ${fmtDate(u.last)} · ${u.count} marta` }));
+    row.append(Object.assign(el('b'), { textContent: u.name || 'Ismsiz mehmon' }),
+      el('div', 'r', { textContent: `oxirgi: ${fmtDate(u.last)} · ${u.uploads || 0} ta surat` }));
     return row;
   }));
   if (!list.length) $('#uList').innerHTML = '<p class="muted">Hali foydalanuvchi yo‘q</p>';
@@ -798,32 +791,21 @@ async function loadSettings() { try { settings = await api('/api/settings'); ren
 function renderSettings() {
   if (!settings) return;
   renderModeration();
-  const st = $('#botStatus');
-  if (settings.bot.connected) { st.className = 'status ok'; st.textContent = `✅ Bot ishlayapti: @${settings.bot.username}`; }
-  else if (settings.hasToken) { st.className = 'status bad'; st.textContent = '⚠️ ' + (settings.bot.error || 'Bot ulanmoqda…'); }
-  else { st.className = 'status bad'; st.textContent = 'Bot hali ulanmagan'; }
-  $('#botRemove').classList.toggle('hidden', !settings.hasToken);
-  $('#adminCmd').textContent = '/admin ' + settings.adminCode;
-  $('#adminList').replaceChildren(...(settings.admins.length ? settings.admins.map((a) => {
-    const row = el('div', 'sess');
-    row.append(el('span', '', { textContent: (a.name || 'ID ' + a.id) + (a.username ? ' @' + a.username : '') }),
-      Object.assign(el('button', 'b red sm'), { textContent: 'Olib tashlash', onclick: async () => { settings = await post('/api/settings', { removeAdmin: a.id }); renderSettings(); } }));
-    return row;
-  }) : [el('p', 'muted', { textContent: 'Hali admin yo‘q' })]));
+  $('#guestUrl').value = settings.guestUrl;
   const urls = settings.addresses.map((a) => `http://${a}:${settings.port}/control`);
   $('#addrs').replaceChildren(...urls.map((u) => el('p', '', { innerHTML: `<code>${u}</code>` })));
   if (urls.length) { const q = qrcode(0, 'M'); q.addData(urls[0]); q.make(); $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
   $('#screenUrl').value = settings.addresses.length ? `http://${settings.addresses[0]}:${settings.port}/display` : `${location.origin}/display`;
 }
-$('#botSave').onclick = async () => {
-  const v = $('#botToken').value.trim();
-  if (!/^\d+:[\w-]{30,}$/.test(v)) return toast('Token noto‘g‘ri ko‘rinishda');
-  toast('Bot ulanmoqda…');
-  try { settings = await post('/api/settings', { botToken: v }); $('#botToken').value = ''; renderSettings(); toast(settings.bot.connected ? 'Bot ulandi ✅' : (settings.bot.error || 'Ulanmadi')); }
-  catch (e) { toast(e.message); }
+$('#copyGuest').onclick = async () => {
+  try { await navigator.clipboard.writeText($('#guestUrl').value); toast('Nusxa olindi'); } catch { $('#guestUrl').select(); document.execCommand('copy'); toast('Nusxa olindi'); }
 };
-$('#botRemove').onclick = async () => { if (!confirm('Bot uzilsinmi?')) return; settings = await post('/api/settings', { botToken: '' }); renderSettings(); };
-$('#newCode').onclick = async () => { settings = await post('/api/settings', { newAdminCode: true }); renderSettings(); toast('Yangi kod yaratildi'); };
+$('#guestSave').onclick = async () => {
+  const host = $('#guestHost').value.trim();
+  if (host && !/^[\w.-]+$/.test(host)) return toast('Manzil noto‘g‘ri');
+  await save({ guest: { wifiName: $('#wifiName').value.trim(), wifiPass: $('#wifiPass').value, host } }, 'Saqlandi');
+  loadSettings();
+};
 $('#logoUpload').onclick = async () => {
   const [f] = await pickFile('image/*');
   if (!f) return;
@@ -873,6 +855,10 @@ function renderAll() {
   $$('[data-layout]').forEach((b) => b.classList.toggle('active', b.dataset.layout === S.photos.layout));
   $('#interval').value = S.photos.interval; $('#intervalV').textContent = S.photos.interval + ' soniya';
   if (document.activeElement !== $('#brandName')) $('#brandName').value = S.brand.name || '';
+  if (S.guest && ![$('#wifiName'), $('#wifiPass'), $('#guestHost')].includes(document.activeElement)) {
+    $('#wifiName').value = S.guest.wifiName || ''; $('#wifiPass').value = S.guest.wifiPass || ''; $('#guestHost').value = S.guest.host || '';
+  }
+  if (S.guestUrl) $('#guestUrl').value = S.guestUrl;
   if (document.activeElement !== $('#brandSub')) $('#brandSub').value = S.brand.subtitle || '';
   $('#logoRemove').classList.toggle('hidden', !S.brand.logo);
   $('#logoPrev').innerHTML = S.brand.logo ? `<img src="${S.brand.logo}" style="max-height:90px;max-width:100%;background:#000;border-radius:10px;padding:6px">` : '';
@@ -888,12 +874,14 @@ es.addEventListener('screens', (e) => {
   st.className = 'status ' + (n ? 'ok' : 'bad');
   st.textContent = n ? `✅ Zaldagi ekran ulangan (${n})` : 'Zaldagi ekran ulanmagan';
 });
+let lastPending = null;
 es.addEventListener('admin', (e) => {
   const n = JSON.parse(e.data).pending; setBadge(n);
+  if (lastPending !== null && n > lastPending) { toast('📸 Yangi surat tekshiruvni kutmoqda'); try { navigator.vibrate && navigator.vibrate(200); } catch {} }
+  lastPending = n;
   if ($('[data-page=suratlar]').classList.contains('show')) loadPhotos();
 });
 es.addEventListener('photos', () => { if ($('[data-page=suratlar]').classList.contains('show')) loadPhotos(); });
-es.addEventListener('bot', () => { if (settings) loadSettings(); });
 
 (async () => {
   try {
