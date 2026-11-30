@@ -172,7 +172,31 @@
     <div class="prev-wrap" id="prevWrap"><iframe id="preview" src="/display?preview=1" tabindex="-1"></iframe></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-for="text">
+    <h2>📝 Monitordagi yozuv</h2>
+    <p class="muted">Yozuvni shu yerga yozing va «Ekranga chiqarish»ni bosing. 4 qatorgacha.</p>
+    <textarea id="qText" placeholder="Masalan: DJ Max"></textarea>
+    <label class="l">Rang</label>
+    <div class="swatches" id="qColors"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="b gold big grow" id="qShow">📺 Ekranga chiqarish</button>
+    </div>
+    <button class="b" data-goto="yozuv" style="width:100%;margin-top:10px">⚙️ Shrift, fon va shablonlar — Yozuv bo‘limi</button>
+  </div>
+
+  <div class="card" data-for="photos">
+    <h2>🖼️ Mehmonlar suratlari</h2>
+    <p class="muted">Suratlarni tasdiqlash, yashirish va ko‘rinishini sozlash — Suratlar bo‘limida.</p>
+    <button class="b gold" data-goto="suratlar" style="width:100%">🖼️ Suratlar bo‘limiga o‘tish</button>
+  </div>
+
+  <div class="card" data-for="birthday">
+    <h2>🎂 Tug‘ilgan kun</h2>
+    <p class="muted">Tabriklanuvchining ismi, suratlari va shablonni Tavallud bo‘limida tanlang.</p>
+    <button class="b gold" data-goto="tavallud" style="width:100%">🎂 Tavallud bo‘limiga o‘tish</button>
+  </div>
+
+  <div class="card" data-for="logo qr">
     <h2>✈️ Logotip sahifasi</h2>
     <label class="l">Kutib olish yozuvi (logotip ostida)</label>
     <div class="row"><input class="grow" type="text" id="welcome" placeholder="Masalan: Bortga xush kelibsiz"><button class="b" id="saveWelcome">Saqlash</button></div>
@@ -183,7 +207,7 @@
     <input type="range" id="logoPulse" min="0" max="10" step="1">
   </div>
 
-  <div class="card">
+  <div class="card" data-for="video">
     <h2>🎬 «Video» sahifasi uchun rolik: <span id="videoName" style="color:var(--gold)">yo‘q</span></h2>
     <p class="muted">Logotipsiz sahifa: faqat sizning rolikingiz va oltin chang. Video fayl (MP4), ovozsiz va takror-takror aylanadi.</p>
     <div class="row"><button class="b" id="videoUpload">🎬 Video yuklash</button><button class="b red sm hidden" id="videoRemove">O‘chirish</button></div>
@@ -603,6 +627,30 @@ $$('#targets [data-t]').forEach((b) => (b.onclick = () => {
   requestAnimationFrame(beatLoop);
 })();
 
+// ---------- EKRAN: tezkor yozuv ----------
+$$('[data-goto]').forEach((b) => (b.onclick = () => go(b.dataset.goto)));
+(function buildQuickColors() {
+  const box = $('#qColors');
+  for (const c of UNO.COLORS) {
+    const b = el('button', 'sw'); b.style.background = c; b.dataset.c = c;
+    b.onclick = () => { tDraft.color = c; tDraft.gradient = false; renderTextEditor(); };
+    box.append(b);
+  }
+})();
+function renderQuick() {
+  if (document.activeElement !== $('#qText')) $('#qText').value = tDraft.text;
+  $$('#qColors .sw').forEach((b) => b.classList.toggle('on', !tDraft.gradient && b.dataset.c === tDraft.color));
+}
+$('#qText').oninput = (e) => {
+  const lines = e.target.value.split('\n');
+  if (lines.length > 4) e.target.value = lines.slice(0, 4).join('\n');
+  tDraft.text = e.target.value; renderTextEditor();
+};
+$('#qShow').onclick = () => {
+  if (!tDraft.text.trim()) return toast('Avval yozuvni yozing');
+  save({ text: { ...tDraft }, scene: 'text' }, 'Yozuv ekranda');
+};
+
 // ---------- YOZUV ----------
 const tDraft = { text: '', font: 'Cormorant Garamond', color: '#f5c96a', gradient: false, color2: '#ffffff' };
 $('#tFont').append(...UNO.FONTS.map((f) => Object.assign(el('option'), { value: f.name, textContent: f.label })));
@@ -641,6 +689,7 @@ function renderTextEditor() {
   $$('#tColors .sw[data-c]').forEach((b) => b.classList.toggle('on', b.dataset.c === tDraft.color));
   $$('#tColors2 .sw[data-c]').forEach((b) => b.classList.toggle('on', b.dataset.c === tDraft.color2));
   const p = $('#tPreview'); p.textContent = tDraft.text || 'Matn shu yerda ko‘rinadi'; styleText(p, tDraft);
+  renderQuick();
 }
 $('#textDim').oninput = (e) => { $('#textDimV').textContent = e.target.value + '%'; saveLater('td', { text: { dim: +e.target.value } }); };
 $('#textPulse').oninput = (e) => { $('#textPulseV').textContent = pulseLabel(e.target.value); saveLater('tp', { text: { pulse: +e.target.value } }); };
@@ -913,6 +962,8 @@ async function loadSessions() {
 function renderAll() {
   if (!S) return;
   $$('#scenes [data-scene]').forEach((b) => b.classList.toggle('active', b.dataset.scene === S.scene));
+  // Ekran bo'limida faqat tanlangan sahnaning sozlamalari ko'rinadi
+  $$('[data-for]').forEach((c) => c.classList.toggle('hidden', !c.dataset.for.split(' ').includes(S.scene)));
   $$('[data-lang]').forEach((b) => b.classList.toggle('active', b.dataset.lang === S.lang));
   $('#langBtn').textContent = S.lang === 'ru' ? 'RU' : 'UZ';
   if (document.activeElement !== $('#welcome')) $('#welcome').value = S.logo.welcome || '';
