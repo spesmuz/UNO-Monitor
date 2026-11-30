@@ -129,6 +129,13 @@
                   background:rgba(0,0,0,.28); padding:1.2vh 3vh; border-radius:999px; }
   .bday .social svg { width:4.4vh; height:4.4vh; }
 
+  /* Jonli efir */
+  .live-video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
+  .live-badge { position:absolute; top:4vh; right:4vh; z-index:4; display:flex; align-items:center; gap:1.2vh; padding:1vh 2.2vh; border-radius:999px;
+                background:rgba(230,30,30,.9); color:#fff; font:800 2.6vh "Montserrat", Arial, sans-serif; letter-spacing:.12em; box-shadow:0 1vh 3vh rgba(0,0,0,.5); }
+  .live-badge i { width:1.4vh; height:1.4vh; border-radius:50%; background:#fff; animation:liveblink 1.2s infinite; }
+  @keyframes liveblink { 50% { opacity:.2; } }
+  .live-wait { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3vh; color:var(--gold2); font-size:5vh; }
   #status { position:fixed; bottom:12px; right:16px; color:#f55; font:14px system-ui, sans-serif; z-index:20;
             background:rgba(0,0,0,.6); padding:4px 10px; border-radius:6px; display:none; }
   #hint { position:fixed; top:16px; left:50%; transform:translateX(-50%); color:#fff; z-index:20;
@@ -582,11 +589,67 @@ function nextSlide() {
   }
 }
 
+// ---------- Jonli efir: telefondan kelgan videoni qabul qilish (WebRTC) ----------
+const live = { id: Math.random().toString(36).slice(2, 10), pc: null, video: null };
+const LIVE_ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] };
+const liveSignal = (data) => fetch('/api/live/signal', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ to: 'cam', from: live.id, ...data }) }).catch(() => {});
+
+function liveClose() {
+  if (live.pc) { live.pc.close(); live.pc = null; }
+}
+
+function sceneLive() {
+  bgEl.innerHTML = ''; dimEl.style.opacity = 0;
+  fxStart('');
+  const v = el('video', 'live-video', { autoplay: true, playsInline: true, muted: true });
+  v.muted = true;
+  live.video = v;
+  const wait = el('div', 'live-wait fade-in');
+  wait.append(makeLogo(14, 3), el('div', '', { textContent: S.lang === 'ru' ? 'Прямой эфир подключается…' : 'Jonli efir ulanmoqda…' }));
+  sceneEl.append(v, wait, Object.assign(makeLogo(10, 0), { className: 'corner-logo beat-logo' }));
+  const badge = el('div', 'live-badge'); badge.append(el('i'), document.createTextNode(S.lang === 'ru' ? 'ПРЯМОЙ ЭФИР' : 'JONLI EFIR'));
+  sceneEl.append(badge);
+  if (!isPreview) liveSignal({ type: 'ready' }); // telefonga "men tayyorman" deymiz, u video yuboradi
+}
+
+async function onLive(m) {
+  if (isPreview) return;
+  if (m.type === 'start' && S && S.scene === 'live') return liveSignal({ type: 'ready' });
+  if (m.type === 'stop') return liveClose();
+  if (m.to !== live.id) return;
+  if (m.type === 'offer') {
+    liveClose();
+    const pc = new RTCPeerConnection(LIVE_ICE);
+    live.pc = pc;
+    pc.onicecandidate = (e) => e.candidate && liveSignal({ type: 'candidate', candidate: e.candidate });
+    pc.ontrack = (e) => {
+      const v = live.video;
+      if (!v || v.srcObject === e.streams[0]) return;
+      v.srcObject = e.streams[0];
+      v.muted = !m.audio;
+      v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+      const w = sceneEl.querySelector('.live-wait'); if (w) w.remove();
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+        const v = live.video; if (v) v.srcObject = null;
+      }
+    };
+    await pc.setRemoteDescription(m.sdp);
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    liveSignal({ type: 'answer', sdp: pc.localDescription });
+  } else if (m.type === 'candidate' && live.pc) {
+    await live.pc.addIceCandidate(m.candidate).catch(() => {});
+  }
+}
+
 // ---------- Asosiy chizish ----------
 function keyFor(s) {
   const base = { scene: s.scene, lang: s.lang, brand: s.brand, guestUrl: s.guestUrl, guest: s.guest, pub: s.publicActive };
   const part = { logo: { logo: s.logo }, qr: { logo: s.logo }, text: { text: s.text }, birthday: { b: s.birthday },
-    video: { v: s.video }, photos: { p: s.photos } }[s.scene] || {};
+    video: { v: s.video }, photos: { p: s.photos }, live: { l: 1 } }[s.scene] || {};
   return JSON.stringify({ ...base, ...part });
 }
 
@@ -599,8 +662,9 @@ function render(force) {
   clearTimers();
   clearTimeout(slides.timer);
   slides.active = false;
+  if (S.scene !== 'live') liveClose();
   sceneEl.innerHTML = '';
-  ({ logo: sceneLogo, qr: sceneQr, text: sceneText, birthday: sceneBirthday, video: sceneVideo, photos: scenePhotos }[S.scene]
+  ({ live: sceneLive, logo: sceneLogo, qr: sceneQr, text: sceneText, birthday: sceneBirthday, video: sceneVideo, photos: scenePhotos }[S.scene]
     || (() => { bgEl.innerHTML = ''; dimEl.style.opacity = 0; fxStart(''); }))();
 }
 
@@ -643,6 +707,7 @@ function connect() {
   es.addEventListener('photos', (e) => updatePhotos(JSON.parse(e.data), photos.length === 0 && !slides.seen.size));
   es.addEventListener('time', (e) => { timeOffset = JSON.parse(e.data).now - Date.now(); });
   es.addEventListener('reload', () => location.reload());
+  es.addEventListener('live', (e) => onLive(JSON.parse(e.data)));
   es.onopen = () => { $('#status').style.display = 'none'; };
   es.onerror = () => { $('#status').style.display = 'block'; };
 }

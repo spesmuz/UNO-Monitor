@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/icon-192.png">
+<title>UNO — Jonli efir</title>
+<style>
+  :root { --gold:#e2c98a; --gold-hi:#f7e6b4; --gold-lo:#9c7633; --text:#f4ecdb; --muted:#a59a83; --red:#ff4d4d; --ok:#7fdc97; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:#000; color:var(--text); font:16px/1.4 -apple-system, system-ui, "Segoe UI", Arial, sans-serif; overflow:hidden; }
+  video { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
+  video.front { transform:scaleX(-1); }
+  .top, .bottom { position:fixed; left:0; right:0; z-index:2; display:flex; align-items:center; gap:10px; padding:14px 16px; }
+  .top { top:0; padding-top:max(14px, env(safe-area-inset-top)); background:linear-gradient(180deg, rgba(0,0,0,.7), transparent); justify-content:space-between; }
+  .bottom { bottom:0; padding-bottom:max(22px, env(safe-area-inset-bottom)); background:linear-gradient(0deg, rgba(0,0,0,.8), transparent); flex-direction:column; gap:14px; }
+  .pill { display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; background:rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.12);
+          font-weight:700; font-size:14px; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+  .pill .dot { width:9px; height:9px; border-radius:50%; background:var(--muted); }
+  .pill.live { color:#fff; background:rgba(255,40,40,.85); border-color:transparent; }
+  .pill.live .dot { background:#fff; animation:blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity:.25; } }
+  .icon-btn { width:46px; height:46px; border-radius:50%; border:1px solid rgba(255,255,255,.16); background:rgba(0,0,0,.5); color:#fff; display:flex; align-items:center; justify-content:center;
+              cursor:pointer; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+  .icon-btn.on { background:linear-gradient(180deg, var(--gold-hi), var(--gold) 50%, var(--gold-lo)); color:#1b140a; border-color:transparent; }
+  .icon-btn svg { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .row { display:flex; align-items:center; justify-content:center; gap:26px; width:100%; }
+  .rec { width:84px; height:84px; border-radius:50%; border:4px solid rgba(255,255,255,.9); background:transparent; padding:6px; cursor:pointer; }
+  .rec i { display:block; width:100%; height:100%; border-radius:50%; background:var(--red); transition:all .25s; box-shadow:0 6px 18px rgba(255,60,60,.5); }
+  .rec.on i { border-radius:12px; transform:scale(.55); }
+  .msg { text-align:center; font-size:14px; color:#eee; max-width:520px; text-shadow:0 1px 3px rgba(0,0,0,.8); }
+  .msg.err { color:#ffb4ad; }
+  .center { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:30px; z-index:1; color:var(--muted); }
+</style>
+</head>
+<body>
+<video id="v" autoplay playsinline muted></video>
+<div class="center" id="center">Kamera yoqilmoqda…</div>
+
+<div class="top">
+  <button class="icon-btn" id="back" title="Pultga qaytish"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <span class="pill" id="state"><span class="dot"></span><span id="stateText">Tayyor</span></span>
+  <button class="icon-btn" id="flip" title="Kamerani almashtirish"><svg viewBox="0 0 24 24"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2M14 9v2h-2M10 17v-2h2"/></svg></button>
+</div>
+
+<div class="bottom">
+  <div class="msg" id="msg">«Efirni boshlash» tugmasini bosing — zaldagi ekran o‘zi jonli videoga o‘tadi.</div>
+  <div class="row">
+    <button class="icon-btn" id="mic" title="Ovoz"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button class="rec" id="rec" title="Efirni boshlash / to‘xtatish"><i></i></button>
+    <span style="width:46px"></span>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const qs = new URLSearchParams(location.search);
+const key = qs.get('k') || '';
+const withKey = (u) => (key ? u + (u.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(key) : u);
+const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] };
+
+let stream = null, facing = 'environment', audio = false, live = false;
+const peers = new Map(); // ekran id -> RTCPeerConnection
+
+function setMsg(t, err) { const m = $('#msg'); m.textContent = t; m.className = 'msg' + (err ? ' err' : ''); }
+function setState(text, on) { $('#stateText').textContent = text; $('#state').classList.toggle('live', !!on); }
+async function post(path, body) {
+  const r = await fetch(withKey(path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Xatolik');
+  return r.json();
+}
+const signal = (to, data) => post('/api/live/signal', { to, from: 'cam', ...data }).catch(() => {});
+
+async function startCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $('#center').textContent = 'Bu sahifada kameraga ruxsat yo‘q. Jonli efirni pultdagi «Jonli efir» tugmasi orqali oching (https manzil kerak).';
+    return false;
+  }
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
+      audio,
+    });
+    const old = stream;
+    stream = s;
+    $('#v').srcObject = s;
+    $('#v').classList.toggle('front', facing === 'user');
+    $('#center').style.display = 'none';
+    // efir davom etayotgan bo'lsa, yangi kamera oqimini ekranga almashtiramiz
+    for (const pc of peers.values()) {
+      for (const sender of pc.getSenders()) {
+        const t = s.getTracks().find((x) => sender.track && x.kind === sender.track.kind);
+        if (t) sender.replaceTrack(t);
+      }
+    }
+    if (old) old.getTracks().forEach((t) => t.stop());
+    return true;
+  } catch (e) {
+    $('#center').style.display = 'flex';
+    $('#center').textContent = 'Kameraga ruxsat berilmadi. iPhone: Sozlamalar → Safari → Kamera → «Ruxsat berish», keyin sahifani yangilang.';
+    return false;
+  }
+}
+
+async function createPeer(screenId) {
+  if (peers.has(screenId)) { peers.get(screenId).close(); peers.delete(screenId); }
+  const pc = new RTCPeerConnection(ICE);
+  peers.set(screenId, pc);
+  stream.getTracks().forEach((t) => pc.addTrack(t, stream));
+  pc.onicecandidate = (e) => e.candidate && signal(screenId, { type: 'candidate', candidate: e.candidate });
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'connected') { setState('JONLI EFIR', true); setMsg('Zaldagi ekranda ko‘rsatilmoqda.'); }
+    if (pc.connectionState === 'failed') setMsg('Ekran bilan ulanib bo‘lmadi. Telefon va kompyuter bir xil Wi‑Fi’da ekanini tekshiring.', true);
+  };
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  signal(screenId, { type: 'offer', sdp: pc.localDescription, audio });
+}
+
+function connectEvents() {
+  const es = new EventSource(withKey('/api/live/events'));
+  es.addEventListener('live', async (e) => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'ready' && live && stream) return createPeer(m.from);
+    const pc = peers.get(m.from);
+    if (!pc) return;
+    if (m.type === 'answer') await pc.setRemoteDescription(m.sdp).catch(() => {});
+    if (m.type === 'candidate') await pc.addIceCandidate(m.candidate).catch(() => {});
+  });
+  es.onerror = () => { if (live) setMsg('Server bilan aloqa uzildi, qayta ulanmoqda…', true); };
+}
+
+async function begin() {
+  if (!stream && !(await startCamera())) return;
+  try {
+    live = true;
+    $('#rec').classList.add('on');
+    setState('Ulanmoqda…');
+    setMsg('Zaldagi ekran ulanmoqda…');
+    await post('/api/live/begin', { audio });
+    setTimeout(() => { if (live && ![...peers.values()].some((p) => p.connectionState === 'connected')) setMsg('Ekran javob bermayapti. Zaldagi ekran sahifasi ochiqligini tekshiring.', true); }, 12000);
+  } catch (e) { live = false; $('#rec').classList.remove('on'); setState('Tayyor'); setMsg(e.message, true); }
+}
+
+async function end() {
+  live = false;
+  $('#rec').classList.remove('on');
+  for (const pc of peers.values()) pc.close();
+  peers.clear();
+  setState('Tayyor');
+  setMsg('Efir to‘xtatildi. Ekran oldingi sahifaga qaytdi.');
+  await post('/api/live/end').catch(() => {});
+}
+
+$('#rec').onclick = () => (live ? end() : begin());
+$('#flip').onclick = async () => { facing = facing === 'environment' ? 'user' : 'environment'; await startCamera(); };
+$('#mic').onclick = async () => {
+  audio = !audio;
+  $('#mic').classList.toggle('on', audio);
+  await startCamera();
+  if (live) { for (const id of [...peers.keys()]) await createPeer(id); } // ovoz qo'shilsa, ulanishni yangilaymiz
+};
+$('#back').onclick = () => {
+  if (live && !confirm('Efir to‘xtatilsinmi?')) return;
+  if (live) end();
+  const back = qs.get('back');
+  if (back) location.href = back; else history.length > 1 ? history.back() : (location.href = '/control');
+};
+addEventListener('pagehide', () => { if (live) navigator.sendBeacon && navigator.sendBeacon(withKey('/api/live/end')); });
+
+connectEvents();
+startCamera();
+</script>
+</body>
+</html>

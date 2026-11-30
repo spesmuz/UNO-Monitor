@@ -83,6 +83,7 @@ const DEFAULT_STATE = {
   },
   dance: { on: false, bpm: 110, anchor: 0, intensity: 6, targets: ['logo', 'text', 'flash', 'fade'] },
   guest: { wifiName: '', wifiPass: '', host: '' }, // mehmonlar sahifasi: Wi-Fi va manzil
+  live: { prevScene: '', audio: false }, // jonli efir (scene: 'live')
   rev: 0,
 };
 
@@ -132,6 +133,7 @@ function photosChanged() {
 
 // ---- Parol va kirish (admin panel himoyasi) ----
 const config = { sessions: {}, moderation: true, publicUpload: true, ...readJsonFile(CONFIG_FILE, {}) };
+if (!config.liveKey) config.liveKey = crypto.randomBytes(16).toString('hex'); // kamera sahifasi uchun maxfiy kalit
 const saveConfig = () => writeJsonFile(CONFIG_FILE, config);
 saveConfig();
 
@@ -257,6 +259,18 @@ function broadcast(event, data) {
 
 setInterval(() => broadcast('time', { now: Date.now() }), 20000);
 
+// ---- Jonli efir: telefon kamerasi -> zaldagi ekran (WebRTC, server faqat signal uzatadi) ----
+const liveCams = new Set();
+function toCams(msg) {
+  const data = `event: live\ndata: ${JSON.stringify(msg)}\n\n`;
+  for (const res of liveCams) res.write(data);
+}
+setInterval(() => { for (const res of liveCams) res.write(': ping\n\n'); }, 15000);
+function liveKeyOk(url) {
+  const k = url.searchParams.get('k') || '';
+  return k.length === config.liveKey.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(config.liveKey));
+}
+
 // ---- Mehmonlar (QR orqali surat yuklash sahifasi) ----
 function bestAddress() {
   const list = localAddresses();
@@ -317,7 +331,8 @@ function rateOk(key, max) {
 const guestRateOk = (gid, ip) => rateOk('g:' + gid, 20) && rateOk('ip:' + ip, 60);
 
 // Internetdan faqat shu manzillar ochiladi
-const PUBLIC_PATHS = new Set(['/guest', '/api/guest/info', '/api/guest/mine', '/api/guest/upload', '/icon-192.png', '/apple-touch-icon.png', '/favicon.ico']);
+const PUBLIC_PATHS = new Set(['/guest', '/api/guest/info', '/api/guest/mine', '/api/guest/upload', '/icon-192.png', '/apple-touch-icon.png', '/favicon.ico',
+  '/live', '/api/live/events', '/api/live/begin', '/api/live/end', '/api/live/signal']); // jonli efir yo'llari kalit bilan tekshiriladi
 const allowedFromInternet = (p, req) => viaRemotePanel(req) || PUBLIC_PATHS.has(p) || p.startsWith('/uploads/guests/');
 
 // ---- Yordamchi funksiyalar ----
@@ -499,6 +514,63 @@ const server = http.createServer(async (req, res) => {
         broadcast('screens', { count: screenCount() });
       });
       return;
+    }
+
+    // ---- Jonli efir (kamera sahifasi: parol yoki maxfiy kalit bilan) ----
+    if (p.startsWith('/live') || p.startsWith('/api/live/')) {
+      const camOk = !!sid || liveKeyOk(url);
+      if (p === '/live') {
+        if (!camOk) return send(res, 403, '<meta charset="utf-8"><body style="font:18px system-ui;padding:30px;background:#111;color:#eee">Kirish taqiqlangan. Jonli efirni pultdagi «Jonli efir» tugmasi orqali oching.', 'text/html; charset=utf-8');
+        return serveFile(req, res, path.join(PUBLIC_DIR, 'live.html'));
+      }
+      if (p === '/api/live/url' && sid) {
+        // iPhone kamerani faqat https sahifaga beradi: ngrok yoki Cloudflare manzilini tanlaymiz
+        if (viaRemotePanel(req)) return send(res, 200, { url: '/live' });
+        if (tunnel.status.state === 'on' && tunnel.status.url) return send(res, 200, { url: `${tunnel.status.url}/live?k=${config.liveKey}` });
+        if (isLocal(req)) return send(res, 200, { url: '/live' });
+        return send(res, 200, { url: '', error: 'Internet tunneli ulanmagan. Suratlar → QR va ulanish bo‘limida «Mobil internet orqali»ni yoqing.' });
+      }
+      if (p === '/api/live/events') {
+        if (!camOk) return send(res, 401, { error: 'Kalit noto‘g‘ri' });
+        res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+        res.write(': ok\n\n');
+        liveCams.add(res);
+        req.on('close', () => liveCams.delete(res));
+        return;
+      }
+      if (p === '/api/live/begin' && M === 'POST') {
+        if (!camOk) return send(res, 401, { error: 'Kalit noto‘g‘ri' });
+        const b = await readJson(req);
+        if (state.scene !== 'live') state.live.prevScene = state.scene;
+        state.live.audio = !!b.audio;
+        state.scene = 'live';
+        state.rev++;
+        saveState();
+        broadcast('state', statePayload());
+        broadcast('live', { type: 'start' });
+        return send(res, 200, { ok: true });
+      }
+      if (p === '/api/live/end' && M === 'POST') {
+        if (!camOk) return send(res, 401, { error: 'Kalit noto‘g‘ri' });
+        if (state.scene === 'live') state.scene = state.live.prevScene && state.live.prevScene !== 'live' ? state.live.prevScene : 'logo';
+        state.rev++;
+        saveState();
+        broadcast('live', { type: 'stop' });
+        broadcast('state', statePayload());
+        return send(res, 200, { ok: true });
+      }
+      if (p === '/api/live/signal' && M === 'POST') {
+        const m = await readJson(req);
+        if (m.to === 'cam') {
+          if (fromInternet(req)) return send(res, 403, { error: 'Ruxsat yo‘q' }); // faqat zaldagi ekran (ichki tarmoq) yuboradi
+          toCams(m);
+        } else {
+          if (!camOk) return send(res, 401, { error: 'Kalit noto‘g‘ri' });
+          broadcast('live', m);
+        }
+        return send(res, 200, { ok: true });
+      }
+      if (p.startsWith('/api/live/')) return send(res, 401, { error: 'Avval tizimga kiring' });
     }
 
     // ---- Mehmonlar sahifasi (parolsiz) ----
@@ -710,7 +782,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-const VERSION = '2026.11.30-6';
+const VERSION = '2026.11.30-7';
 
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') {

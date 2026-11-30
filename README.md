@@ -94,6 +94,17 @@ Shundan keyin telefondagi **UNO pulti** ikonkasi istalgan joyda ishlaydi.
 - Mehmonlar sahifasi bu manzil orqali emas, Cloudflare orqali ishlayveradi (ngrok ogohlantirish sahifasi mehmonlarga ko'rinmasligi uchun).
 - Bitta bepul ngrok hisobini bir vaqtning o'zida faqat bitta kompyuterda ishlatish mumkin.
 
+## 8. Jonli efir (telefon kamerasidan ekranga)
+
+1. Pultda **Ekran → Jonli efir** tugmasini bosing. Telefonda kamera sahifasi ochiladi (birinchi marta kameraga ruxsat bering).
+2. Qizil **Efirni boshlash** tugmasini bosing — zaldagi ekran o'zi jonli videoga o'tadi, burchakda "JONLI EFIR" belgisi chiqadi.
+3. Yuqori o'ngdagi tugma bilan orqa/old kamerani almashtirish, pastdagi mikrofon bilan ovozni yoqish mumkin.
+4. **To'xtatish** bosilsa, ekran oldingi sahifaga qaytadi.
+
+- iPhone kamerani faqat xavfsiz (https) sahifaga beradi, shuning uchun kamera sahifasi Cloudflare tunneli orqali maxfiy kalit bilan ochiladi. **Suratlar → QR va ulanish → "Mobil internet orqali ham"** yoqilgan bo'lishi kerak (yoki pult ngrok manzili orqali ochilgan bo'lsin).
+- Video telefondan kompyuterga to'g'ridan-to'g'ri boradi: telefon va kompyuter **bir xil Wi‑Fi**'da bo'lsa, eng yaxshi ishlaydi.
+- Ovozli efir uchun ekranni `ekran.bat` orqali oching (brauzer ovozni avtomatik bloklamasligi uchun).
+
 ## Foydali eslatmalar
 
 - Yuklangan rasm va videolar `uploads/` papkasida, mehmonlar suratlari `uploads/guests/` da, ro'yxatlar `data/` papkasida saqlanadi. Ekran holati `state.json` da saqlanadi, shuning uchun kompyuter qayta yoqilganda ham ekran o'sha narsani ko'rsatadi.
