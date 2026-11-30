@@ -11,7 +11,7 @@ const { createTunnel } = require('./tunnel');
 const { createNgrok } = require('./ngrok');
 const { createUpdater } = require('./updater');
 
-const VERSION = '2026.11.30-14'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.11.30-15'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');

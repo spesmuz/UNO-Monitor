@@ -32,12 +32,23 @@
   .rec.on i { border-radius:12px; transform:scale(.55); }
   .msg { text-align:center; font-size:14px; color:#eee; max-width:520px; text-shadow:0 1px 3px rgba(0,0,0,.8); }
   .msg.err { color:#ffb4ad; }
+  /* Tik holatda: telefonni gorizontal burish majburiy */
+  #rotate { position:fixed; inset:0; z-index:10; display:none; flex-direction:column; align-items:center; justify-content:center; gap:22px;
+            background:rgba(0,0,0,.92); text-align:center; padding:30px; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+  #rotate .ph { width:64px; height:110px; border:4px solid var(--gold); border-radius:14px; position:relative; animation:turn 2.2s ease-in-out infinite; }
+  #rotate .ph::after { content:""; position:absolute; bottom:7px; left:50%; width:18px; height:4px; margin-left:-9px; border-radius:2px; background:var(--gold); }
+  @keyframes turn { 0%, 20% { transform:rotate(0); } 55%, 80% { transform:rotate(-90deg); } 100% { transform:rotate(0); } }
+  #rotate b { font-size:22px; color:var(--gold-hi); }
+  #rotate span { color:var(--muted); font-size:15px; max-width:320px; }
+  @media (orientation: portrait) { #rotate { display:flex; } }
   .center { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:30px; z-index:1; color:var(--muted); }
 </style>
 </head>
 <body>
 <video id="v" autoplay playsinline muted></video>
 <div class="center" id="center">Kamera yoqilmoqda…</div>
+<div id="rotate"><div class="ph"></div><b>Telefonni gorizontal holatga burang</b>
+  <span>Zaldagi ekran yotiq, shuning uchun efir faqat gorizontal holatda olinadi. Boshqaruv markazida «Ориентация» qulfi yoqilgan bo‘lsa, uni o‘chiring.</span></div>
 
 <div class="top">
   <button class="icon-btn" id="back" title="Pultga qaytish"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -133,7 +144,9 @@ function connectEvents() {
   es.onerror = () => { if (live) setMsg('Server bilan aloqa uzildi, qayta ulanmoqda…', true); };
 }
 
+const isPortrait = () => matchMedia('(orientation: portrait)').matches;
 async function begin() {
+  if (isPortrait()) return setMsg('Avval telefonni gorizontal holatga burang.', true);
   if (!stream && !(await startCamera())) return;
   try {
     live = true;
@@ -171,6 +184,8 @@ $('#back').onclick = () => {
 };
 addEventListener('pagehide', () => { if (live) navigator.sendBeacon && navigator.sendBeacon(withKey('/api/live/end')); });
 
+// Burilganda kamera oqimini yangi holatga moslaymiz
+matchMedia('(orientation: portrait)').addEventListener('change', () => { if (!isPortrait()) setTimeout(startCamera, 300); });
 connectEvents();
 startCamera();
 </script>
