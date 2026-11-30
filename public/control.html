@@ -5,206 +5,421 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="UNO Monitor">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-title" content="UNO pulti">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d0b08">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.json">
-<title>UNO Monitor — Boshqaruv</title>
+<title>UNO pulti</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="fontlink" rel="stylesheet">
 <style>
-  :root { --bg:#f4f5f7; --card:#fff; --text:#1d2129; --muted:#6b7280; --line:#e3e5e8; --accent:#2563eb; --danger:#dc2626; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#111317; --card:#1b1e24; --text:#e8eaed; --muted:#9aa0a6; --line:#2c3038; --accent:#4f8cff; --danger:#f05252; }
-  }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, "Segoe UI", Arial, sans-serif; }
-  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px;
-           background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; flex-wrap:wrap; }
-  header h1 { font-size:18px; margin:0; }
-  .pill { font-size:13px; padding:3px 10px; border-radius:999px; background:var(--bg); color:var(--muted); }
-  .pill.on { color:#16a34a; } .pill.off { color:var(--danger); }
-  main { max-width:960px; margin:0 auto; padding:16px; display:grid; gap:16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
-  .card h2 { font-size:15px; margin:0 0 12px; }
-  .modes { display:grid; grid-template-columns:repeat(auto-fill, minmax(110px,1fr)); gap:8px; }
-  .modes button { padding:12px 8px; }
-  .modes button.active { background:var(--accent); color:#fff; border-color:var(--accent); }
-  button, .btn { font:inherit; padding:9px 14px; border-radius:8px; border:1px solid var(--line);
-                 background:var(--card); color:var(--text); cursor:pointer; }
-  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
-  button.danger { color:var(--danger); }
-  button:hover { filter:brightness(.97); }
-  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
-  input[type=text], input[type=url], input[type=number], input[type=password], textarea, select {
-    width:100%; font:inherit; padding:9px 10px; border-radius:8px; border:1px solid var(--line);
-    background:var(--bg); color:var(--text); }
+  :root { --bg:#0d0b08; --card:#16130e; --card2:#1d1912; --line:#3a3122; --gold:#e2c98a; --gold2:#f3dca0; --gold3:#b08d4f;
+          --text:#f3ead7; --muted:#a89a7e; --danger:#f07167; --ok:#7bd88f; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { background:var(--bg); }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 -apple-system, system-ui, "Segoe UI", Arial, sans-serif; }
+  header { position:sticky; top:0; z-index:10; background:rgba(13,11,8,.94); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+           padding:10px 14px 0; padding-top:max(10px, env(safe-area-inset-top)); border-bottom:1px solid var(--line); }
+  .top { display:flex; align-items:center; gap:10px; }
+  .brand { display:flex; align-items:center; gap:10px; flex:1; min-width:0; }
+  .brand .mark { width:40px; height:40px; border-radius:50%; border:1.5px solid var(--gold3); display:flex; align-items:center; justify-content:center;
+                 font:600 13px "Cormorant Garamond", Georgia, serif; color:var(--gold); letter-spacing:.06em; overflow:hidden; flex:0 0 auto; }
+  .brand .mark img { width:100%; height:100%; object-fit:cover; }
+  .brand h1 { font:600 26px "Cormorant Garamond", Georgia, serif; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ibtn { width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--card2); color:var(--text);
+          display:flex; align-items:center; justify-content:center; font-size:18px; cursor:pointer; flex:0 0 auto; padding:0; }
+  .ibtn.txt { font-size:14px; font-weight:700; color:var(--gold); width:auto; padding:0 12px; border-radius:21px; }
+  .ibtn.on { background:linear-gradient(180deg,var(--gold2),var(--gold3)); color:#1a140a; border-color:transparent; }
+  .tabs { display:flex; gap:4px; margin:10px -14px 0; padding:0 10px 8px; overflow-x:auto; scrollbar-width:none; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tab { flex:1 0 auto; min-width:64px; border:0; background:none; color:var(--muted); padding:6px 10px; border-radius:12px; cursor:pointer;
+         font:600 13px system-ui, sans-serif; display:flex; flex-direction:column; align-items:center; gap:2px; position:relative; }
+  .tab .e { font-size:20px; }
+  .tab.active { background:linear-gradient(180deg,var(--gold2),var(--gold3)); color:#1a140a; }
+  .badge { position:absolute; top:0; right:6px; background:var(--danger); color:#fff; border-radius:999px; font-size:11px; min-width:18px; height:18px;
+           padding:0 5px; display:none; align-items:center; justify-content:center; }
+  main { max-width:760px; margin:0 auto; padding:14px 14px calc(30px + env(safe-area-inset-bottom)); }
+  .page { display:none; } .page.show { display:grid; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; }
+  .card h2 { font-size:19px; margin:0 0 10px; display:flex; align-items:center; gap:8px; }
+  .muted { color:var(--muted); font-size:14px; margin:4px 0 10px; }
+  label.l { display:block; color:var(--muted); font-size:14px; margin:14px 0 6px; }
+  label.l b { color:var(--gold); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .row > .grow { flex:1 1 180px; min-width:0; }
+  button.b { font:600 15px system-ui, sans-serif; padding:12px 14px; border-radius:14px; border:1px solid var(--line); background:var(--card2);
+             color:var(--text); cursor:pointer; touch-action:manipulation; }
+  button.b:active { transform:scale(.98); }
+  button.b.gold, button.b.active { background:linear-gradient(180deg,var(--gold2),var(--gold3)); color:#1a140a; border-color:transparent; }
+  button.b.red { color:var(--danger); border-color:rgba(240,113,103,.5); background:transparent; }
+  button.b.big { font-size:17px; padding:15px; }
+  button.b.sm { padding:8px 12px; font-size:14px; border-radius:12px; }
+  .chip { font:600 14px system-ui, sans-serif; padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:var(--card2); color:var(--text); cursor:pointer; }
+  .chip.on { background:linear-gradient(180deg,var(--gold2),var(--gold3)); color:#1a140a; border-color:transparent; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  input[type=text], input[type=url], input[type=password], input[type=search], textarea, select {
+    width:100%; font:inherit; font-size:16px; padding:12px 14px; border-radius:14px; border:1px solid var(--line); background:#0a0806; color:var(--text); }
   textarea { min-height:90px; resize:vertical; }
-  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:end; }
-  .row > * { flex:1 1 140px; }
-  header .row > * { flex:0 0 auto; }
-  input[type=color] { width:100%; height:40px; border:1px solid var(--line); border-radius:8px; background:none; padding:2px; }
-  .panel { display:none; } .panel.show { display:block; }
-  .media { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:10px; }
-  .m { border:2px solid var(--line); border-radius:10px; overflow:hidden; background:var(--bg); position:relative; }
-  .m.sel { border-color:var(--accent); }
-  .m .thumb { aspect-ratio:16/9; width:100%; object-fit:cover; display:block; background:#000; cursor:pointer; }
-  .m .meta { padding:6px 8px; font-size:12px; display:flex; gap:6px; align-items:center; justify-content:space-between; }
-  .m .meta span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .m .meta button { padding:2px 8px; font-size:12px; }
-  .m .order { position:absolute; top:6px; left:6px; background:var(--accent); color:#fff; border-radius:999px;
-              min-width:22px; height:22px; font-size:12px; display:flex; align-items:center; justify-content:center; padding:0 6px; }
-  .drop { border:2px dashed var(--line); border-radius:10px; padding:18px; text-align:center; color:var(--muted); cursor:pointer; }
-  .drop.over { border-color:var(--accent); color:var(--accent); }
-  .muted { color:var(--muted); font-size:13px; }
-  .addr code { background:var(--bg); padding:2px 6px; border-radius:6px; }
-  #preview { width:100%; aspect-ratio:16/9; border:1px solid var(--line); border-radius:10px; background:#000; display:block; }
-  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#111; color:#fff;
-           padding:10px 16px; border-radius:8px; opacity:0; transition:opacity .3s; pointer-events:none; }
-  .toast.show { opacity:1; }
-  #qr { width:180px; height:180px; background:#fff; padding:10px; border-radius:10px; }
-  #qr svg, #qr img { width:100%; height:100%; display:block; }
-  .phone { display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
-  .steps { margin:8px 0 0; padding-left:20px; color:var(--muted); font-size:14px; }
-  /* Telefon (iPhone) uchun */
-  @media (max-width: 640px) {
-    header { padding:10px 12px; padding-top:max(10px, env(safe-area-inset-top)); }
-    header h1 { font-size:17px; }
-    main { padding:12px 12px 96px; gap:12px; }
-    .card { padding:14px; }
-    .modes { grid-template-columns:repeat(3, 1fr); }
-    .modes button { padding:14px 4px; }
-    input[type=text], input[type=url], input[type=number], input[type=password], textarea, select { font-size:16px; } /* iOS zoom qilmasligi uchun */
-    .media { grid-template-columns:repeat(2, 1fr); }
-    .applybar { position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--line);
-                padding:10px 12px; padding-bottom:max(10px, env(safe-area-inset-bottom)); margin:0 !important; z-index:6; }
-    .applybar button { width:100%; flex:1 1 auto !important; padding:14px; font-size:16px; }
-    .desktop-only { display:none !important; }
-  }
-  button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  select { -webkit-appearance:none; appearance:none; }
+  input[type=range] { width:100%; accent-color:var(--gold); height:30px; }
+  .check { display:flex; gap:12px; align-items:center; font-weight:600; font-size:17px; cursor:pointer; }
+  .check input { width:26px; height:26px; accent-color:var(--gold); flex:0 0 auto; }
+  .status { font-weight:600; margin-top:10px; }
+  .status.ok { color:var(--ok); } .status.bad { color:var(--danger); }
+  .prev-wrap { width:100%; aspect-ratio:16/9; border-radius:14px; overflow:hidden; border:1px solid var(--line); position:relative; background:#000; }
+  .prev-wrap iframe { position:absolute; top:0; left:0; width:1280px; height:720px; border:0; transform-origin:0 0; pointer-events:none; }
+  .bpm { display:flex; align-items:flex-end; justify-content:space-between; }
+  .bpm .v { font:800 76px/1 system-ui, sans-serif; color:var(--gold2); } .bpm .v small { font-size:22px; color:var(--gold3); margin-left:6px; }
+  .dot { width:44px; height:44px; border-radius:50%; background:#2a241a; transition:background .05s; }
+  .dot.hit { background:var(--gold2); box-shadow:0 0 20px var(--gold); }
+  .tap { width:100%; padding:26px; font:800 26px system-ui, sans-serif; letter-spacing:.06em; color:var(--gold2); border:2px solid var(--gold3);
+         background:#1a150d; border-radius:20px; cursor:pointer; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+  .tap:active { background:#2c2414; }
+  .swatches { display:flex; flex-wrap:wrap; gap:10px; }
+  .sw { width:44px; height:44px; border-radius:50%; border:2px solid transparent; cursor:pointer; padding:0; }
+  .sw.on { border-color:var(--gold2); box-shadow:0 0 0 2px var(--bg) inset; }
+  .sw.rainbow { background:conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+  .tpreview { min-height:120px; border-radius:14px; border:1px solid var(--line); background:#000; display:flex; align-items:center; justify-content:center;
+              text-align:center; padding:16px; font-size:40px; line-height:1.15; white-space:pre-wrap; word-break:break-word; margin-top:12px; }
+  .tlist { display:grid; gap:10px; margin-top:8px; }
+  .titem { display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:14px; padding:10px 12px; background:#0a0806; cursor:pointer; }
+  .titem .t { flex:1; min-width:0; font-size:26px; line-height:1.15; white-space:pre-wrap; overflow:hidden; max-height:4.6em; }
+  .round { width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--card2); color:var(--text); font-size:18px; cursor:pointer; flex:0 0 auto; }
+  .round.red { border-color:rgba(240,113,103,.6); color:var(--danger); background:transparent; }
+  .gallery { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:10px; }
+  @media (min-width:640px) { .gallery { grid-template-columns:repeat(3,1fr); } }
+  .ph { border:1px solid var(--line); border-radius:14px; overflow:hidden; background:#0a0806; display:flex; flex-direction:column; }
+  .ph .th { width:100%; aspect-ratio:4/5; object-fit:cover; background:#000; display:block; }
+  .ph .body { padding:8px; display:grid; gap:8px; }
+  .ph .who { font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ph .who b { color:var(--text); font-weight:600; }
+  .ph input, .ph select { padding:9px 10px; font-size:15px; border-radius:10px; }
+  .ph .acts { display:flex; gap:6px; } .ph .acts .b { flex:1; padding:9px 6px; font-size:14px; }
+  .ph.hidden .th { opacity:.35; }
+  .tpl { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .tplc { border:1px solid var(--line); border-radius:14px; padding:8px; background:var(--card2); cursor:pointer; text-align:center; font-weight:700; font-size:14px; color:var(--text); }
+  .tplc.on { background:linear-gradient(180deg,var(--gold2),var(--gold3)); color:#1a140a; border-color:transparent; }
+  .tplc .pv { height:58px; border-radius:10px; margin-bottom:6px; display:flex; align-items:center; justify-content:center; }
+  .tplc .pv i { display:block; width:26px; height:34px; background:#fff8ec; border-radius:4px; }
+  .thumbs { display:flex; flex-wrap:wrap; gap:10px; margin:6px 0 10px; }
+  .thumb { position:relative; width:96px; height:120px; border-radius:12px; overflow:hidden; border:1px solid var(--line); }
+  .thumb img, .thumb video { width:100%; height:100%; object-fit:cover; }
+  .thumb button { position:absolute; top:4px; right:4px; width:28px; height:28px; border-radius:50%; border:0; background:rgba(0,0,0,.65); color:#fff; cursor:pointer; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:10px 0; }
+  .stat { border:1px solid var(--line); border-radius:14px; padding:14px 8px; text-align:center; }
+  .stat .n { font:700 34px system-ui, sans-serif; color:var(--gold2); } .stat .k { color:var(--muted); font-size:13px; }
+  .urow { display:flex; justify-content:space-between; gap:10px; padding:12px 0; border-bottom:1px solid var(--line); font-size:15px; }
+  .urow a { color:var(--gold); } .urow .r { color:var(--muted); font-size:13px; white-space:nowrap; }
   .sess { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:14px; }
-  .sess:last-child { border-bottom:0; }
-  .sess b.cur { color:#16a34a; font-weight:500; }
-  .check { display:flex; gap:8px; align-items:center; margin-top:10px; color:var(--text); font-size:14px; }
+  code { background:#0a0806; border:1px solid var(--line); padding:2px 8px; border-radius:8px; color:var(--gold2); }
+  ol.steps { margin:6px 0; padding-left:20px; color:var(--muted); font-size:14px; } ol.steps li { margin:4px 0; }
+  #qr { width:170px; height:170px; background:#fff; padding:10px; border-radius:12px; }
+  #qr svg { width:100%; height:100%; display:block; }
+  .toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#2a241a; color:var(--gold2);
+           border:1px solid var(--gold3); padding:11px 18px; border-radius:14px; opacity:0; transition:opacity .25s; pointer-events:none; z-index:50; max-width:90vw; text-align:center; }
+  .toast.show { opacity:1; }
+  .hidden { display:none !important; }
 </style>
 </head>
 <body>
 <header>
-  <h1>UNO Monitor</h1>
-  <div class="row" style="flex:0 1 auto; gap:8px; align-items:center">
-    <span id="screens" class="pill off">Monitor ulanmagan</span>
-    <a class="btn desktop-only" href="/display" target="_blank">Ekranni ochish</a>
-    <button id="reload" title="Monitor sahifasini qayta yuklash">Qayta yuklash</button>
-    <button id="logout">Chiqish</button>
+  <div class="top">
+    <div class="brand"><div class="mark" id="mark">UNO</div><h1>UNO pulti</h1></div>
+    <button class="ibtn txt" id="langBtn" title="Ekran tili">UZ</button>
+    <button class="ibtn" data-go="users" title="Bot foydalanuvchilari">👤</button>
+    <button class="ibtn" data-go="settings" title="Sozlamalar">⚙️</button>
   </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="ekran"><span class="e">📺</span>Ekran</button>
+    <button class="tab" data-tab="raqs"><span class="e">🪩</span>Raqs</button>
+    <button class="tab" data-tab="yozuv"><span class="e">📝</span>Yozuv</button>
+    <button class="tab" data-tab="suratlar"><span class="e">🖼️</span>Suratlar<span class="badge" id="pendBadge"></span></button>
+    <button class="tab" data-tab="tavallud"><span class="e">🎂</span>Tavallud</button>
+  </nav>
 </header>
 
 <main>
-  <section class="card">
-    <h2>Monitorda hozir</h2>
-    <iframe id="preview" src="/display?preview=1" tabindex="-1"></iframe>
-  </section>
-
-  <section class="card">
-    <h2>Nima ko‘rsatilsin?</h2>
-    <div class="modes" id="modes">
-      <button data-mode="text">Matn</button>
-      <button data-mode="image">Rasm</button>
-      <button data-mode="video">Video</button>
-      <button data-mode="slideshow">Slayd-shou</button>
-      <button data-mode="web">Veb-sahifa</button>
-      <button data-mode="clock">Soat</button>
-      <button data-mode="black">Qora ekran</button>
+<!-- ================= EKRAN ================= -->
+<section class="page show" data-page="ekran">
+  <div class="card">
+    <h2>Zaldagi ekranda nima</h2>
+    <div class="grid2" id="scenes">
+      <button class="b big" data-scene="logo">✈️ Logotip</button>
+      <button class="b big" data-scene="qr">📱 Bot QR kodi</button>
+      <button class="b big" data-scene="photos">🖼️ Mehmonlar suratlari</button>
+      <button class="b big" data-scene="text">📝 Yozuv</button>
+      <button class="b big" data-scene="birthday">🎂 Tug‘ilgan kun</button>
+      <button class="b big" data-scene="video">🎬 Video</button>
+      <button class="b big" data-scene="black">⬛ Qora ekran</button>
     </div>
+    <label class="l">Ekran va bot tili</label>
+    <div class="row"><button class="b" data-lang="uz">O‘zbekcha</button><button class="b" data-lang="ru">Русский</button></div>
+    <label class="l">Zaldagi ekran havolasi</label>
+    <div class="row"><input class="grow" type="text" id="screenUrl" readonly><button class="b" id="copyUrl">Nusxa olish</button></div>
+    <p class="muted">Zaldagi kompyuterda shu havolani oching va F11 bosing.</p>
+    <div class="status bad" id="screenStatus">Zaldagi ekran ulanmagan</div>
+  </div>
 
-    <div class="panel" data-panel="text clock">
-      <div data-only="text">
-        <label>Matn</label>
-        <textarea id="text"></textarea>
-      </div>
-      <div class="row">
-        <div><label>Matn rangi</label><input type="color" id="textColor"></div>
-        <div><label>Fon rangi</label><input type="color" id="bgColor"></div>
-        <div data-only="text"><label>Matn o‘lchami</label><input type="number" id="textSize" min="1" max="40" step="0.5"></div>
-      </div>
+  <div class="card">
+    <h2>Ekranda hozir</h2>
+    <div class="prev-wrap" id="prevWrap"><iframe id="preview" src="/display?preview=1" tabindex="-1"></iframe></div>
+  </div>
+
+  <div class="card">
+    <h2>✈️ Logotip sahifasi</h2>
+    <label class="l">Kutib olish yozuvi (logotip ostida)</label>
+    <div class="row"><input class="grow" type="text" id="welcome" placeholder="Masalan: Bortga xush kelibsiz"><button class="b" id="saveWelcome">Saqlash</button></div>
+    <div data-bg="logo"></div>
+    <label class="l">Fonni qoraytirish (logotip yaxshi ko‘rinishi uchun): <b id="logoDimV">0%</b></label>
+    <input type="range" id="logoDim" min="0" max="90" step="5">
+    <label class="l">Logotip pulsatsiyasi tezligi: <b id="logoPulseV">o‘chiq</b></label>
+    <input type="range" id="logoPulse" min="0" max="10" step="1">
+  </div>
+
+  <div class="card">
+    <h2>🎬 «Video» sahifasi uchun rolik: <span id="videoName" style="color:var(--gold)">yo‘q</span></h2>
+    <p class="muted">Logotipsiz sahifa: faqat sizning rolikingiz va oltin chang. Video fayl (MP4), ovozsiz va takror-takror aylanadi.</p>
+    <div class="row"><button class="b" id="videoUpload">🎬 Video yuklash</button><button class="b red sm hidden" id="videoRemove">O‘chirish</button></div>
+  </div>
+
+  <div class="card">
+    <h2>📐 Ekran proporsiyasi</h2>
+    <p class="muted">Rasm yon tomondan siqilgan bo‘lsa — o‘ngga, cho‘zilgan bo‘lsa — chapga suring. Mo‘ljal: dumaloq logotip dumaloq ko‘rinsin.</p>
+    <label class="l">Proporsiya: <b id="aspectV">1.00</b></label>
+    <div class="row">
+      <button class="round" id="aspMinus">−</button>
+      <input class="grow" type="range" id="aspect" min="0.7" max="1.3" step="0.01">
+      <button class="round" id="aspPlus">+</button>
+      <button class="b sm" id="aspReset">1.00</button>
     </div>
+  </div>
+</section>
 
-    <div class="panel" data-panel="web">
-      <label>Veb-sahifa manzili</label>
-      <input type="url" id="url" placeholder="https://...">
-      <p class="muted">Ba’zi saytlar (masalan Google, Instagram) boshqa sahifa ichida ochilishni taqiqlaydi. YouTube uchun “embed” havolasidan foydalaning: https://www.youtube.com/embed/VIDEO_ID?autoplay=1&mute=1</p>
+<!-- ================= RAQS ================= -->
+<section class="page" data-page="raqs">
+  <div class="card">
+    <h2>🪩 Raqs maydoni</h2>
+    <p class="muted">Logotip va yozuv musiqa zarbiga mos tebranadi. BPM ni tanlang yoki «TAP» tugmasini musiqa zarbiga 4–8 marta bosing: tezlik ham, zarb ham moslashadi.</p>
+    <label class="check"><input type="checkbox" id="danceOn"> Raqs rejimini yoqish</label>
+    <div class="bpm" style="margin-top:14px"><div class="v"><span id="bpmV">110</span><small>BPM</small></div><div class="dot" id="beatDot"></div></div>
+    <div class="row" style="margin-top:8px">
+      <button class="round" id="bpmMinus">−</button>
+      <input class="grow" type="range" id="bpm" min="60" max="180" step="1">
+      <button class="round" id="bpmPlus">+</button>
     </div>
-
-    <div class="panel" data-panel="image video slideshow">
-      <p class="muted" id="mediaHint"></p>
-      <div class="row">
-        <div><label>Joylashuv</label>
-          <select id="fit"><option value="contain">To‘liq ko‘rinsin (chetlari qora)</option><option value="cover">Ekranni to‘ldirsin (kesiladi)</option></select>
-        </div>
-        <div data-only="slideshow"><label>Rasm almashish vaqti (soniya)</label><input type="number" id="interval" min="2" max="600"></div>
-      </div>
-      <label class="check" data-only="video slideshow"><input type="checkbox" id="muted"> Ovozsiz</label>
+    <div class="chips" id="bpmPresets" style="margin:10px 0 14px"></div>
+    <button class="tap" id="tap">👆 TAP — zarbga bosing</button>
+    <button class="b" id="align" style="width:100%;margin-top:10px">🎯 Zarbni tekislash (kuchli zarbda bosing)</button>
+    <label class="l">Kuchi: <b id="intV">6 / 10</b></label>
+    <input type="range" id="intensity" min="1" max="10" step="1">
+    <label class="l">Nima harakatlansin</label>
+    <div class="chips" id="targets">
+      <button class="chip" data-t="logo">Logotip</button>
+      <button class="chip" data-t="text">Yozuv</button>
+      <button class="chip" data-t="flash">Fon chaqnashi</button>
+      <button class="chip" data-t="fade">Yo‘qolib-paydo bo‘lish</button>
     </div>
+  </div>
+</section>
 
-    <div class="row applybar" style="margin-top:16px">
-      <button class="primary" id="apply" style="flex:0 0 auto">Monitorga chiqarish</button>
+<!-- ================= YOZUV ================= -->
+<section class="page" data-page="yozuv">
+  <div class="card">
+    <h2>Ekrandagi yozuv</h2>
+    <p class="muted">Matningiz markazda yirik, logotip esa chap yuqori burchakda. 4 qatorgacha.</p>
+    <textarea id="tText" placeholder="Matnni yozing"></textarea>
+    <select id="tFont" style="margin-top:10px"></select>
+    <label class="l">Matn rangi</label>
+    <div class="swatches" id="tColors"></div>
+    <label class="check" style="margin-top:14px;font-size:16px"><input type="checkbox" id="tGrad"> Gradiyent (ikki rang)</label>
+    <div id="tColor2Box" class="hidden"><label class="l">Ikkinchi rang</label><div class="swatches" id="tColors2"></div></div>
+    <div class="tpreview" id="tPreview"></div>
+    <div data-bg="text"></div>
+    <label class="l">Fonni qoraytirish (yozuv yaxshi o‘qilishi uchun): <b id="textDimV">70%</b></label>
+    <input type="range" id="textDim" min="0" max="90" step="5">
+    <label class="l">Yozuv pulsatsiyasi tezligi: <b id="textPulseV">3 / 10</b></label>
+    <input type="range" id="textPulse" min="0" max="10" step="1">
+    <div class="row" style="margin-top:14px">
+      <button class="b" id="tSave">💾 Saqlash</button>
+      <button class="b gold" id="tShow">📺 Ekranda ko‘rsatish</button>
     </div>
-  </section>
+    <label class="l">Saqlangan shablonlar (bosing — tahrirlashga yuklanadi)</label>
+    <div class="tlist" id="tList"></div>
+  </div>
+</section>
 
-  <section class="card">
-    <h2>Rasm va videolar</h2>
-    <div class="drop" id="drop">Fayllarni shu yerga tashlang yoki bosib tanlang<br><span class="muted">Rasm: JPG, PNG, GIF, WEBP · Video: MP4, WEBM</span></div>
-    <input type="file" id="file" multiple accept="image/*,video/*" hidden>
-    <div class="media" id="media" style="margin-top:12px"></div>
-  </section>
+<!-- ================= SURATLAR ================= -->
+<section class="page" data-page="suratlar">
+  <div class="card">
+    <label class="check"><input type="checkbox" id="moderation"> Suratlarni ko‘rsatishdan oldin tekshirish</label>
+    <p class="muted" id="modHint"></p>
+  </div>
+  <div class="card">
+    <h2>Tekshiruvni kutmoqda: <span id="pendCount">0</span></h2>
+    <p class="muted" id="pendEmpty">Tekshiruvni kutayotgan surat yo‘q</p>
+    <div class="gallery" id="pendList"></div>
+  </div>
+  <div class="card">
+    <h2>Mehmonlar suratlari: <span id="photoCount">0</span></h2>
+    <button class="b gold" id="showPhotos" style="width:100%;margin-bottom:12px">📺 Suratlarni ekranga chiqarish</button>
+    <div class="row"><span class="muted" style="margin:0">Ekranda:</span>
+      <button class="b sm" data-layout="frame">4:5 ramka</button>
+      <button class="b sm" data-layout="full">Surat to‘liq</button>
+      <button class="b sm" data-layout="blur">To‘liq, xira fonda</button>
+    </div>
+    <label class="l">Har bir surat: <b id="intervalV">8 soniya</b></label>
+    <input type="range" id="interval" min="3" max="30" step="1">
+    <button class="b" id="addPhoto" style="margin-top:6px">📷 Surat yoki 🎬 video qo‘shish</button>
+    <p class="muted">Videolar lentada to‘liq ijro etiladi (ovozsiz). MP4 ma’qul.</p>
+    <div class="gallery" id="photoList"></div>
+  </div>
+</section>
 
-  <section class="card">
-    <h2>Xavfsizlik</h2>
+<!-- ================= TAVALLUD ================= -->
+<section class="page" data-page="tavallud">
+  <div class="card">
+    <h2>🎂 Tug‘ilgan kun tabrigi</h2>
+    <p class="muted">Tabriklanuvchining suratlarini yuklang, ismi va tabrikni yozing, so‘ng «Ekranda ko‘rsatish»ni bosing. Bir nechta surat bo‘lsa, ekranda navbat bilan almashadi.</p>
+    <label class="l">Shablon</label>
+    <div class="tpl" id="bTpl"></div>
+    <label class="l">Suratlar <b id="bCount">0 / 8</b></label>
+    <div class="thumbs" id="bThumbs"></div>
+    <button class="b" id="bAdd">📷 Surat qo‘shish</button>
+    <label class="l">Sarlavha</label>
+    <input type="text" id="bTitle">
+    <div class="chips" id="bTitles" style="margin-top:8px"></div>
+    <label class="l">Tabriklanuvchining ismi</label>
+    <input type="text" id="bName">
+    <label class="l">Tabrik matni</label>
+    <textarea id="bMsg"></textarea>
+    <label class="l">Ijtimoiy tarmoq va nikneym</label>
+    <div class="row" id="bSocial">
+      <button class="b" data-s="instagram">Instagram</button><button class="b" data-s="telegram">Telegram</button><button class="b" data-s="none">Kerak emas</button>
+    </div>
+    <input type="text" id="bNick" placeholder="@nikneym" style="margin-top:10px">
+    <div class="row" style="margin-top:14px">
+      <button class="b" id="bSave">💾 Saqlash</button>
+      <button class="b gold" id="bShow">📺 Ekranda ko‘rsatish</button>
+    </div>
+    <button class="b red" id="bClear" style="margin-top:12px">Keyingi tabrik uchun tozalash</button>
+    <label class="l">Saqlangan tabriklar</label>
+    <div class="tlist" id="bList"></div>
+  </div>
+</section>
+
+<!-- ================= FOYDALANUVCHILAR ================= -->
+<section class="page" data-page="users">
+  <div class="card">
+    <h2>👤 Bot foydalanuvchilari</h2>
+    <p class="muted">Botni ochgan mehmonlar. Adminlar hisobga olinmaydi.</p>
+    <div class="stats">
+      <div class="stat"><div class="n" id="uTotal">0</div><div class="k">jami</div></div>
+      <div class="stat"><div class="n" id="u7">0</div><div class="k">7 kunda faol</div></div>
+      <div class="stat"><div class="n" id="uToday">0</div><div class="k">bugun yangi</div></div>
+    </div>
+    <div class="row"><input class="grow" type="search" id="uSearch" placeholder="Ism, @nik yoki ID bo‘yicha qidirish"><button class="round" id="uRefresh">↻</button></div>
+    <div id="uList"></div>
+  </div>
+</section>
+
+<!-- ================= SOZLAMALAR ================= -->
+<section class="page" data-page="settings">
+  <div class="card">
+    <h2>🤖 Telegram bot</h2>
+    <div class="status" id="botStatus"></div>
+    <p class="muted">Mehmonlar shu botga surat yuboradi va u zaldagi ekranda paydo bo‘ladi. Bot shu kompyuterda ishlaydi — kompyuter va <code>start.bat</code> yoqiq turishi kerak.</p>
+    <ol class="steps">
+      <li>Telegram'da <b>@BotFather</b> ni oching va <code>/newbot</code> yuboring.</li>
+      <li>Bot nomini va <code>...bot</code> bilan tugaydigan manzilini yozing.</li>
+      <li>BotFather bergan <b>tokenni</b> nusxalab, pastga qo‘ying va «Saqlash»ni bosing.</li>
+    </ol>
+    <p class="muted">Eski botingizning tokenini ishlatmang — u hozirgi xizmatda ishlayotgan bo‘lsa, ikkalasi ham to‘xtab qoladi. Yangi bot yarating.</p>
+    <div class="row"><input class="grow" type="password" id="botToken" placeholder="123456789:AA..." autocomplete="off"><button class="b gold" id="botSave">Saqlash</button></div>
+    <button class="b red sm hidden" id="botRemove" style="margin-top:10px">Botni uzish</button>
+  </div>
+
+  <div class="card">
+    <h2>🛡️ Adminlar (tekshiruv xabarlari)</h2>
+    <p class="muted">Yangi suratlar tekshiruv uchun adminlarga botda keladi — u yerdan ham «Ko‘rsatish» yoki «Rad etish» mumkin. Admin bo‘lish uchun botga quyidagini yuboring:</p>
+    <p><code id="adminCmd">/admin ......</code> <button class="b sm" id="newCode">Yangi kod</button></p>
+    <div id="adminList"></div>
+  </div>
+
+  <div class="card">
+    <h2>✈️ Brend va logotip</h2>
+    <label class="l">Nomi</label><input type="text" id="brandName">
+    <label class="l">Pastki yozuv</label><input type="text" id="brandSub">
+    <label class="l">Logotip rasmi (PNG, shaffof fonli bo‘lsa yaxshi)</label>
+    <div class="row"><button class="b" id="logoUpload">📁 Logotip yuklash</button><button class="b red sm hidden" id="logoRemove">Logotipni o‘chirish</button></div>
+    <div id="logoPrev" style="margin-top:10px"></div>
+    <button class="b gold" id="brandSave" style="margin-top:12px">Saqlash</button>
+  </div>
+
+  <div class="card">
+    <h2>🔒 Xavfsizlik</h2>
     <form id="pwForm" autocomplete="off">
-      <div class="row">
-        <div><label>Joriy parol</label><input type="password" id="pwCur" autocomplete="current-password" required></div>
-        <div><label>Yangi parol</label><input type="password" id="pwNew" autocomplete="new-password" required minlength="4"></div>
-        <div><label>Yangi parolni takrorlang</label><input type="password" id="pwNew2" autocomplete="new-password" required minlength="4"></div>
-      </div>
-      <div class="row" style="margin-top:12px"><button type="submit" style="flex:0 0 auto">Parolni o‘zgartirish</button></div>
+      <label class="l">Joriy parol</label><input type="password" id="pwCur" autocomplete="current-password" required>
+      <label class="l">Yangi parol</label><input type="password" id="pwNew" autocomplete="new-password" required minlength="4">
+      <label class="l">Yangi parolni takrorlang</label><input type="password" id="pwNew2" autocomplete="new-password" required minlength="4">
+      <button class="b" type="submit" style="margin-top:12px">Parolni o‘zgartirish</button>
       <p class="muted">Parol o‘zgartirilsa, boshqa barcha qurilmalardan avtomatik chiqiladi.</p>
     </form>
-    <label style="margin-top:16px">Kirgan qurilmalar</label>
+    <label class="l">Kirgan qurilmalar</label>
     <div id="sessions"></div>
-    <div class="row" style="margin-top:10px"><button id="logoutOthers" class="danger" style="flex:0 0 auto">Boshqa qurilmalarni chiqarish</button></div>
-  </section>
+    <div class="row" style="margin-top:12px">
+      <button class="b red sm" id="logoutOthers">Boshqa qurilmalarni chiqarish</button>
+      <button class="b sm" id="logout">Chiqish</button>
+    </div>
+  </div>
 
-  <section class="card addr desktop-only" id="phoneCard">
-    <h2>iPhone orqali boshqarish</h2>
-    <div class="phone">
+  <div class="card" id="phoneCard">
+    <h2>📱 iPhone'dan boshqarish</h2>
+    <div class="row" style="align-items:flex-start">
       <div id="qr"></div>
-      <div style="flex:1 1 260px">
+      <div class="grow">
         <ol class="steps">
-          <li>iPhone kompyuter bilan <b>bir xil Wi‑Fi</b> tarmoqqa ulangan bo‘lsin.</li>
-          <li>iPhone <b>Kamera</b> ilovasini QR-kodga tuting va chiqqan havolani bosing.</li>
-          <li>Safari'da <b>Ulashish (□↑) → “Bosh ekranga qo‘shish”</b> ni bosing. Panel ilova kabi ochiladigan bo‘ladi.</li>
+          <li>iPhone kompyuter bilan <b>bir xil Wi‑Fi</b>'da bo‘lsin.</li>
+          <li>Kamera bilan QR-kodni skaner qiling.</li>
+          <li>Safari'da <b>Ulashish → «Bosh ekranga qo‘shish»</b>.</li>
         </ol>
-        <p class="muted" style="margin-top:10px">Yoki manzilni Safari'ga qo‘lda yozing:</p>
         <div id="addrs"></div>
       </div>
     </div>
-  </section>
+  </div>
+
+  <div class="card">
+    <h2>🔄 Ekran</h2>
+    <button class="b" id="reload">Zaldagi ekranni qayta yuklash</button>
+  </div>
+</section>
 </main>
+
+<input type="file" id="fileInput" hidden>
 <div class="toast" id="toast"></div>
 
+<script src="/common.js"></script>
 <script src="/qrcode.js"></script>
 <script>
+'use strict';
+document.getElementById('fontlink').href = UNO.FONT_LINK;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-let state = {};
-let draft = {};
-let media = [];
+let S = null;            // server holati
+let settings = null;
+let photos = [];
+let tplText = [], tplBday = [];
+let timeOffset = 0;
 
+// ---------- Yordamchilar ----------
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200);
 }
-
 async function api(path, opts = {}) {
   const r = await fetch(path, opts);
   if (r.status === 401) { location.replace('/login'); throw new Error('Avval tizimga kiring'); }
@@ -212,196 +427,485 @@ async function api(path, opts = {}) {
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
 }
+const post = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+const del = (path) => api(path, { method: 'DELETE' });
+async function save(patch, msg) {
+  try {
+    S = await post('/api/state', patch);
+    timeOffset = S.now - Date.now();
+    renderAll();
+    if (msg) toast(msg);
+  } catch (e) { toast(e.message); }
+}
+let debounceT = {};
+function saveLater(key, patch, ms = 300) { clearTimeout(debounceT[key]); debounceT[key] = setTimeout(() => save(patch), ms); }
+function el(tag, cls, props) { const e = document.createElement(tag); if (cls) e.className = cls; if (props) Object.assign(e, props); return e; }
 
-function fillForm() {
-  for (const id of ['text', 'textColor', 'bgColor', 'textSize', 'url', 'fit', 'interval']) $('#' + id).value = draft[id] ?? '';
-  $('#muted').checked = !!draft.muted;
-  $$('#modes button').forEach(b => b.classList.toggle('active', b.dataset.mode === draft.mode));
-  $$('.panel').forEach(p => p.classList.toggle('show', p.dataset.panel.split(' ').includes(draft.mode)));
-  $$('[data-only]').forEach(e => e.style.display = e.dataset.only.split(' ').includes(draft.mode) ? '' : 'none');
-  $('#mediaHint').textContent = {
-    image: 'Pastdagi ro‘yxatdan bitta rasmni tanlang.',
-    video: 'Pastdagi ro‘yxatdan bitta videoni tanlang. Video takrorlanib turadi.',
-    slideshow: 'Pastdagi ro‘yxatdan bir nechta rasm/videoni ketma-ket bosib tanlang. Raqam ko‘rsatish tartibini bildiradi.',
-  }[draft.mode] || '';
-  renderMedia();
+function pickFile(accept, multiple) {
+  return new Promise((resolve) => {
+    const inp = $('#fileInput');
+    inp.accept = accept; inp.multiple = !!multiple; inp.value = '';
+    inp.onchange = () => resolve([...inp.files]);
+    inp.click();
+  });
+}
+async function uploadFile(file, endpoint = '/api/upload') {
+  toast(`Yuklanmoqda: ${file.name}…`);
+  return api(endpoint + '?name=' + encodeURIComponent(file.name), { method: 'POST', body: file });
+}
+const pulseLabel = (v) => (Number(v) ? `${v} / 10` : 'o‘chiq');
+const fmtDate = (t) => { const d = new Date(t); const p = (n) => String(n).padStart(2, '0'); return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${String(d.getFullYear()).slice(2)}`; };
+
+// ---------- Tablar ----------
+function go(tab) {
+  $$('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  $$('.page').forEach((p) => p.classList.toggle('show', p.dataset.page === tab));
+  $$('[data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === tab));
+  try { localStorage.setItem('unoTab', tab); } catch {}
+  if (tab === 'users') loadUsers();
+  if (tab === 'settings') { loadSettings(); loadSessions(); }
+  if (tab === 'suratlar') loadPhotos();
+  if (tab === 'ekran') fitPreview();
+  scrollTo({ top: 0 });
+}
+$$('.tab').forEach((b) => (b.onclick = () => go(b.dataset.tab)));
+$$('[data-go]').forEach((b) => (b.onclick = () => go(b.dataset.go)));
+
+// ---------- Fon tanlagich (logotip va yozuv uchun) ----------
+function buildBgPicker(holder) {
+  const key = holder.dataset.bg;
+  holder.innerHTML = `
+    <label class="l">${key === 'logo' ? 'Logotip' : 'Yozuv'} foni: <b class="bgName">qora</b></label>
+    <div class="row"><button class="b" data-act="black">⬛ Qora fon</button><button class="b" data-act="upload">📁 Rasm yoki video yuklash</button></div>
+    <div class="row" style="margin-top:10px"><input class="grow" type="url" placeholder="YouTube havolasi yoki video/rasmga havola"><button class="b" data-act="url">Qo‘yish</button></div>
+    <p class="muted">YouTube videosi ovozsiz va takror-takror aylanadi. Ba’zi videolar egasi tomonidan boshqa saytlarda ko‘rsatishga yopilgan bo‘ladi: unda boshqa videoni tanlang yoki faylni yuklang.</p>`;
+  const set = (bg, msg) => save({ [key]: { bg } }, msg);
+  holder.querySelector('[data-act=black]').onclick = () => set({ type: 'black', src: '' }, 'Qora fon qo‘yildi');
+  holder.querySelector('[data-act=upload]').onclick = async () => {
+    const [f] = await pickFile('image/*,video/*');
+    if (!f) return;
+    try { const up = await uploadFile(f); set({ type: 'media', src: up.url }, 'Fon yuklandi'); } catch (e) { toast(e.message); }
+  };
+  holder.querySelector('[data-act=url]').onclick = () => {
+    const v = holder.querySelector('input').value.trim();
+    if (!v) return toast('Havolani kiriting');
+    if (UNO.youtubeId(v)) return set({ type: 'youtube', src: v }, 'YouTube fon qo‘yildi');
+    if (/^https?:\/\//.test(v)) return set({ type: 'media', src: v }, 'Fon qo‘yildi');
+    toast('Havola noto‘g‘ri');
+  };
+}
+$$('[data-bg]').forEach(buildBgPicker);
+function bgLabel(bg) {
+  if (!bg || bg.type === 'black' || !bg.src) return 'qora';
+  if (bg.type === 'youtube') return 'YouTube';
+  return UNO.isVideo(bg.src) ? 'video' : 'rasm';
 }
 
-function readForm() {
-  draft.text = $('#text').value;
-  draft.textColor = $('#textColor').value;
-  draft.bgColor = $('#bgColor').value;
-  draft.textSize = parseFloat($('#textSize').value) || 10;
-  draft.url = $('#url').value.trim();
-  draft.fit = $('#fit').value;
-  draft.interval = parseInt($('#interval').value, 10) || 8;
-  draft.muted = $('#muted').checked;
-}
-
-function renderMedia() {
-  const box = $('#media');
-  box.innerHTML = '';
-  if (!media.length) { box.innerHTML = '<p class="muted">Hali fayl yuklanmagan.</p>'; return; }
-  for (const m of media) {
-    const card = document.createElement('div');
-    card.className = 'm';
-    const thumb = m.type === 'video'
-      ? Object.assign(document.createElement('video'), { src: m.url + '#t=0.5', muted: true, preload: 'metadata' })
-      : Object.assign(document.createElement('img'), { src: m.url, loading: 'lazy' });
-    thumb.className = 'thumb';
-    let selected = false;
-    if (draft.mode === 'slideshow') {
-      const idx = (draft.slideshow || []).indexOf(m.url);
-      if (idx >= 0) { selected = true; card.append(Object.assign(document.createElement('div'), { className: 'order', textContent: idx + 1 })); }
-    } else if ((draft.mode === 'image' || draft.mode === 'video') && draft.media === m.url) selected = true;
-    card.classList.toggle('sel', selected);
-    thumb.onclick = () => pick(m);
-    const meta = document.createElement('div');
-    meta.className = 'meta';
-    const name = Object.assign(document.createElement('span'), { textContent: m.name, title: m.name });
-    const del = Object.assign(document.createElement('button'), { className: 'danger', textContent: 'O‘chirish' });
-    del.onclick = () => remove(m);
-    meta.append(name, del);
-    card.prepend(thumb);
-    card.append(meta);
-    box.append(card);
-  }
-}
-
-function pick(m) {
-  readForm();
-  if (draft.mode === 'slideshow') {
-    const list = draft.slideshow = [...(draft.slideshow || [])];
-    const i = list.indexOf(m.url);
-    i >= 0 ? list.splice(i, 1) : list.push(m.url);
-  } else {
-    draft.mode = m.type;
-    draft.media = m.url;
-  }
-  fillForm();
-}
-
-async function remove(m) {
-  if (!confirm(`"${m.name}" o‘chirilsinmi?`)) return;
-  await api('/api/media/' + encodeURIComponent(m.name), { method: 'DELETE' });
-  draft.slideshow = (draft.slideshow || []).filter(u => u !== m.url);
-  if (draft.media === m.url) draft.media = '';
-  await loadMedia();
-  toast('O‘chirildi');
-}
-
-async function loadMedia() { media = await api('/api/media'); renderMedia(); }
-
-async function upload(files) {
-  for (const f of files) {
-    toast(`Yuklanmoqda: ${f.name}`);
-    try {
-      await api('/api/upload?name=' + encodeURIComponent(f.name), { method: 'POST', body: f });
-    } catch (e) { toast(`Xato: ${e.message}`); }
-  }
-  await loadMedia();
-  toast('Yuklandi');
-}
-
-async function apply() {
-  readForm();
-  if ((draft.mode === 'image' || draft.mode === 'video') && !draft.media) return toast('Avval fayl tanlang');
-  if (draft.mode === 'slideshow' && !(draft.slideshow || []).length) return toast('Slayd-shou uchun fayllarni tanlang');
-  if (draft.mode === 'web' && !/^https?:\/\//i.test(draft.url)) return toast('Manzil http:// yoki https:// bilan boshlansin');
-  state = await api('/api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft) });
-  toast('Monitorga chiqarildi');
-}
-
-$$('#modes button').forEach(b => b.onclick = async () => {
-  readForm();
-  draft.mode = b.dataset.mode;
-  if (draft.mode === 'image' && draft.media && /\.(mp4|webm|mov|mkv)$/i.test(draft.media)) draft.media = '';
-  if (draft.mode === 'video' && draft.media && !/\.(mp4|webm|mov|mkv)$/i.test(draft.media)) draft.media = '';
-  fillForm();
-  if (draft.mode === 'black' || draft.mode === 'clock') apply();
-});
-$('#apply').onclick = apply;
-
-const postJson = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
-
-$('#logout').onclick = async () => {
-  if (!confirm('Admin paneldan chiqilsinmi?')) return;
-  await postJson('/api/auth/logout');
-  location.replace('/login');
+// ---------- EKRAN ----------
+$$('#scenes [data-scene]').forEach((b) => (b.onclick = () => save({ scene: b.dataset.scene }, 'Ekranda: ' + b.textContent.trim())));
+$$('[data-lang]').forEach((b) => (b.onclick = () => save({ lang: b.dataset.lang }, b.dataset.lang === 'ru' ? 'Язык экрана: русский' : 'Ekran tili: o‘zbekcha')));
+$('#langBtn').onclick = () => save({ lang: S.lang === 'ru' ? 'uz' : 'ru' });
+$('#copyUrl').onclick = async () => {
+  const v = $('#screenUrl').value;
+  try { await navigator.clipboard.writeText(v); toast('Nusxa olindi'); }
+  catch { $('#screenUrl').select(); document.execCommand('copy'); toast('Nusxa olindi'); }
 };
+$('#saveWelcome').onclick = () => save({ logo: { welcome: $('#welcome').value.trim() } }, 'Saqlandi');
+$('#logoDim').oninput = (e) => { $('#logoDimV').textContent = e.target.value + '%'; saveLater('ld', { logo: { dim: +e.target.value } }); };
+$('#logoPulse').oninput = (e) => { $('#logoPulseV').textContent = pulseLabel(e.target.value); saveLater('lp', { logo: { pulse: +e.target.value } }); };
+$('#videoUpload').onclick = async () => {
+  const [f] = await pickFile('video/mp4,video/*');
+  if (!f) return;
+  try { const up = await uploadFile(f); save({ video: { src: up.url } }, 'Rolik yuklandi'); } catch (e) { toast(e.message); }
+};
+$('#videoRemove').onclick = () => save({ video: { src: '' } }, 'Rolik olib tashlandi');
+const setAspect = (v) => { v = Math.max(0.7, Math.min(1.3, Math.round(v * 100) / 100)); $('#aspect').value = v; $('#aspectV').textContent = v.toFixed(2); saveLater('asp', { aspect: v }, 200); };
+$('#aspect').oninput = (e) => setAspect(+e.target.value);
+$('#aspMinus').onclick = () => setAspect(+$('#aspect').value - 0.01);
+$('#aspPlus').onclick = () => setAspect(+$('#aspect').value + 0.01);
+$('#aspReset').onclick = () => setAspect(1);
 
+function fitPreview() {
+  const w = $('#prevWrap').clientWidth;
+  if (w) $('#preview').style.transform = `scale(${w / 1280})`;
+}
+addEventListener('resize', fitPreview);
+
+// ---------- RAQS ----------
+const PRESETS = [80, 90, 100, 110, 120, 124, 128];
+$('#bpmPresets').append(...PRESETS.map((v) => Object.assign(el('button', 'chip'), { textContent: v, onclick: () => setBpm(v, true) })));
+function setBpm(v, align) {
+  v = Math.max(60, Math.min(180, Math.round(v)));
+  $('#bpmV').textContent = v; $('#bpm').value = v;
+  saveLater('bpm', { dance: { bpm: v, ...(align ? { alignNow: true } : {}) } }, align ? 0 : 250);
+}
+$('#danceOn').onchange = (e) => save({ dance: { on: e.target.checked, alignNow: true } }, e.target.checked ? 'Raqs rejimi yoqildi' : 'Raqs rejimi o‘chirildi');
+$('#bpm').oninput = (e) => setBpm(+e.target.value);
+$('#bpmMinus').onclick = () => setBpm(+$('#bpm').value - 1);
+$('#bpmPlus').onclick = () => setBpm(+$('#bpm').value + 1);
+let taps = [];
+$('#tap').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  const now = performance.now();
+  if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
+  taps.push(now); taps = taps.slice(-8);
+  if (taps.length >= 2) {
+    const gaps = taps.slice(1).map((t, i) => t - taps[i]);
+    const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+    const v = Math.max(60, Math.min(180, Math.round(60000 / avg)));
+    $('#bpmV').textContent = v; $('#bpm').value = v;
+    clearTimeout(debounceT.bpm);
+    save({ dance: { bpm: v, alignNow: true } });
+  }
+});
+$('#align').onclick = () => save({ dance: { alignNow: true } }, 'Zarb tekislandi');
+$('#intensity').oninput = (e) => { $('#intV').textContent = e.target.value + ' / 10'; saveLater('int', { dance: { intensity: +e.target.value } }); };
+$$('#targets [data-t]').forEach((b) => (b.onclick = () => {
+  const set = new Set(S.dance.targets || []);
+  set.has(b.dataset.t) ? set.delete(b.dataset.t) : set.add(b.dataset.t);
+  save({ dance: { targets: [...set] } });
+}));
+(function beatLoop() {
+  if (S && S.dance) {
+    const beat = 60000 / (S.dance.bpm || 110);
+    const frac = (((Date.now() + timeOffset - (S.dance.anchor || 0)) / beat) % 1 + 1) % 1;
+    $('#beatDot').classList.toggle('hit', S.dance.on && frac < 0.18);
+  }
+  requestAnimationFrame(beatLoop);
+})();
+
+// ---------- YOZUV ----------
+const tDraft = { text: '', font: 'Cormorant Garamond', color: '#f5c96a', gradient: false, color2: '#ffffff' };
+$('#tFont').append(...UNO.FONTS.map((f) => Object.assign(el('option'), { value: f.name, textContent: f.label })));
+function buildSwatches(box, key) {
+  box.innerHTML = '';
+  for (const c of UNO.COLORS) {
+    const b = el('button', 'sw'); b.style.background = c; b.dataset.c = c;
+    b.onclick = () => { tDraft[key] = c; renderTextEditor(); };
+    box.append(b);
+  }
+  const custom = el('button', 'sw rainbow'); const inp = el('input'); inp.type = 'color'; inp.style.cssText = 'opacity:0;width:0;height:0;position:absolute';
+  custom.onclick = () => inp.click();
+  inp.oninput = () => { tDraft[key] = inp.value; renderTextEditor(); };
+  box.append(custom, inp);
+}
+buildSwatches($('#tColors'), 'color'); buildSwatches($('#tColors2'), 'color2');
+$('#tText').oninput = (e) => {
+  const lines = e.target.value.split('\n');
+  if (lines.length > 4) e.target.value = lines.slice(0, 4).join('\n');
+  tDraft.text = e.target.value; renderTextEditor();
+};
+$('#tFont').onchange = (e) => { tDraft.font = e.target.value; renderTextEditor(); };
+$('#tGrad').onchange = (e) => { tDraft.gradient = e.target.checked; renderTextEditor(); };
+function styleText(node, t) {
+  node.style.fontFamily = `"${t.font}", Georgia, serif`;
+  if (t.gradient) {
+    node.style.backgroundImage = `linear-gradient(180deg, ${t.color}, ${t.color2})`;
+    node.style.webkitBackgroundClip = 'text'; node.style.backgroundClip = 'text'; node.style.color = 'transparent';
+  } else {
+    node.style.backgroundImage = ''; node.style.color = t.color;
+  }
+}
+function renderTextEditor() {
+  $('#tText').value = tDraft.text; $('#tFont').value = tDraft.font; $('#tGrad').checked = tDraft.gradient;
+  $('#tColor2Box').classList.toggle('hidden', !tDraft.gradient);
+  $$('#tColors .sw[data-c]').forEach((b) => b.classList.toggle('on', b.dataset.c === tDraft.color));
+  $$('#tColors2 .sw[data-c]').forEach((b) => b.classList.toggle('on', b.dataset.c === tDraft.color2));
+  const p = $('#tPreview'); p.textContent = tDraft.text || 'Matn shu yerda ko‘rinadi'; styleText(p, tDraft);
+}
+$('#textDim').oninput = (e) => { $('#textDimV').textContent = e.target.value + '%'; saveLater('td', { text: { dim: +e.target.value } }); };
+$('#textPulse').oninput = (e) => { $('#textPulseV').textContent = pulseLabel(e.target.value); saveLater('tp', { text: { pulse: +e.target.value } }); };
+$('#tShow').onclick = () => {
+  if (!tDraft.text.trim()) return toast('Avval matn yozing');
+  save({ text: { ...tDraft }, scene: 'text' }, 'Yozuv ekranda');
+};
+$('#tSave').onclick = async () => {
+  if (!tDraft.text.trim()) return toast('Avval matn yozing');
+  try { await post('/api/templates/text', { ...tDraft }); await loadTemplates(); toast('Shablon saqlandi'); } catch (e) { toast(e.message); }
+};
+function renderTextTemplates() {
+  const box = $('#tList'); box.innerHTML = '';
+  if (!tplText.length) { box.innerHTML = '<p class="muted">Hali shablon yo‘q</p>'; return; }
+  for (const t of tplText) {
+    const row = el('div', 'titem');
+    const txt = el('div', 't', { textContent: t.text }); styleText(txt, t);
+    const show = el('button', 'round', { textContent: '📺', title: 'Ekranda ko‘rsatish' });
+    const rm = el('button', 'round red', { textContent: '×', title: 'O‘chirish' });
+    row.onclick = () => { Object.assign(tDraft, { text: t.text, font: t.font, color: t.color, gradient: !!t.gradient, color2: t.color2 || '#ffffff' }); renderTextEditor(); toast('Tahrirlashga yuklandi'); };
+    show.onclick = (e) => { e.stopPropagation(); save({ text: { text: t.text, font: t.font, color: t.color, gradient: !!t.gradient, color2: t.color2 || '#ffffff' }, scene: 'text' }, 'Yozuv ekranda'); };
+    rm.onclick = async (e) => { e.stopPropagation(); if (!confirm('Shablon o‘chirilsinmi?')) return; await del('/api/templates/text/' + t.id); loadTemplates(); };
+    row.append(txt, show, rm); box.append(row);
+  }
+}
+
+// ---------- SURATLAR ----------
+$('#moderation').onchange = async (e) => { settings = await post('/api/settings', { moderation: e.target.checked }); renderModeration(); };
+function renderModeration() {
+  const on = settings?.moderation;
+  $('#moderation').checked = !!on;
+  $('#modHint').textContent = on
+    ? 'Yoqilgan: mehmonlarning yangi suratlari avval shu yerga tushadi va siz «Ko‘rsatish»ni bosmaguningizcha ekranda chiqmaydi. Botdagi adminlarga ham xabar keladi.'
+    : 'O‘chirilgan: mehmonlar yuborgan suratlar darhol ekranda chiqadi.';
+}
+$$('[data-layout]').forEach((b) => (b.onclick = () => save({ photos: { layout: b.dataset.layout } })));
+$('#interval').oninput = (e) => { $('#intervalV').textContent = e.target.value + ' soniya'; saveLater('iv', { photos: { interval: +e.target.value } }); };
+$('#showPhotos').onclick = () => save({ scene: 'photos' }, 'Mehmonlar suratlari ekranda');
+$('#addPhoto').onclick = async () => {
+  const files = await pickFile('image/*,video/*', true);
+  for (const f of files) { try { await uploadFile(f, '/api/photos/add'); } catch (e) { toast(e.message); } }
+  if (files.length) { toast('Qo‘shildi'); loadPhotos(); }
+};
+async function loadPhotos() {
+  try { photos = await api('/api/photos'); renderPhotos(); } catch (e) { toast(e.message); }
+}
+async function setPhoto(id, patch, msg) {
+  try { await post('/api/photos/' + id, patch); if (msg) toast(msg); loadPhotos(); } catch (e) { toast(e.message); }
+}
+function photoCard(p, pending) {
+  const card = el('div', 'ph' + (p.status === 'hidden' ? ' hidden' : ''));
+  const th = p.type === 'video'
+    ? Object.assign(el('video', 'th'), { src: p.url + '#t=0.5', muted: true, preload: 'metadata', playsInline: true })
+    : Object.assign(el('img', 'th'), { src: p.url, loading: 'lazy' });
+  th.onclick = () => window.open(p.url, '_blank');
+  const body = el('div', 'body');
+  const who = el('div', 'who');
+  who.append(Object.assign(el('b'), { textContent: (p.from?.name || 'Mehmon') + (p.from?.username ? ' @' + p.from.username : '') }),
+    document.createTextNode(' · ' + (pending ? 'kutmoqda' : p.status === 'shown' ? 'ekranda' : 'yashirin')));
+  body.append(who);
+  if (pending) {
+    if (p.caption) body.append(el('div', 'who', { textContent: '💬 ' + p.caption }));
+    const acts = el('div', 'acts');
+    acts.append(Object.assign(el('button', 'b gold'), { textContent: '✅ Ko‘rsatish', onclick: () => setPhoto(p.id, { status: 'shown' }, 'Ekranga chiqarildi') }),
+      Object.assign(el('button', 'b red'), { textContent: '❌ Rad etish', onclick: () => setPhoto(p.id, { status: 'hidden' }, 'Rad etildi') }));
+    body.append(acts);
+  } else {
+    const cap = Object.assign(el('input'), { type: 'text', placeholder: 'Ekrandagi izoh', value: p.caption || '' });
+    cap.onchange = () => setPhoto(p.id, { caption: cap.value.trim() }, 'Izoh saqlandi');
+    const lay = el('select');
+    [['default', 'Hammasidek'], ['frame', '4:5 ramka'], ['full', 'Surat to‘liq'], ['blur', 'Xira fonda']].forEach(([v, t]) => lay.append(Object.assign(el('option'), { value: v, textContent: t })));
+    lay.value = p.layout || 'default';
+    lay.onchange = () => setPhoto(p.id, { layout: lay.value });
+    const acts = el('div', 'acts');
+    acts.append(Object.assign(el('button', 'b'), {
+      textContent: p.status === 'shown' ? 'Yashirish' : 'Ko‘rsatish',
+      onclick: () => setPhoto(p.id, { status: p.status === 'shown' ? 'hidden' : 'shown' }),
+    }), Object.assign(el('button', 'b red'), { textContent: '🗑', style: 'flex:0 0 52px', onclick: async () => {
+      if (!confirm('Surat butunlay o‘chirilsinmi?')) return;
+      await del('/api/photos/' + p.id); loadPhotos();
+    } }));
+    body.append(cap, lay, acts);
+  }
+  card.append(th, body);
+  return card;
+}
+function renderPhotos() {
+  const pend = photos.filter((p) => p.status === 'pending');
+  const rest = photos.filter((p) => p.status !== 'pending');
+  $('#pendCount').textContent = pend.length;
+  $('#pendEmpty').classList.toggle('hidden', pend.length > 0);
+  $('#pendList').replaceChildren(...pend.map((p) => photoCard(p, true)));
+  $('#photoCount').textContent = rest.length;
+  $('#photoList').replaceChildren(...rest.slice(0, 150).map((p) => photoCard(p, false)));
+  setBadge(pend.length);
+}
+function setBadge(n) { const b = $('#pendBadge'); b.textContent = n; b.style.display = n ? 'flex' : 'none'; }
+
+// ---------- TAVALLUD ----------
+const emptyBday = () => ({ template: 'confetti', photos: [], title: 'Tug‘ilgan kuningiz muborak!', name: '', message: '', social: 'none', nick: '' });
+let bDraft = emptyBday();
+const TPL_BG = { confetti: 'radial-gradient(circle at 30% 30%, #ff9a3c, #e8364f 50%, #7a0b3a)', gold: 'radial-gradient(circle, #3a2a12, #000)', balloons: 'linear-gradient(160deg,#1d0838,#8e3fc4)' };
+$('#bTpl').append(...UNO.BIRTHDAY_TEMPLATES.map((t) => {
+  const c = el('div', 'tplc'); c.dataset.t = t.id;
+  const pv = el('div', 'pv'); pv.style.background = TPL_BG[t.id]; pv.append(el('i'));
+  if (t.id === 'gold') pv.firstChild.style.cssText = 'background:#3a2c14;border:2px solid #e2c98a;border-radius:13px 13px 3px 3px';
+  if (t.id === 'balloons') pv.firstChild.style.transform = 'rotate(-6deg)';
+  c.append(pv, document.createTextNode(t.label));
+  c.onclick = () => { bDraft.template = t.id; renderBday(); };
+  return c;
+}));
+$('#bTitles').append(...UNO.BIRTHDAY_TITLES.map((t) => Object.assign(el('button', 'chip'), { textContent: t, onclick: () => { bDraft.title = t; renderBday(); } })));
+$('#bTitle').oninput = (e) => (bDraft.title = e.target.value);
+$('#bName').oninput = (e) => (bDraft.name = e.target.value);
+$('#bMsg').oninput = (e) => (bDraft.message = e.target.value);
+$('#bNick').oninput = (e) => (bDraft.nick = e.target.value);
+$$('#bSocial [data-s]').forEach((b) => (b.onclick = () => { bDraft.social = b.dataset.s; renderBday(); }));
+$('#bAdd').onclick = async () => {
+  const room = 8 - bDraft.photos.length;
+  if (room <= 0) return toast('Ko‘pi bilan 8 ta surat');
+  const files = (await pickFile('image/*,video/*', true)).slice(0, room);
+  for (const f of files) { try { const up = await uploadFile(f); bDraft.photos.push(up.url); renderBday(); } catch (e) { toast(e.message); } }
+};
+$('#bShow').onclick = () => save({ birthday: { ...bDraft }, scene: 'birthday' }, 'Tabrik ekranda 🎉');
+$('#bSave').onclick = async () => {
+  try { await post('/api/templates/birthday', { ...bDraft }); await loadTemplates(); toast('Tabrik saqlandi'); } catch (e) { toast(e.message); }
+};
+$('#bClear').onclick = () => { bDraft = emptyBday(); renderBday(); toast('Tozalandi'); };
+function renderBday() {
+  $$('#bTpl .tplc').forEach((c) => c.classList.toggle('on', c.dataset.t === bDraft.template));
+  $('#bCount').textContent = `${bDraft.photos.length} / 8`;
+  $('#bThumbs').replaceChildren(...bDraft.photos.map((src, i) => {
+    const t = el('div', 'thumb');
+    t.append(UNO.isVideo(src) ? Object.assign(el('video'), { src: src + '#t=0.5', muted: true }) : el('img', '', { src }));
+    t.append(Object.assign(el('button'), { textContent: '×', onclick: () => { bDraft.photos.splice(i, 1); renderBday(); } }));
+    return t;
+  }));
+  $('#bTitle').value = bDraft.title; $('#bName').value = bDraft.name; $('#bMsg').value = bDraft.message; $('#bNick').value = bDraft.nick;
+  $$('#bSocial [data-s]').forEach((b) => b.classList.toggle('active', b.dataset.s === bDraft.social));
+  $('#bNick').classList.toggle('hidden', bDraft.social === 'none');
+}
+function renderBdayTemplates() {
+  const box = $('#bList'); box.innerHTML = '';
+  if (!tplBday.length) { box.innerHTML = '<p class="muted">Hali saqlangan tabrik yo‘q</p>'; return; }
+  for (const t of tplBday) {
+    const row = el('div', 'titem');
+    const txt = el('div', 't', { textContent: (t.name || '—') + '\n' + (t.title || '') }); txt.style.fontSize = '18px';
+    const show = el('button', 'round', { textContent: '📺' });
+    const rm = el('button', 'round red', { textContent: '×' });
+    const data = { ...emptyBday(), ...t }; delete data.id;
+    row.onclick = () => { bDraft = JSON.parse(JSON.stringify(data)); renderBday(); toast('Tahrirlashga yuklandi'); scrollTo({ top: 0, behavior: 'smooth' }); };
+    show.onclick = (e) => { e.stopPropagation(); save({ birthday: data, scene: 'birthday' }, 'Tabrik ekranda 🎉'); };
+    rm.onclick = async (e) => { e.stopPropagation(); if (!confirm('O‘chirilsinmi?')) return; await del('/api/templates/birthday/' + t.id); loadTemplates(); };
+    row.append(txt, show, rm); box.append(row);
+  }
+}
+async function loadTemplates() {
+  [tplText, tplBday] = await Promise.all([api('/api/templates/text'), api('/api/templates/birthday')]);
+  renderTextTemplates(); renderBdayTemplates();
+}
+
+// ---------- FOYDALANUVCHILAR ----------
+let usersData = null;
+async function loadUsers() { try { usersData = await api('/api/users'); renderUsers(); } catch (e) { toast(e.message); } }
+$('#uRefresh').onclick = loadUsers;
+$('#uSearch').oninput = renderUsers;
+function renderUsers() {
+  if (!usersData) return;
+  $('#uTotal').textContent = usersData.total; $('#u7').textContent = usersData.active7; $('#uToday').textContent = usersData.today;
+  const q = $('#uSearch').value.trim().toLowerCase().replace(/^@/, '');
+  const list = usersData.list.filter((u) => !q || (u.name || '').toLowerCase().includes(q) || (u.username || '').toLowerCase().includes(q) || String(u.id).includes(q));
+  $('#uList').replaceChildren(...list.map((u) => {
+    const row = el('div', 'urow');
+    const l = el('div'); l.append(Object.assign(el('b'), { textContent: u.name || '—' }));
+    if (u.username) { l.append(document.createTextNode(' · ')); l.append(Object.assign(el('a'), { href: 'https://t.me/' + u.username, target: '_blank', textContent: '@' + u.username })); }
+    row.append(l, el('div', 'r', { textContent: `oxirgi: ${fmtDate(u.last)} · ${u.count} marta` }));
+    return row;
+  }));
+  if (!list.length) $('#uList').innerHTML = '<p class="muted">Hali foydalanuvchi yo‘q</p>';
+}
+
+// ---------- SOZLAMALAR ----------
+async function loadSettings() { try { settings = await api('/api/settings'); renderSettings(); } catch (e) { toast(e.message); } }
+function renderSettings() {
+  if (!settings) return;
+  renderModeration();
+  const st = $('#botStatus');
+  if (settings.bot.connected) { st.className = 'status ok'; st.textContent = `✅ Bot ishlayapti: @${settings.bot.username}`; }
+  else if (settings.hasToken) { st.className = 'status bad'; st.textContent = '⚠️ ' + (settings.bot.error || 'Bot ulanmoqda…'); }
+  else { st.className = 'status bad'; st.textContent = 'Bot hali ulanmagan'; }
+  $('#botRemove').classList.toggle('hidden', !settings.hasToken);
+  $('#adminCmd').textContent = '/admin ' + settings.adminCode;
+  $('#adminList').replaceChildren(...(settings.admins.length ? settings.admins.map((a) => {
+    const row = el('div', 'sess');
+    row.append(el('span', '', { textContent: (a.name || 'ID ' + a.id) + (a.username ? ' @' + a.username : '') }),
+      Object.assign(el('button', 'b red sm'), { textContent: 'Olib tashlash', onclick: async () => { settings = await post('/api/settings', { removeAdmin: a.id }); renderSettings(); } }));
+    return row;
+  }) : [el('p', 'muted', { textContent: 'Hali admin yo‘q' })]));
+  const urls = settings.addresses.map((a) => `http://${a}:${settings.port}/control`);
+  $('#addrs').replaceChildren(...urls.map((u) => el('p', '', { innerHTML: `<code>${u}</code>` })));
+  if (urls.length) { const q = qrcode(0, 'M'); q.addData(urls[0]); q.make(); $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
+  $('#screenUrl').value = settings.addresses.length ? `http://${settings.addresses[0]}:${settings.port}/display` : `${location.origin}/display`;
+}
+$('#botSave').onclick = async () => {
+  const v = $('#botToken').value.trim();
+  if (!/^\d+:[\w-]{30,}$/.test(v)) return toast('Token noto‘g‘ri ko‘rinishda');
+  toast('Bot ulanmoqda…');
+  try { settings = await post('/api/settings', { botToken: v }); $('#botToken').value = ''; renderSettings(); toast(settings.bot.connected ? 'Bot ulandi ✅' : (settings.bot.error || 'Ulanmadi')); }
+  catch (e) { toast(e.message); }
+};
+$('#botRemove').onclick = async () => { if (!confirm('Bot uzilsinmi?')) return; settings = await post('/api/settings', { botToken: '' }); renderSettings(); };
+$('#newCode').onclick = async () => { settings = await post('/api/settings', { newAdminCode: true }); renderSettings(); toast('Yangi kod yaratildi'); };
+$('#logoUpload').onclick = async () => {
+  const [f] = await pickFile('image/*');
+  if (!f) return;
+  try { const up = await uploadFile(f); save({ brand: { logo: up.url } }, 'Logotip yuklandi'); } catch (e) { toast(e.message); }
+};
+$('#logoRemove').onclick = () => save({ brand: { logo: '' } }, 'Logotip o‘chirildi');
+$('#brandSave').onclick = () => save({ brand: { name: $('#brandName').value.trim() || 'UNO', subtitle: $('#brandSub').value.trim() } }, 'Saqlandi');
+$('#reload').onclick = async () => { await post('/api/reload'); toast('Ekran qayta yuklandi'); };
+$('#logout').onclick = async () => { if (!confirm('Pultdan chiqilsinmi?')) return; await post('/api/auth/logout'); location.replace('/login'); };
+$('#logoutOthers').onclick = async () => { if (!confirm('Boshqa hamma qurilmalar chiqarilsinmi?')) return; await post('/api/auth/logout-others'); toast('Chiqarildi'); loadSessions(); };
 $('#pwForm').onsubmit = async (e) => {
   e.preventDefault();
   if ($('#pwNew').value !== $('#pwNew2').value) return toast('Yangi parollar bir xil emas');
-  try {
-    await postJson('/api/auth/change', { current: $('#pwCur').value, next: $('#pwNew').value });
-    e.target.reset();
-    toast('Parol o‘zgartirildi');
-    loadSessions();
-  } catch (err) { toast(err.message); }
+  try { await post('/api/auth/change', { current: $('#pwCur').value, next: $('#pwNew').value }); e.target.reset(); toast('Parol o‘zgartirildi'); loadSessions(); }
+  catch (err) { toast(err.message); }
 };
-
-$('#logoutOthers').onclick = async () => {
-  if (!confirm('Shu qurilmadan boshqa hamma qurilmalar chiqarilsinmi?')) return;
-  await postJson('/api/auth/logout-others');
-  toast('Boshqa qurilmalar chiqarildi');
-  loadSessions();
-};
-
 async function loadSessions() {
   const list = await api('/api/auth/sessions');
-  const fmt = (t) => new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  $('#sessions').innerHTML = '';
-  for (const s of list) {
-    const row = document.createElement('div');
-    row.className = 'sess';
-    const left = document.createElement('span');
-    left.textContent = s.device;
-    if (s.current) left.append(' ', Object.assign(document.createElement('b'), { className: 'cur', textContent: '(shu qurilma)' }));
-    const right = Object.assign(document.createElement('span'), { className: 'muted', textContent: 'oxirgi marta: ' + fmt(s.lastSeen) });
-    row.append(left, right);
-    $('#sessions').append(row);
-  }
-}
-$('#reload').onclick = async () => { await api('/api/reload', { method: 'POST' }); toast('Monitor qayta yuklandi'); };
-
-const drop = $('#drop');
-drop.onclick = () => $('#file').click();
-$('#file').onchange = (e) => { upload([...e.target.files]); e.target.value = ''; };
-drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
-drop.ondragleave = () => drop.classList.remove('over');
-drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); upload([...e.dataTransfer.files]); };
-
-async function loadInfo() {
-  const info = await api('/api/info');
-  const urls = info.addresses.map(a => `http://${a}:${info.port}/control`);
-  $('#addrs').innerHTML = urls.length
-    ? urls.map(u => `<p><code>${u}</code></p>`).join('')
-    : '<p class="muted">Wi‑Fi manzili topilmadi. Kompyuter Wi‑Fi’ga ulanganini tekshiring.</p>';
-  if (urls.length && window.qrcode) {
-    const q = qrcode(0, 'M'); q.addData(urls[0]); q.make();
-    $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
-  } else {
-    $('#qr').style.display = 'none';
-  }
+  $('#sessions').replaceChildren(...list.map((s) => {
+    const row = el('div', 'sess');
+    row.append(el('span', '', { textContent: s.device + (s.current ? ' (shu qurilma)' : '') }), el('span', 'muted', { textContent: 'oxirgi: ' + fmtDate(s.lastSeen) }));
+    return row;
+  }));
 }
 
-// Ulangan monitorlar sonini kuzatish
+// ---------- Holatni ko'rsatish ----------
+function renderAll() {
+  if (!S) return;
+  $$('#scenes [data-scene]').forEach((b) => b.classList.toggle('active', b.dataset.scene === S.scene));
+  $$('[data-lang]').forEach((b) => b.classList.toggle('active', b.dataset.lang === S.lang));
+  $('#langBtn').textContent = S.lang === 'ru' ? 'RU' : 'UZ';
+  if (document.activeElement !== $('#welcome')) $('#welcome').value = S.logo.welcome || '';
+  $('#logoDim').value = S.logo.dim; $('#logoDimV').textContent = S.logo.dim + '%';
+  $('#logoPulse').value = S.logo.pulse; $('#logoPulseV').textContent = pulseLabel(S.logo.pulse);
+  $('[data-bg=logo] .bgName').textContent = bgLabel(S.logo.bg);
+  $('[data-bg=text] .bgName').textContent = bgLabel(S.text.bg);
+  $('#videoName').textContent = S.video.src ? decodeURIComponent(S.video.src.split('/').pop()).replace(/_[a-z0-9]{10,}(\.\w+)$/, '$1') : 'yo‘q';
+  $('#videoRemove').classList.toggle('hidden', !S.video.src);
+  $('#aspect').value = S.aspect; $('#aspectV').textContent = Number(S.aspect).toFixed(2);
+  $('#danceOn').checked = !!S.dance.on;
+  if (document.activeElement !== $('#bpm')) { $('#bpm').value = S.dance.bpm; $('#bpmV').textContent = S.dance.bpm; }
+  $$('#bpmPresets .chip').forEach((c) => c.classList.toggle('on', +c.textContent === S.dance.bpm));
+  $('#intensity').value = S.dance.intensity; $('#intV').textContent = S.dance.intensity + ' / 10';
+  $$('#targets [data-t]').forEach((b) => b.classList.toggle('on', (S.dance.targets || []).includes(b.dataset.t)));
+  $('#textDim').value = S.text.dim; $('#textDimV').textContent = S.text.dim + '%';
+  $('#textPulse').value = S.text.pulse; $('#textPulseV').textContent = pulseLabel(S.text.pulse);
+  $$('[data-layout]').forEach((b) => b.classList.toggle('active', b.dataset.layout === S.photos.layout));
+  $('#interval').value = S.photos.interval; $('#intervalV').textContent = S.photos.interval + ' soniya';
+  if (document.activeElement !== $('#brandName')) $('#brandName').value = S.brand.name || '';
+  if (document.activeElement !== $('#brandSub')) $('#brandSub').value = S.brand.subtitle || '';
+  $('#logoRemove').classList.toggle('hidden', !S.brand.logo);
+  $('#logoPrev').innerHTML = S.brand.logo ? `<img src="${S.brand.logo}" style="max-height:90px;max-width:100%;background:#000;border-radius:10px;padding:6px">` : '';
+  $('#mark').innerHTML = S.brand.logo ? `<img src="${S.brand.logo}" alt="">` : '';
+  if (!S.brand.logo) $('#mark').textContent = (S.brand.name || 'UNO').slice(0, 4);
+}
+
+// ---------- Jonli yangilanishlar ----------
 const es = new EventSource('/events?role=panel');
+es.addEventListener('state', (e) => { S = JSON.parse(e.data); timeOffset = S.now - Date.now(); renderAll(); });
 es.addEventListener('screens', (e) => {
-  const n = JSON.parse(e.data).count;
-  const el = $('#screens');
-  el.textContent = n ? `Monitor ulangan (${n})` : 'Monitor ulanmagan';
-  el.className = 'pill ' + (n ? 'on' : 'off');
+  const n = JSON.parse(e.data).count, st = $('#screenStatus');
+  st.className = 'status ' + (n ? 'ok' : 'bad');
+  st.textContent = n ? `✅ Zaldagi ekran ulangan (${n})` : 'Zaldagi ekran ulanmagan';
 });
+es.addEventListener('admin', (e) => {
+  const n = JSON.parse(e.data).pending; setBadge(n);
+  if ($('[data-page=suratlar]').classList.contains('show')) loadPhotos();
+});
+es.addEventListener('photos', () => { if ($('[data-page=suratlar]').classList.contains('show')) loadPhotos(); });
+es.addEventListener('bot', () => { if (settings) loadSettings(); });
 
 (async () => {
-  state = await api('/api/state');
-  draft = structuredClone(state);
-  fillForm();
-  loadMedia();
-  loadInfo();
-  loadSessions();
+  try {
+    S = await api('/api/state'); timeOffset = S.now - Date.now();
+    Object.assign(tDraft, { text: S.text.text, font: S.text.font, color: S.text.color, gradient: S.text.gradient, color2: S.text.color2 });
+    bDraft = { ...emptyBday(), ...JSON.parse(JSON.stringify(S.birthday)) };
+    renderAll(); renderTextEditor(); renderBday();
+    await Promise.all([loadSettings(), loadTemplates(), loadPhotos()]);
+    let tab = 'ekran'; try { tab = localStorage.getItem('unoTab') || 'ekran'; } catch {}
+    go(tab);
+    fitPreview();
+  } catch (e) { toast(e.message); }
 })();
 </script>
 </body>

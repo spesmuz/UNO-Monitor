@@ -6,16 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="UNO Monitor">
-<meta name="theme-color" content="#2563eb">
+<meta name="theme-color" content="#0d0b08">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.json">
 <title>UNO Monitor — Kirish</title>
 <style>
-  :root { --bg:#f4f5f7; --card:#fff; --text:#1d2129; --muted:#6b7280; --line:#e3e5e8; --accent:#2563eb; --danger:#dc2626; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#111317; --card:#1b1e24; --text:#e8eaed; --muted:#9aa0a6; --line:#2c3038; --accent:#4f8cff; --danger:#f05252; }
-  }
+  :root { --bg:#0d0b08; --card:#16130e; --text:#f3ead7; --muted:#a89a7e; --line:#3a3122; --accent:#c9a560; --danger:#f07167; }
   * { box-sizing:border-box; }
   body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px;
          background:var(--bg); color:var(--text); font:16px/1.45 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
@@ -26,8 +23,8 @@
   label { display:block; font-size:13px; color:var(--muted); margin:12px 0 4px; }
   input { width:100%; font:inherit; font-size:16px; padding:12px; border-radius:10px; border:1px solid var(--line);
           background:var(--bg); color:var(--text); }
-  button { width:100%; margin-top:18px; font:inherit; padding:13px; border-radius:10px; border:0; background:var(--accent);
-           color:#fff; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  button { width:100%; margin-top:18px; font:inherit; padding:13px; border-radius:10px; border:0; background:linear-gradient(180deg,#f3dca0,#b08d4f);
+           color:#1a140a; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   button:disabled { opacity:.6; }
   .err { color:var(--danger); font-size:14px; margin-top:12px; min-height:20px; text-align:center; }
   .note { color:var(--muted); font-size:14px; text-align:center; }
@@ -38,7 +35,7 @@
 <div class="card">
   <img class="logo" src="/apple-touch-icon.png" alt="">
   <h1>UNO Monitor</h1>
-  <p class="sub" id="sub">Admin panel</p>
+  <p class="sub" id="sub">UNO pulti</p>
 
   <form id="login">
     <label for="pw">Parol</label>

@@ -1,13 +1,18 @@
 # UNO Monitor
 
-UNO ichidagi monitorni kompyuter (yoki shu Wi‑Fi'ga ulangan telefon) orqali boshqarish dasturi.
+Zaldagi katta ekranni **iPhone** (yoki kompyuter) orqali boshqarish va mehmonlar **Telegram bot** orqali surat yuborishi uchun dastur. Hammasi zaldagi kompyuterda ishlaydi, tashqi server yoki obuna kerak emas.
 
-Monitor kompyuterga **HDMI** orqali ulangan. Dastur kompyuterda kichik server ishga tushiradi:
+**Pult bo'limlari:**
 
-- **Boshqaruv paneli** (`/control`): monitorga nima chiqishini tanlaysiz. Kompyuterda yoki **iPhone**'da ochiladi.
-- **Monitor ekrani** (`/display`): monitorda to'liq ekran holatida ochiladi va paneldagi o'zgarishlarni darhol ko'rsatadi.
-
-Monitorga chiqarish mumkin bo'lgan narsalar: **matn**, **rasm**, **video**, **slayd-shou** (bir nechta rasm/video navbatma-navbat), **veb-sahifa**, **soat** va **qora ekran**.
+| Bo'lim | Nima qiladi |
+|---|---|
+| 📺 **Ekran** | Ekranda nima turishini tanlash: Logotip, Bot QR kodi, Mehmonlar suratlari, Yozuv, Tug'ilgan kun, Video, Qora ekran. Ekran tili (o'zbekcha/ruscha), logotip foni (qora / rasm / video / YouTube), qoraytirish, pulsatsiya, ekran proporsiyasi |
+| 🪩 **Raqs** | Logotip va yozuv musiqa zarbiga mos tebranadi: BPM, TAP, zarbni tekislash, kuchi, fon chaqnashi |
+| 📝 **Yozuv** | Katta yozuv: shrift, rang, gradiyent, fon, saqlangan shablonlar |
+| 🖼️ **Suratlar** | Mehmonlar botga yuborgan suratlar/videolar: tekshiruv (moderatsiya), ko'rsatish/yashirish, izoh, ko'rinish (4:5 ramka, to'liq, xira fonda) |
+| 🎂 **Tavallud** | Tug'ilgan kun tabrigi: 3 ta shablon (Konfetti, Oltin kecha, Sharlar), 8 tagacha surat, ism, tabrik, Instagram/Telegram |
+| 👤 **Foydalanuvchilar** | Botdan foydalangan mehmonlar statistikasi |
+| ⚙️ **Sozlamalar** | Telegram bot tokeni, adminlar, brend va logotip, parol, iPhone QR |
 
 ## 1. O'rnatish (bir marta)
 
@@ -59,9 +64,20 @@ Boshqaruv paneli parol bilan himoyalangan. Monitor ekrani (`/display`) parolsiz 
 
 Parol `config.json` faylida ochiq matn ko'rinishida emas, shifrlangan (scrypt) holda saqlanadi.
 
+## 6. Telegram bot (mehmonlar surat yuborishi uchun)
+
+1. Telegram'da **@BotFather** ni oching, `/newbot` yuboring, bot nomi va manzilini (`...bot` bilan tugaydi) yozing.
+2. BotFather bergan **tokenni** pultning **⚙️ Sozlamalar → Telegram bot** bo'limiga qo'yib, **Saqlash** ni bosing.
+3. Ekranda **"Bot QR kodi"** ni tanlang — mehmonlar QR-kodni skaner qilib, botga surat yuboradi.
+4. **Adminlar:** botga Sozlamalarda ko'rsatilgan `/admin 123456` buyrug'ini yuboring. Shunda yangi suratlar tekshiruv uchun botga ham keladi va u yerdan "Ko'rsatish"/"Rad etish" mumkin.
+
+- Eski botingizning tokenini ishlatmang: u boshqa xizmatda ishlayotgan bo'lsa, ikkalasi ham to'xtab qoladi. **Yangi bot yarating.**
+- Bot shu kompyuterda ishlaydi: kompyuter yoqiq, `start.bat` ochiq va internet bo'lishi kerak.
+- Telegram 20 MB dan katta fayllarni botlarga bermaydi — mehmon qisqaroq video yuborishi kerak.
+
 ## Foydali eslatmalar
 
-- Yuklangan rasm va videolar `uploads/` papkasida saqlanadi. Oxirgi tanlangan holat `state.json` faylida saqlanadi, shuning uchun kompyuter qayta yoqilganda ham monitor o'sha narsani ko'rsatadi.
+- Yuklangan rasm va videolar `uploads/` papkasida, mehmonlar suratlari `uploads/guests/` da, ro'yxatlar `data/` papkasida saqlanadi. Ekran holati `state.json` da saqlanadi, shuning uchun kompyuter qayta yoqilganda ham ekran o'sha narsani ko'rsatadi.
 - Video ovozli bo'lishi uchun "Ovozsiz" belgisini olib tashlang. Brauzer ovozni bloklasa, `ekran.bat` orqali ochilgan ekranda bu muammo bo'lmaydi.
 - Portni o'zgartirish: `set PORT=9000 && node server.js`.
 

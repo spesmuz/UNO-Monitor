@@ -1,5 +1,5 @@
-// UNO Monitor — monitorni kompyuter (yoki shu Wi-Fi'dagi telefon) orqali boshqarish serveri.
-// Hech qanday qo'shimcha paket kerak emas: faqat Node.js (18+).
+// UNO Monitor — zaldagi ekranni iPhone/kompyuter orqali boshqarish serveri.
+// Qo'shimcha paket kerak emas: faqat Node.js (18+).
 'use strict';
 
 const http = require('http');
@@ -7,19 +7,25 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const { createBot } = require('./bot');
 
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const UPLOAD_DIR = path.join(ROOT, 'uploads');
+const GUEST_DIR = path.join(UPLOAD_DIR, 'guests');
+const DATA_DIR = path.join(ROOT, 'data');
 const STATE_FILE = path.join(ROOT, 'state.json');
+const CONFIG_FILE = path.join(ROOT, 'config.json'); // parol (shifrlangan), qurilmalar, bot tokeni
+const PHOTOS_FILE = path.join(DATA_DIR, 'photos.json');
+const USERS_FILE = path.join(DATA_DIR, 'users.json');
+const TEMPLATES_FILE = path.join(DATA_DIR, 'templates.json');
 const MAX_UPLOAD = 500 * 1024 * 1024; // 500 MB
-const CONFIG_FILE = path.join(ROOT, 'config.json'); // parol (shifrlangan) va kirgan qurilmalar
 const COOKIE = 'uno_session';
 const SESSION_DAYS = 365; // telefon ilovasi bir yil davomida qayta parol so'ramaydi
 const MIN_PASSWORD = 4;
 
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+for (const d of [UPLOAD_DIR, GUEST_DIR, DATA_DIR]) fs.mkdirSync(d, { recursive: true });
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -41,60 +47,98 @@ const MIME = {
 const IMAGE_EXT = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'];
 const VIDEO_EXT = ['.mp4', '.webm', '.mov', '.mkv'];
 
+// ---- JSON fayllar bilan ishlash ----
+function readJsonFile(file, fallback) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
+function writeJsonFile(file, data) {
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
+  fs.renameSync(tmp, file);
+}
+
+// ---- Ekran holati ----
 const DEFAULT_STATE = {
-  mode: 'text', // text | image | video | web | clock | slideshow | black
-  text: 'UNO Monitor',
-  textColor: '#ffffff',
-  bgColor: '#000000',
-  textSize: 10, // vw
-  media: '', // /uploads/... fayl
-  url: '',
-  muted: true,
-  slideshow: [], // fayllar ro'yxati
-  interval: 8, // soniya
-  fit: 'contain', // contain | cover
+  scene: 'logo', // logo | qr | photos | text | birthday | video | black
+  lang: 'uz', // uz | ru
+  aspect: 1, // ekran proporsiyasini to'g'rilash (gorizontal cho'zish)
+  brand: { name: 'UNO', subtitle: 'AIRWAYS RESTAURANT', logo: '' },
+  logo: { welcome: '', bg: { type: 'black', src: '' }, dim: 0, pulse: 0 },
+  text: {
+    text: '', font: 'Cormorant Garamond', color: '#f5c96a', gradient: false, color2: '#ffffff',
+    bg: { type: 'black', src: '' }, dim: 70, pulse: 3,
+  },
+  video: { src: '' },
+  photos: { layout: 'full', interval: 8 }, // frame | full | blur
+  birthday: {
+    template: 'confetti', photos: [], title: 'Tug‘ilgan kuningiz muborak!', name: '', message: '',
+    social: 'none', nick: '',
+  },
+  dance: { on: false, bpm: 110, anchor: 0, intensity: 6, targets: ['logo', 'text', 'flash', 'fade'] },
   rev: 0,
 };
 
-let state = loadState();
-
-function loadState() {
-  try {
-    return { ...DEFAULT_STATE, ...JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) };
-  } catch {
-    return { ...DEFAULT_STATE };
+function mergeState(base, saved) {
+  const out = { ...base };
+  for (const k of Object.keys(saved || {})) {
+    if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) && saved[k] && typeof saved[k] === 'object') {
+      out[k] = mergeState(base[k], saved[k]);
+    } else if (k in base && typeof saved[k] === typeof base[k] && Array.isArray(saved[k]) === Array.isArray(base[k])) {
+      out[k] = saved[k]; // eski versiyadagi mos kelmaydigan maydonlar e'tiborsiz qoldiriladi
+    }
   }
+  return out;
 }
 
-function saveState() {
-  fs.writeFile(STATE_FILE, JSON.stringify(state, null, 2), () => {});
+let state = mergeState(DEFAULT_STATE, readJsonFile(STATE_FILE, {}));
+const saveState = () => writeJsonFile(STATE_FILE, state);
+
+// ---- Mehmonlar suratlari, foydalanuvchilar, shablonlar ----
+let photos = readJsonFile(PHOTOS_FILE, []); // {id,url,type,from,caption,status,layout,time}
+const users = readJsonFile(USERS_FILE, {}); // tgId -> {id,name,username,first,last,count,lang}
+const templates = readJsonFile(TEMPLATES_FILE, { text: [], birthday: [] });
+const savePhotos = () => writeJsonFile(PHOTOS_FILE, photos);
+const saveUsers = () => writeJsonFile(USERS_FILE, users);
+const saveTemplates = () => writeJsonFile(TEMPLATES_FILE, templates);
+
+const newId = () => Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
+
+function shownPhotos() {
+  return photos
+    .filter((p) => p.status === 'shown')
+    .map(({ id, url, type, from, caption, layout, time }) => ({ id, url, type, from: from?.name || '', caption, layout, time }));
 }
 
+function addPhoto({ url, type, from, caption, status }) {
+  const p = { id: newId(), url, type, from: from || { name: 'Admin' }, caption: caption || '', status, layout: 'default', time: Date.now() };
+  photos.unshift(p);
+  savePhotos();
+  photosChanged();
+  return p;
+}
+
+function photosChanged() {
+  broadcast('photos', shownPhotos());
+  broadcast('admin', { pending: photos.filter((p) => p.status === 'pending').length });
+}
 
 // ---- Parol va kirish (admin panel himoyasi) ----
-let config = loadConfig();
-
-function loadConfig() {
-  try {
-    return { sessions: {}, ...JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) };
-  } catch {
-    return { sessions: {} };
-  }
-}
-
-function saveConfig() {
-  fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2));
-}
+const config = { sessions: {}, moderation: true, admins: [], ...readJsonFile(CONFIG_FILE, {}) };
+if (!config.adminCode) config.adminCode = String(crypto.randomInt(100000, 999999));
+const saveConfig = () => writeJsonFile(CONFIG_FILE, config);
+saveConfig();
 
 function hashPassword(password, salt) {
   return crypto.scryptSync(String(password), salt, 64).toString('hex');
 }
-
 function setPassword(password) {
   config.salt = crypto.randomBytes(16).toString('hex');
   config.passwordHash = hashPassword(password, config.salt);
 }
-
 function checkPassword(password) {
   if (!config.passwordHash) return false;
   const a = Buffer.from(hashPassword(password, config.salt), 'hex');
@@ -128,8 +172,7 @@ function createSession(req, res) {
   const now = Date.now();
   config.sessions[sha(token)] = { device: deviceName(req), created: now, lastSeen: now };
   saveConfig();
-  res.setHeader('Set-Cookie',
-    `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`);
+  res.setHeader('Set-Cookie', `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`);
 }
 
 function currentSessionId(req) {
@@ -143,7 +186,7 @@ function currentSessionId(req) {
     saveConfig();
     return null;
   }
-  if (Date.now() - s.lastSeen > 3600 * 1000) { // soatiga bir marta yangilash
+  if (Date.now() - s.lastSeen > 3600 * 1000) {
     s.lastSeen = Date.now();
     saveConfig();
   }
@@ -168,7 +211,10 @@ function loginBlocked(ip) {
 function loginFailed(ip) {
   const a = attempts.get(ip) || { count: 0, until: 0 };
   a.count++;
-  if (a.count >= 5) { a.until = Date.now() + 60 * 1000; a.count = 0; }
+  if (a.count >= 5) {
+    a.until = Date.now() + 60 * 1000;
+    a.count = 0;
+  }
   attempts.set(ip, a);
 }
 
@@ -181,20 +227,42 @@ if (process.argv.includes('--reset-password')) {
   process.exit(0);
 }
 
-// ---- Server-Sent Events: monitor sahifasi shu orqali yangilanishlarni oladi ----
+// ---- Server-Sent Events ----
 const clients = new Set();
-const displays = new Set(); // faqat haqiqiy monitor ekranlari
-
-function screenCount() { return displays.size; }
+const displays = new Set();
+const screenCount = () => displays.size;
 
 function broadcast(event, data) {
   const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const res of clients) res.write(msg);
 }
 
-setInterval(() => {
-  for (const res of clients) res.write(': ping\n\n');
-}, 20000);
+setInterval(() => broadcast('time', { now: Date.now() }), 20000);
+
+// ---- Telegram bot ----
+const bot = createBot({
+  getConfig: () => config,
+  saveConfig,
+  getState: () => state,
+  users,
+  saveUsers,
+  guestDir: GUEST_DIR,
+  addPhoto,
+  setPhotoStatus: (id, status) => {
+    const p = photos.find((x) => x.id === id);
+    if (!p) return null;
+    p.status = status;
+    savePhotos();
+    photosChanged();
+    return p;
+  },
+  countUserPhotos: (tgId) => photos.filter((p) => String(p.from?.id) === String(tgId)).length,
+  onStatus: () => broadcast('bot', botPublic()),
+});
+
+function botPublic() {
+  return { username: bot.status.username || config.botUsername || '', connected: bot.status.connected };
+}
 
 // ---- Yordamchi funksiyalar ----
 function send(res, code, body, type = 'application/json; charset=utf-8') {
@@ -219,36 +287,27 @@ function readBody(req, limit) {
     req.on('error', reject);
   });
 }
+const readJson = async (req) => JSON.parse((await readBody(req, 2 * 1024 * 1024)).toString('utf8') || '{}');
 
 function safeName(name) {
   const ext = path.extname(name).toLowerCase();
-  const base = path
-    .basename(name, path.extname(name))
-    .replace(/[^\p{L}\p{N}_-]+/gu, '_')
-    .slice(0, 60) || 'fayl';
+  const base = path.basename(name, path.extname(name)).replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 50) || 'fayl';
   return { base, ext };
 }
 
-function listMedia() {
-  return fs
-    .readdirSync(UPLOAD_DIR)
-    .filter((f) => !f.startsWith('.'))
-    .map((f) => {
-      const ext = path.extname(f).toLowerCase();
-      const type = IMAGE_EXT.includes(ext) ? 'image' : VIDEO_EXT.includes(ext) ? 'video' : 'other';
-      const st = fs.statSync(path.join(UPLOAD_DIR, f));
-      return { name: f, url: '/uploads/' + encodeURIComponent(f), type, size: st.size, time: st.mtimeMs };
-    })
-    .filter((m) => m.type !== 'other')
-    .sort((a, b) => b.time - a.time);
+async function saveUpload(req, url, dir, prefix) {
+  const { base, ext } = safeName(url.searchParams.get('name') || 'fayl');
+  if (![...IMAGE_EXT, ...VIDEO_EXT].includes(ext)) throw Object.assign(new Error('Faqat rasm yoki video fayl yuklash mumkin'), { code: 400 });
+  const name = `${base}_${newId()}${ext}`;
+  const data = await readBody(req, MAX_UPLOAD);
+  fs.writeFileSync(path.join(dir, name), data);
+  return { url: prefix + encodeURIComponent(name), type: VIDEO_EXT.includes(ext) ? 'video' : 'image' };
 }
 
 function localAddresses() {
   const out = [];
   for (const list of Object.values(os.networkInterfaces())) {
-    for (const a of list || []) {
-      if (a.family === 'IPv4' && !a.internal) out.push(a.address);
-    }
+    for (const a of list || []) if (a.family === 'IPv4' && !a.internal) out.push(a.address);
   }
   return out;
 }
@@ -258,24 +317,22 @@ function serveFile(req, res, filePath) {
     if (err || !st.isFile()) return send(res, 404, { error: 'Topilmadi' });
     const type = MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
     const range = req.headers.range;
-    // Video uchun Range so'rovlarini qo'llab-quvvatlash (oldinga/orqaga o'tkazish uchun)
+    const cache = filePath.startsWith(UPLOAD_DIR) ? 'public, max-age=86400' : 'no-cache';
     if (range) {
       const m = /bytes=(\d*)-(\d*)/.exec(range);
-      let start = m && m[1] ? parseInt(m[1], 10) : 0;
-      let end = m && m[2] ? parseInt(m[2], 10) : st.size - 1;
+      const start = m && m[1] ? parseInt(m[1], 10) : 0;
+      const end = m && m[2] ? parseInt(m[2], 10) : st.size - 1;
       if (start >= st.size || end >= st.size || start > end) {
         res.writeHead(416, { 'Content-Range': `bytes */${st.size}` });
         return res.end();
       }
       res.writeHead(206, {
-        'Content-Type': type,
-        'Content-Range': `bytes ${start}-${end}/${st.size}`,
-        'Accept-Ranges': 'bytes',
-        'Content-Length': end - start + 1,
+        'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${st.size}`,
+        'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1, 'Cache-Control': cache,
       });
       fs.createReadStream(filePath, { start, end }).pipe(res);
     } else {
-      res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size, 'Accept-Ranges': 'bytes' });
+      res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size, 'Accept-Ranges': 'bytes', 'Cache-Control': cache });
       fs.createReadStream(filePath).pipe(res);
     }
   });
@@ -286,24 +343,67 @@ function insideDir(dir, file) {
   return rel && !rel.startsWith('..') && !path.isAbsolute(rel);
 }
 
-// ---- So'rovlarni qayta ishlash ----
-const ALLOWED_KEYS = Object.keys(DEFAULT_STATE).filter((k) => k !== 'rev');
-
-const readJson = async (req) => JSON.parse((await readBody(req, 1024 * 1024)).toString('utf8') || '{}');
-
 function redirect(res, to) {
   res.writeHead(302, { Location: to, 'Cache-Control': 'no-store' });
   res.end();
 }
 
+function applyStatePatch(patch) {
+  for (const k of Object.keys(patch)) {
+    if (!(k in DEFAULT_STATE) || k === 'rev') continue;
+    const v = patch[k];
+    if (DEFAULT_STATE[k] && typeof DEFAULT_STATE[k] === 'object' && !Array.isArray(DEFAULT_STATE[k]) && v && typeof v === 'object') {
+      state[k] = mergeState(state[k], v);
+    } else {
+      state[k] = v;
+    }
+  }
+  if ((patch.dance && patch.dance.alignNow) || !state.dance.anchor) state.dance.anchor = Date.now();
+  state.rev++;
+  saveState();
+  broadcast('state', { ...state, now: Date.now() });
+}
+
+function usersSummary() {
+  const admins = new Set((config.admins || []).map(String));
+  const list = Object.values(users).filter((u) => !admins.has(String(u.id)));
+  const now = Date.now();
+  const startOfDay = new Date().setHours(0, 0, 0, 0);
+  return {
+    total: list.length,
+    active7: list.filter((u) => now - u.last < 7 * 86400000).length,
+    today: list.filter((u) => u.first >= startOfDay).length,
+    list: list.sort((a, b) => b.last - a.last).slice(0, 500),
+  };
+}
+
+function settingsPublic() {
+  return {
+    moderation: !!config.moderation,
+    hasToken: !!config.botToken,
+    bot: { ...botPublic(), error: bot.status.error || '' },
+    adminCode: config.adminCode,
+    admins: (config.admins || []).map((id) => ({ id, name: users[id]?.name || '', username: users[id]?.username || '' })),
+    addresses: localAddresses(),
+    port: PORT,
+  };
+}
+
+// ---- So'rovlarni qayta ishlash ----
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  const p = decodeURIComponent(url.pathname);
+  let p;
+  try {
+    p = decodeURIComponent(url.pathname);
+  } catch {
+    return send(res, 400, { error: 'Noto‘g‘ri manzil' });
+  }
   const ip = req.socket.remoteAddress || '';
+  const M = req.method;
 
   try {
     // Boshqa saytlardan yuborilgan so'rovlarni rad etish
-    if (req.method !== 'GET' && req.headers.origin) {
+    if (M !== 'GET' && req.headers.origin) {
       let originHost = '';
       try { originHost = new URL(req.headers.origin).host; } catch {}
       if (originHost !== req.headers.host) return send(res, 403, { error: 'Ruxsat yo‘q' });
@@ -316,25 +416,42 @@ const server = http.createServer(async (req, res) => {
       if (sid) return redirect(res, '/control');
       return serveFile(req, res, path.join(PUBLIC_DIR, 'login.html'));
     }
+    if (p === '/display') return serveFile(req, res, path.join(PUBLIC_DIR, 'display.html'));
+
+    if (p === '/events') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+      const role = url.searchParams.get('role');
+      res.write(`event: state\ndata: ${JSON.stringify({ ...state, now: Date.now() })}\n\n`);
+      res.write(`event: photos\ndata: ${JSON.stringify(shownPhotos())}\n\n`);
+      res.write(`event: bot\ndata: ${JSON.stringify(botPublic())}\n\n`);
+      clients.add(res);
+      if (role === 'display') displays.add(res);
+      res.write(`event: screens\ndata: ${JSON.stringify({ count: screenCount() })}\n\n`);
+      broadcast('screens', { count: screenCount() });
+      req.on('close', () => {
+        clients.delete(res);
+        displays.delete(res);
+        broadcast('screens', { count: screenCount() });
+      });
+      return;
+    }
 
     // ---- Kirish API ----
     if (p === '/api/auth/status') {
       return send(res, 200, { hasPassword: !!config.passwordHash, isLocal: isLocal(req), loggedIn: !!sid });
     }
 
-    if (p === '/api/auth/setup' && req.method === 'POST') {
+    if (p === '/api/auth/setup' && M === 'POST') {
       if (config.passwordHash) return send(res, 400, { error: 'Parol allaqachon o‘rnatilgan' });
       if (!isLocal(req)) return send(res, 403, { error: 'Parolni faqat kompyuterning o‘zida o‘rnatish mumkin' });
       const { password } = await readJson(req);
-      if (!password || String(password).length < MIN_PASSWORD) {
-        return send(res, 400, { error: `Parol kamida ${MIN_PASSWORD} ta belgidan iborat bo‘lsin` });
-      }
+      if (!password || String(password).length < MIN_PASSWORD) return send(res, 400, { error: `Parol kamida ${MIN_PASSWORD} ta belgidan iborat bo‘lsin` });
       setPassword(password);
       createSession(req, res);
       return send(res, 200, { ok: true });
     }
 
-    if (p === '/api/auth/login' && req.method === 'POST') {
+    if (p === '/api/auth/login' && M === 'POST') {
       const wait = loginBlocked(ip);
       if (wait) return send(res, 429, { error: `Juda ko‘p noto‘g‘ri urinish. ${wait} soniyadan keyin qayta urining` });
       const { password } = await readJson(req);
@@ -347,108 +464,130 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
 
-    if (p === '/api/auth/logout' && req.method === 'POST') {
-      if (sid) { delete config.sessions[sid]; saveConfig(); }
+    if (p === '/api/auth/logout' && M === 'POST') {
+      if (sid) {
+        delete config.sessions[sid];
+        saveConfig();
+      }
       clearCookie(res);
       return send(res, 200, { ok: true });
     }
 
-    // ---- Shu yerdan pastdagi hamma narsa parol talab qiladi (monitor ekranidan tashqari) ----
-    const open = p === '/display' || p === '/events' || p.startsWith('/uploads/') ||
-      (!p.startsWith('/api/') && p !== '/control' && p !== '/control.html');
+    // ---- Shu yerdan pastdagi hamma narsa parol talab qiladi (ekran va statik fayllardan tashqari) ----
+    const isPanel = p === '/control' || p === '/control.html';
+    const open = p.startsWith('/uploads/') || (!p.startsWith('/api/') && !isPanel);
     if (!open && !sid) {
-      if (p === '/control' || p === '/control.html') return redirect(res, '/login');
+      if (isPanel) return redirect(res, '/login');
       return send(res, 401, { error: 'Avval tizimga kiring' });
     }
 
-    if (p === '/api/auth/sessions' && req.method === 'GET') {
-      const list = Object.entries(config.sessions)
-        .map(([id, s]) => ({ ...s, current: id === sid }))
-        .sort((a, b) => b.lastSeen - a.lastSeen);
+    if (isPanel) return serveFile(req, res, path.join(PUBLIC_DIR, 'control.html'));
+
+    if (p === '/api/auth/sessions' && M === 'GET') {
+      const list = Object.entries(config.sessions).map(([id, s]) => ({ ...s, current: id === sid })).sort((a, b) => b.lastSeen - a.lastSeen);
       return send(res, 200, list);
     }
 
-    if (p === '/api/auth/change' && req.method === 'POST') {
+    if (p === '/api/auth/change' && M === 'POST') {
       const { current, next } = await readJson(req);
       if (!checkPassword(current)) return send(res, 400, { error: 'Joriy parol noto‘g‘ri' });
-      if (!next || String(next).length < MIN_PASSWORD) {
-        return send(res, 400, { error: `Yangi parol kamida ${MIN_PASSWORD} ta belgidan iborat bo‘lsin` });
-      }
+      if (!next || String(next).length < MIN_PASSWORD) return send(res, 400, { error: `Yangi parol kamida ${MIN_PASSWORD} ta belgidan iborat bo‘lsin` });
       setPassword(next);
-      // Parol o'zgarganda boshqa hamma qurilmalar chiqarib yuboriladi
       config.sessions = { [sid]: config.sessions[sid] };
       saveConfig();
       return send(res, 200, { ok: true });
     }
 
-    if (p === '/api/auth/logout-others' && req.method === 'POST') {
+    if (p === '/api/auth/logout-others' && M === 'POST') {
       config.sessions = { [sid]: config.sessions[sid] };
       saveConfig();
       return send(res, 200, { ok: true });
     }
 
-    if (p === '/control' || p === '/control.html') return serveFile(req, res, path.join(PUBLIC_DIR, 'control.html'));
-    if (p === '/display') return serveFile(req, res, path.join(PUBLIC_DIR, 'display.html'));
-
-    if (p === '/events') {
-      res.writeHead(200, {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-store',
-        Connection: 'keep-alive',
-      });
-      res.write(`event: state\ndata: ${JSON.stringify(state)}\n\n`);
-      clients.add(res);
-      if (url.searchParams.get('role') === 'display') displays.add(res);
-      res.write(`event: screens\ndata: ${JSON.stringify({ count: screenCount() })}\n\n`);
-      broadcast('screens', { count: screenCount() });
-      req.on('close', () => {
-        clients.delete(res);
-        displays.delete(res);
-        broadcast('screens', { count: screenCount() });
-      });
-      return;
+    // ---- Ekran holati ----
+    if (p === '/api/state' && M === 'GET') return send(res, 200, { ...state, now: Date.now() });
+    if (p === '/api/state' && M === 'POST') {
+      applyStatePatch(await readJson(req));
+      return send(res, 200, { ...state, now: Date.now() });
     }
-
-    if (p === '/api/state' && req.method === 'GET') return send(res, 200, state);
-
-    if (p === '/api/state' && req.method === 'POST') {
-      const body = await readJson(req);
-      for (const k of ALLOWED_KEYS) if (k in body) state[k] = body[k];
-      state.rev = (state.rev || 0) + 1;
-      saveState();
-      broadcast('state', state);
-      return send(res, 200, state);
-    }
-
-    if (p === '/api/reload' && req.method === 'POST') {
+    if (p === '/api/reload' && M === 'POST') {
       broadcast('reload', {});
       return send(res, 200, { ok: true });
     }
 
-    if (p === '/api/info') {
-      return send(res, 200, { port: PORT, addresses: localAddresses(), screens: screenCount() });
+    if (p === '/api/upload' && M === 'POST') {
+      return send(res, 200, await saveUpload(req, url, UPLOAD_DIR, '/uploads/'));
     }
 
-    if (p === '/api/media' && req.method === 'GET') return send(res, 200, listMedia());
-
-    if (p === '/api/upload' && req.method === 'POST') {
-      const { base, ext } = safeName(url.searchParams.get('name') || 'fayl');
-      if (![...IMAGE_EXT, ...VIDEO_EXT].includes(ext)) {
-        return send(res, 400, { error: 'Faqat rasm yoki video fayl yuklash mumkin' });
+    // ---- Mehmonlar suratlari ----
+    if (p === '/api/photos' && M === 'GET') return send(res, 200, photos);
+    if (p === '/api/photos/add' && M === 'POST') {
+      const up = await saveUpload(req, url, GUEST_DIR, '/uploads/guests/');
+      return send(res, 200, addPhoto({ ...up, from: { name: 'Admin' }, status: 'shown' }));
+    }
+    if (p.startsWith('/api/photos/')) {
+      const id = p.slice('/api/photos/'.length);
+      const ph = photos.find((x) => x.id === id);
+      if (!ph) return send(res, 404, { error: 'Surat topilmadi' });
+      if (M === 'POST') {
+        const b = await readJson(req);
+        const wasPending = ph.status === 'pending';
+        for (const k of ['status', 'caption', 'layout']) if (k in b) ph[k] = b[k];
+        savePhotos();
+        photosChanged();
+        if (wasPending && ph.status !== 'pending') bot.notifyGuestDecision(ph);
+        return send(res, 200, ph);
       }
-      let name = base + ext;
-      for (let i = 1; fs.existsSync(path.join(UPLOAD_DIR, name)); i++) name = `${base}_${i}${ext}`;
-      const data = await readBody(req, MAX_UPLOAD);
-      fs.writeFileSync(path.join(UPLOAD_DIR, name), data);
-      return send(res, 200, { name, url: '/uploads/' + encodeURIComponent(name) });
+      if (M === 'DELETE') {
+        photos = photos.filter((x) => x.id !== id);
+        savePhotos();
+        const file = path.join(UPLOAD_DIR, decodeURIComponent(ph.url.replace(/^\/uploads\//, '')));
+        if (insideDir(UPLOAD_DIR, file)) fs.rmSync(file, { force: true });
+        photosChanged();
+        return send(res, 200, { ok: true });
+      }
     }
 
-    if (p.startsWith('/api/media/') && req.method === 'DELETE') {
-      const file = path.join(UPLOAD_DIR, p.slice('/api/media/'.length));
-      if (!insideDir(UPLOAD_DIR, file)) return send(res, 400, { error: 'Noto‘g‘ri fayl' });
-      fs.rmSync(file, { force: true });
-      return send(res, 200, { ok: true });
+    // ---- Shablonlar (Yozuv va Tavallud) ----
+    const tm = /^\/api\/templates\/(text|birthday)(?:\/([\w-]+))?$/.exec(p);
+    if (tm) {
+      const kind = tm[1];
+      if (!templates[kind]) templates[kind] = [];
+      if (M === 'GET') return send(res, 200, templates[kind]);
+      if (M === 'POST') {
+        const item = { ...(await readJson(req)), id: newId() };
+        templates[kind].unshift(item);
+        templates[kind] = templates[kind].slice(0, 100);
+        saveTemplates();
+        return send(res, 200, item);
+      }
+      if (M === 'DELETE' && tm[2]) {
+        templates[kind] = templates[kind].filter((t) => t.id !== tm[2]);
+        saveTemplates();
+        return send(res, 200, { ok: true });
+      }
     }
+
+    // ---- Sozlamalar va bot ----
+    if (p === '/api/settings' && M === 'GET') return send(res, 200, settingsPublic());
+    if (p === '/api/settings' && M === 'POST') {
+      const b = await readJson(req);
+      if ('moderation' in b) config.moderation = !!b.moderation;
+      if ('removeAdmin' in b) config.admins = (config.admins || []).filter((id) => String(id) !== String(b.removeAdmin));
+      if (b.newAdminCode) config.adminCode = String(crypto.randomInt(100000, 999999));
+      if ('botToken' in b) {
+        config.botToken = String(b.botToken || '').trim();
+        delete config.botUsername;
+        saveConfig();
+        await bot.restart();
+      }
+      saveConfig();
+      return send(res, 200, settingsPublic());
+    }
+
+    if (p === '/api/users' && M === 'GET') return send(res, 200, usersSummary());
+
+    if (p === '/api/info') return send(res, 200, { port: PORT, addresses: localAddresses(), screens: screenCount() });
 
     if (p.startsWith('/uploads/')) {
       const file = path.join(UPLOAD_DIR, p.slice('/uploads/'.length));
@@ -460,19 +599,16 @@ const server = http.createServer(async (req, res) => {
     if (insideDir(PUBLIC_DIR, file)) return serveFile(req, res, file);
     send(res, 404, { error: 'Topilmadi' });
   } catch (e) {
-    send(res, 500, { error: e.message });
+    send(res, e.code === 400 ? 400 : 500, { error: e.message });
   }
 });
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('\n  UNO Monitor ishga tushdi\n');
-  console.log(`  Boshqaruv paneli:  http://localhost:${PORT}/control`);
-  console.log(`  Monitor ekrani:    http://localhost:${PORT}/display`);
-  for (const ip of localAddresses()) {
-    console.log(`  Telefondan (Wi-Fi): http://${ip}:${PORT}/control`);
-  }
-  if (!config.passwordHash) {
-    console.log('\n  DIQQAT: parol hali o‘rnatilmagan. Boshqaruv panelini shu kompyuterda ochib, parol o‘rnating.');
-  }
+  console.log(`  Boshqaruv paneli:   http://localhost:${PORT}/control`);
+  console.log(`  Zaldagi ekran:      http://localhost:${PORT}/display`);
+  for (const ip of localAddresses()) console.log(`  iPhone'dan (Wi-Fi): http://${ip}:${PORT}/control`);
+  if (!config.passwordHash) console.log('\n  DIQQAT: parol hali o‘rnatilmagan. Boshqaruv panelini shu kompyuterda ochib, parol o‘rnating.');
   console.log('\n  To‘xtatish uchun: Ctrl + C\n');
+  bot.restart();
 });

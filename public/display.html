@@ -3,134 +3,527 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UNO Monitor — Ekran</title>
+<title>UNO — Zaldagi ekran</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="fontlink" rel="stylesheet">
 <style>
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
-  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
-  #stage > * { width: 100%; height: 100%; border: 0; }
-  .text { display: flex; align-items: center; justify-content: center; text-align: center;
-          padding: 4vw; box-sizing: border-box; font-family: system-ui, "Segoe UI", Arial, sans-serif;
-          font-weight: 700; line-height: 1.15; white-space: pre-wrap; word-break: break-word; }
-  .clock { display: flex; flex-direction: column; align-items: center; justify-content: center;
-           font-family: system-ui, "Segoe UI", Arial, sans-serif; font-variant-numeric: tabular-nums; }
-  .clock .t { font-size: 22vw; font-weight: 700; line-height: 1; }
-  .clock .d { font-size: 4vw; opacity: .75; margin-top: 2vw; }
-  img, video { object-fit: contain; background: #000; }
-  .fade { animation: fade .6s ease; }
-  @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
-  #status { position: fixed; bottom: 12px; right: 16px; color: #f55; font: 14px system-ui, sans-serif;
-            background: rgba(0,0,0,.6); padding: 4px 10px; border-radius: 6px; display: none; }
-  #hint { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); color: #fff;
-          font: 16px system-ui, sans-serif; background: rgba(40,40,40,.85); padding: 8px 16px;
-          border-radius: 8px; transition: opacity .5s; }
+  :root { --gold:#e2c98a; --gold2:#f5dfa3; --gold3:#b08d4f; }
+  html, body { margin:0; height:100%; background:#000; overflow:hidden; cursor:none; color:#fff;
+               font-family:"Cormorant Garamond", Georgia, "Times New Roman", serif; }
+  #app { position:fixed; inset:0; overflow:hidden; transform-origin:50% 50%; }
+  .layer { position:absolute; inset:0; }
+  #bg > * { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border:0; }
+  #bg iframe { width:100vw; height:56.25vw; min-height:100vh; min-width:177.78vh; inset:auto; left:50%; top:50%;
+               transform:translate(-50%,-50%); pointer-events:none; }
+  #dim { background:#000; opacity:0; transition:opacity .4s; pointer-events:none; }
+  #fx { pointer-events:none; }
+  #flash { background:#fff; opacity:0; pointer-events:none; mix-blend-mode:screen; }
+  #scene { display:flex; align-items:center; justify-content:center; }
+  .fade-in { animation: fadein .7s ease both; }
+  @keyframes fadein { from { opacity:0 } to { opacity:1 } }
+
+  /* Logotip */
+  .logo-text { text-align:center; line-height:1; }
+  .logo-text .n { font-family:"Cormorant Garamond", serif; font-weight:600; letter-spacing:.08em;
+                  background:linear-gradient(180deg,#fff3cf 0%,#e2c98a 45%,#a7803f 100%); -webkit-background-clip:text;
+                  background-clip:text; color:transparent; filter:drop-shadow(0 0 2vh rgba(226,201,138,.35)); }
+  .logo-text .s { font-family:"Montserrat", Arial, sans-serif; font-weight:500; letter-spacing:.45em; color:var(--gold);
+                  margin-top:.6em; padding-left:.45em; }
+  .logo-img { display:block; object-fit:contain; filter:drop-shadow(0 0 2.5vh rgba(226,201,138,.35)); }
+  .pulse { animation: pulse var(--pd, 3s) ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform:scale(1); filter:drop-shadow(0 0 1.5vh rgba(226,201,138,.25)); }
+                     50% { transform:scale(1.06); filter:drop-shadow(0 0 4vh rgba(245,223,163,.6)); } }
+  .welcome { margin-top:5vh; font-size:6vh; color:var(--gold2); text-align:center; padding:0 6vw; font-weight:600;
+             text-shadow:0 0 3vh rgba(0,0,0,.6); }
+  .corner-logo { position:absolute; top:4vh; left:4vh; z-index:3; }
+
+  /* QR */
+  .qr-wrap { display:flex; align-items:center; gap:7vw; padding:0 6vw; }
+  .qr-card { background:#fff; padding:2.2vh; border-radius:2.4vh; box-shadow:0 0 0 .6vh var(--gold), 0 0 8vh rgba(226,201,138,.4); }
+  .qr-card svg { display:block; width:52vh; height:52vh; }
+  .qr-text h1 { font-size:9vh; margin:0 0 3vh; color:var(--gold2); font-weight:600; line-height:1.05; }
+  .qr-text p { font-size:4vh; margin:0 0 4vh; color:#e9dfc8; max-width:40vw; font-family:"Montserrat", Arial, sans-serif; font-weight:500; line-height:1.35; }
+  .qr-text .bot { font-size:5vh; color:var(--gold); font-family:"Montserrat", Arial, sans-serif; font-weight:700; }
+  .mini-qr { position:absolute; right:3vh; bottom:3vh; z-index:4; display:flex; align-items:center; gap:1.6vh;
+             background:rgba(0,0,0,.55); padding:1.4vh 1.8vh; border-radius:1.6vh; border:1px solid rgba(226,201,138,.4); }
+  .mini-qr .q { background:#fff; padding:.8vh; border-radius:.8vh; } .mini-qr svg { width:13vh; height:13vh; display:block; }
+  .mini-qr span { font:600 2.4vh "Montserrat", Arial, sans-serif; color:var(--gold2); max-width:20vh; line-height:1.3; }
+
+  /* Suratlar */
+  .slide { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+  .slide .blurbg { position:absolute; inset:-6%; width:112%; height:112%; object-fit:cover; filter:blur(4vh) brightness(.45); }
+  .slide .main { position:relative; max-width:100%; max-height:100%; width:100%; height:100%; object-fit:contain; }
+  .slide .card { position:relative; height:84vh; aspect-ratio:4/5; border-radius:1.6vh; overflow:hidden;
+                 box-shadow:0 0 0 .5vh var(--gold), 0 3vh 8vh rgba(0,0,0,.7); }
+  .slide .card > * { width:100%; height:100%; object-fit:cover; display:block; }
+  .slide.enter { animation: slidein 1s ease both; }
+  @keyframes slidein { from { opacity:0; transform:scale(1.04); } to { opacity:1; transform:none; } }
+  .caption { position:absolute; left:50%; bottom:4vh; transform:translateX(-50%); z-index:3; max-width:70vw; text-align:center;
+             background:rgba(0,0,0,.55); border:1px solid rgba(226,201,138,.35); border-radius:999px; padding:1.2vh 3vh;
+             font:600 3.2vh "Montserrat", Arial, sans-serif; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .caption b { color:var(--gold2); font-weight:700; }
+  .empty { text-align:center; } .empty h1 { font-size:8vh; color:var(--gold2); margin:4vh 0 2vh; font-weight:600; }
+
+  /* Yozuv */
+  .bigtext { text-align:center; line-height:1.12; white-space:pre-wrap; word-break:break-word; padding:0 6vw; font-weight:600; }
+  .bigtext.grad { -webkit-background-clip:text; background-clip:text; color:transparent !important; }
+
+  /* Tug'ilgan kun */
+  .bday { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:6vw; padding:0 6vw; }
+  .bday.t-confetti { background:radial-gradient(circle at 30% 30%, #ff9a3c 0%, #e8364f 45%, #7a0b3a 100%); }
+  .bday.t-gold { background:radial-gradient(circle at 50% 40%, #3a2a12 0%, #120c05 55%, #000 100%); }
+  .bday.t-balloons { background:linear-gradient(160deg, #1d0838 0%, #4b1f7a 55%, #8e3fc4 100%); }
+  .bday .frame { position:relative; flex:0 0 auto; height:78vh; aspect-ratio:4/5; overflow:hidden; background:#000; }
+  .bday .frame img, .bday .frame video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:opacity 1s; }
+  .t-confetti .frame { border-radius:2vh; border:1.2vh solid #fff8ec; box-shadow:0 3vh 8vh rgba(0,0,0,.45); }
+  .t-gold .frame { border-radius:40vh 40vh 1.5vh 1.5vh; border:.8vh solid var(--gold); box-shadow:0 0 6vh rgba(226,201,138,.45); }
+  .t-balloons .frame { border-radius:1.5vh; border:1.2vh solid #fff; transform:rotate(-3deg); box-shadow:0 3vh 8vh rgba(0,0,0,.5); }
+  .bday .info { flex:1 1 auto; min-width:0; text-align:center; }
+  .bday .title { font-size:13vh; line-height:1; margin-bottom:3vh; }
+  .t-confetti .title { color:#fff6d6; text-shadow:0 .6vh 2vh rgba(0,0,0,.3); }
+  .t-gold .title { background:linear-gradient(180deg,#fff3cf,#d8b26a 60%,#9a7434); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .t-balloons .title { color:#ffe3ff; text-shadow:0 0 3vh rgba(255,120,255,.5); }
+  .bday .name { font:800 9vh "Playfair Display", Georgia, serif; line-height:1.05; margin-bottom:3vh; color:#fff; word-break:break-word; }
+  .t-gold .name { color:var(--gold2); }
+  .bday .msg { font-size:4.6vh; line-height:1.3; color:#fff3e6; white-space:pre-wrap; font-weight:600; }
+  .bday .social { margin-top:4vh; display:inline-flex; align-items:center; gap:1.4vh; font:700 3.8vh "Montserrat", Arial, sans-serif;
+                  background:rgba(0,0,0,.28); padding:1.2vh 3vh; border-radius:999px; }
+  .bday .social svg { width:4.4vh; height:4.4vh; }
+
+  #status { position:fixed; bottom:12px; right:16px; color:#f55; font:14px system-ui, sans-serif; z-index:20;
+            background:rgba(0,0,0,.6); padding:4px 10px; border-radius:6px; display:none; }
+  #hint { position:fixed; top:16px; left:50%; transform:translateX(-50%); color:#fff; z-index:20;
+          font:16px system-ui, sans-serif; background:rgba(40,40,40,.85); padding:8px 16px; border-radius:8px; transition:opacity .5s; }
 </style>
 </head>
 <body>
-<div id="stage"></div>
+<div id="app">
+  <div id="bg" class="layer"></div>
+  <div id="dim" class="layer"></div>
+  <canvas id="fx" class="layer"></canvas>
+  <div id="scene" class="layer"></div>
+  <div id="flash" class="layer"></div>
+</div>
 <div id="status">Server bilan aloqa yo‘q…</div>
 <div id="hint">To‘liq ekran uchun shu yerni bosing yoki F11</div>
+<script src="/common.js"></script>
+<script src="/qrcode.js"></script>
 <script>
-const stage = document.getElementById('stage');
-const statusEl = document.getElementById('status');
-const hint = document.getElementById('hint');
-let current = null;
-let timers = [];
-const DAYS = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
-const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+'use strict';
+document.getElementById('fontlink').href = UNO.FONT_LINK;
+const $ = (s) => document.querySelector(s);
+const app = $('#app'), bgEl = $('#bg'), dimEl = $('#dim'), sceneEl = $('#scene'), flashEl = $('#flash');
+const isPreview = new URLSearchParams(location.search).has('preview');
 
-function clearTimers() { timers.forEach(clearInterval); timers = []; }
+let S = null;            // ekran holati
+let photos = [];         // ekranga ruxsat berilgan suratlar
+let botInfo = { username: '', connected: false };
+let timeOffset = 0;
+let sceneKey = '';
+let sceneTimers = [];
+const serverNow = () => Date.now() + timeOffset;
 
-function el(tag, props = {}) { return Object.assign(document.createElement(tag), props); }
+function el(tag, cls, props) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (props) Object.assign(e, props);
+  return e;
+}
+function clearTimers() { sceneTimers.forEach((t) => { clearInterval(t); clearTimeout(t); }); sceneTimers = []; }
+const tr = (k) => (UNO.T[S.lang] || UNO.T.uz)[k];
 
-function mediaEl(src, s, isLoopSingle = true) {
-  const isVideo = /\.(mp4|webm|mov|mkv)$/i.test(decodeURIComponent(src));
-  let node;
-  if (isVideo) {
-    node = el('video', { src, autoplay: true, muted: !!s.muted, loop: isLoopSingle, playsInline: true });
-    node.muted = !!s.muted;
-    node.play().catch(() => { node.muted = true; node.play().catch(() => {}); });
+// ---------- Fon (qora / rasm / video / YouTube) ----------
+function setBackground(bg, dim) {
+  bgEl.innerHTML = '';
+  dimEl.style.opacity = 0;
+  if (!bg || bg.type === 'black' || !bg.src) return;
+  if (bg.type === 'youtube') {
+    const id = UNO.youtubeId(bg.src);
+    if (!id) return;
+    bgEl.append(el('iframe', '', {
+      src: `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&modestbranding=1&playsinline=1&rel=0`,
+      allow: 'autoplay; encrypted-media',
+    }));
+  } else if (UNO.isVideo(bg.src)) {
+    const v = el('video', '', { src: bg.src, autoplay: true, muted: true, loop: true, playsInline: true });
+    v.muted = true; v.play().catch(() => {});
+    bgEl.append(v);
   } else {
-    node = el('img', { src });
+    bgEl.append(el('img', '', { src: bg.src }));
   }
-  node.style.objectFit = s.fit || 'contain';
-  node.classList.add('fade');
-  return node;
+  dimEl.style.opacity = (Number(dim) || 0) / 100;
 }
 
-function render(s) {
+// ---------- Logotip ----------
+function makeLogo(heightVh, pulse) {
+  const wrap = el('div', 'beat-logo');
+  let inner;
+  if (S.brand.logo) {
+    inner = el('img', 'logo-img', { src: S.brand.logo });
+    inner.style.height = heightVh + 'vh';
+    inner.style.maxWidth = '80vw';
+  } else {
+    inner = el('div', 'logo-text');
+    const n = el('div', 'n', { textContent: S.brand.name || 'UNO' });
+    n.style.fontSize = heightVh * 0.62 + 'vh';
+    inner.append(n);
+    if (S.brand.subtitle) {
+      const s = el('div', 's', { textContent: S.brand.subtitle });
+      s.style.fontSize = Math.max(1.6, heightVh * 0.075) + 'vh';
+      inner.append(s);
+    }
+  }
+  const d = UNO.pulseDuration(pulse);
+  if (d) { inner.classList.add('pulse'); inner.style.setProperty('--pd', d); }
+  wrap.append(inner);
+  return wrap;
+}
+
+function qrSvg(text) {
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+}
+const botLink = () => `https://t.me/${botInfo.username}`;
+
+function miniQr() {
+  if (!botInfo.username) return null;
+  const box = el('div', 'mini-qr');
+  const q = el('div', 'q'); q.innerHTML = qrSvg(botLink());
+  box.append(q, el('span', '', { textContent: tr('scan') + ' @' + botInfo.username }));
+  return box;
+}
+
+// ---------- Zarrachalar (oltin chang, konfetti, uchqun, sharlar) ----------
+const fx = { canvas: $('#fx'), mode: '', parts: [], raf: 0 };
+fx.ctx = fx.canvas.getContext('2d');
+function fxResize() { fx.canvas.width = innerWidth; fx.canvas.height = innerHeight; }
+addEventListener('resize', fxResize); fxResize();
+
+function fxStart(mode) {
+  if (fx.mode === mode) return;
+  fx.mode = mode; fx.parts = [];
+  if (!mode) { fx.ctx.clearRect(0, 0, fx.canvas.width, fx.canvas.height); return; }
+  const W = fx.canvas.width, H = fx.canvas.height;
+  const n = { dust: 90, confetti: 140, sparkle: 110, balloons: 16 }[mode];
+  for (let i = 0; i < n; i++) fx.parts.push(newPart(mode, W, H, true));
+}
+const CONF = ['#ffd166', '#ffffff', '#ff5d8f', '#4fc3f7', '#7bd88f', '#ffb347', '#c792ea'];
+const BAL = ['#ff5d8f', '#ffd166', '#4fc3f7', '#c792ea', '#7bd88f', '#ff8a5c', '#f5f5f5'];
+function newPart(mode, W, H, initial) {
+  const r = Math.random;
+  if (mode === 'dust') return { x: r() * W, y: initial ? r() * H : H + 10, s: 0.6 + r() * 2.2, vy: -(0.15 + r() * 0.5), vx: (r() - 0.5) * 0.25, a: r(), tw: r() * 6 };
+  if (mode === 'sparkle') return { x: r() * W, y: r() * H, s: 0.8 + r() * 2.6, a: r(), tw: r() * 6, sp: 0.01 + r() * 0.03, vy: -0.1 - r() * 0.2 };
+  if (mode === 'confetti') return { x: r() * W, y: initial ? r() * H : -20, w: 6 + r() * 8, h: 10 + r() * 10, vy: 1 + r() * 2.2, vx: (r() - 0.5) * 1.2, rot: r() * 6, vr: (r() - 0.5) * 0.15, c: CONF[(r() * CONF.length) | 0] };
+  return { x: r() * W, y: initial ? r() * H : H + 120, rad: 28 + r() * 30, vy: -(0.5 + r() * 0.9), sw: r() * 6, c: BAL[(r() * BAL.length) | 0] };
+}
+function fxLoop() {
+  const c = fx.ctx, W = fx.canvas.width, H = fx.canvas.height;
+  if (fx.mode) {
+    c.clearRect(0, 0, W, H);
+    for (let i = 0; i < fx.parts.length; i++) {
+      const p = fx.parts[i];
+      if (fx.mode === 'dust' || fx.mode === 'sparkle') {
+        p.tw += p.sp || 0.03; p.y += p.vy; p.x += p.vx || 0;
+        const a = 0.25 + 0.75 * Math.abs(Math.sin(p.tw));
+        c.fillStyle = `rgba(245,214,140,${a * (fx.mode === 'dust' ? 0.7 : 0.95)})`;
+        c.beginPath(); c.arc(p.x, p.y, p.s, 0, 6.283); c.fill();
+        if (fx.mode === 'sparkle' && p.s > 2.4) { c.fillRect(p.x - p.s * 2.5, p.y - 0.5, p.s * 5, 1); c.fillRect(p.x - 0.5, p.y - p.s * 2.5, 1, p.s * 5); }
+        if (p.y < -10) fx.parts[i] = newPart(fx.mode, W, H, false);
+      } else if (fx.mode === 'confetti') {
+        p.y += p.vy; p.x += p.vx + Math.sin(p.y / 40) * 0.4; p.rot += p.vr;
+        c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.fillStyle = p.c;
+        c.fillRect(-p.w / 2, -p.h / 2 * Math.abs(Math.cos(p.rot * 2)), p.w, p.h * Math.abs(Math.cos(p.rot * 2)) + 1); c.restore();
+        if (p.y > H + 20) fx.parts[i] = newPart('confetti', W, H, false);
+      } else {
+        p.y += p.vy; p.sw += 0.02; const x = p.x + Math.sin(p.sw) * 14;
+        c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.2;
+        c.beginPath(); c.moveTo(x, p.y + p.rad * 1.15); c.quadraticCurveTo(x + 10, p.y + p.rad * 2, x, p.y + p.rad * 3); c.stroke();
+        const g = c.createRadialGradient(x - p.rad * 0.35, p.y - p.rad * 0.4, p.rad * 0.1, x, p.y, p.rad * 1.2);
+        g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(0.25, p.c); g.addColorStop(1, p.c);
+        c.fillStyle = g; c.beginPath(); c.ellipse(x, p.y, p.rad * 0.85, p.rad, 0, 0, 6.283); c.fill();
+        if (p.y < -p.rad * 4) fx.parts[i] = newPart('balloons', W, H, false);
+      }
+    }
+  }
+  danceTick();
+  fx.raf = requestAnimationFrame(fxLoop);
+}
+
+// ---------- Matnni ekranga sig'dirish ----------
+function fitText(node, maxVh, minVh) {
+  const box = sceneEl.getBoundingClientRect();
+  let size = maxVh;
+  node.style.fontSize = size + 'vh';
+  while (size > minVh && (node.scrollWidth > box.width * 0.9 || node.scrollHeight > box.height * 0.78)) {
+    size -= 1; node.style.fontSize = size + 'vh';
+  }
+}
+
+// ---------- Sahnalar ----------
+function sceneLogo() {
+  const L = S.logo;
+  setBackground(L.bg, L.dim);
+  fxStart('dust');
+  const box = el('div', 'fade-in');
+  box.style.display = 'flex'; box.style.flexDirection = 'column'; box.style.alignItems = 'center';
+  box.append(makeLogo(S.brand.logo ? 46 : 40, L.pulse));
+  if (L.welcome) box.append(el('div', 'welcome beat-text', { textContent: L.welcome }));
+  sceneEl.append(box);
+}
+
+function sceneQr() {
+  setBackground(S.logo.bg, Math.max(S.logo.dim, 55));
+  fxStart('dust');
+  sceneEl.append(Object.assign(makeLogo(12, 0), { className: 'corner-logo beat-logo' }));
+  if (!botInfo.username) {
+    sceneEl.append(el('div', 'empty fade-in', { innerHTML: `<h1>${tr('noBot')}</h1>` }));
+    return;
+  }
+  const wrap = el('div', 'qr-wrap fade-in');
+  const card = el('div', 'qr-card'); card.innerHTML = qrSvg(botLink());
+  const txt = el('div', 'qr-text');
+  txt.append(el('h1', 'beat-text', { textContent: tr('sendPhoto') }), el('p', '', { textContent: tr('sendPhotoSub') }),
+    el('div', 'bot', { textContent: '@' + botInfo.username }));
+  wrap.append(card, txt);
+  sceneEl.append(wrap);
+}
+
+function sceneText() {
+  const T = S.text;
+  setBackground(T.bg, T.dim);
+  fxStart(T.bg.type === 'black' ? 'dust' : '');
+  sceneEl.append(Object.assign(makeLogo(10, 0), { className: 'corner-logo beat-logo' }));
+  const wrap = el('div', 'beat-text fade-in');
+  const t = el('div', 'bigtext', { textContent: (T.text || '').split('\n').slice(0, 4).join('\n') });
+  t.style.fontFamily = `"${T.font}", Georgia, serif`;
+  if (T.gradient) { t.classList.add('grad'); t.style.backgroundImage = `linear-gradient(180deg, ${T.color}, ${T.color2})`; }
+  else t.style.color = T.color;
+  t.style.textShadow = T.gradient ? 'none' : '0 0 4vh rgba(0,0,0,.5)';
+  const d = UNO.pulseDuration(T.pulse);
+  if (d) { t.classList.add('pulse'); t.style.setProperty('--pd', d); }
+  wrap.append(t);
+  sceneEl.append(wrap);
+  const fit = () => fitText(t, 26, 5);
+  fit(); document.fonts && document.fonts.ready.then(fit);
+}
+
+function sceneVideo() {
+  bgEl.innerHTML = ''; dimEl.style.opacity = 0;
+  fxStart('dust');
+  if (S.video.src) {
+    const v = el('video', '', { src: S.video.src, autoplay: true, muted: true, loop: true, playsInline: true });
+    v.muted = true; v.play().catch(() => {});
+    v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover';
+    bgEl.append(v);
+  }
+}
+
+const ICONS = {
+  instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></svg>',
+  telegram: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 3.6 2.9 10.8c-1.3.5-1.3 1.2-.2 1.6l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.5ZM8.4 13.6l9.6-6c.5-.3.9-.1.5.2l-8 7.3-.3 3.3-1.8-4.8Z"/></svg>',
+};
+
+function sceneBirthday() {
+  const B = S.birthday;
+  bgEl.innerHTML = ''; dimEl.style.opacity = 0;
+  fxStart({ confetti: 'confetti', gold: 'sparkle', balloons: 'balloons' }[B.template] || 'confetti');
+  const root = el('div', `bday t-${B.template} fade-in`);
+  const list = (B.photos || []).filter(Boolean);
+  if (list.length) {
+    const frame = el('div', 'frame beat-logo');
+    const nodes = list.map((src, i) => {
+      const n = UNO.isVideo(src) ? Object.assign(el('video'), { src, muted: true, loop: true, autoplay: true, playsInline: true }) : el('img', '', { src });
+      n.style.opacity = i === 0 ? 1 : 0;
+      frame.append(n);
+      return n;
+    });
+    let i = 0;
+    if (nodes.length > 1) sceneTimers.push(setInterval(() => {
+      nodes[i].style.opacity = 0; i = (i + 1) % nodes.length; nodes[i].style.opacity = 1;
+    }, 5000));
+    root.append(frame);
+  }
+  const info = el('div', 'info beat-text');
+  const title = el('div', 'title', { textContent: B.title || '' });
+  title.style.fontFamily = /[а-яё]/i.test(B.title || '') ? '"Marck Script", cursive' : '"Great Vibes", "Marck Script", cursive';
+  info.append(title);
+  if (B.name) info.append(el('div', 'name', { textContent: B.name }));
+  if (B.message) info.append(el('div', 'msg', { textContent: B.message }));
+  if (B.social !== 'none' && B.nick) {
+    const s = el('div', 'social');
+    s.innerHTML = ICONS[B.social] || '';
+    s.append(document.createTextNode(B.nick.startsWith('@') ? B.nick : '@' + B.nick));
+    info.append(s);
+  }
+  root.append(info);
+  sceneEl.append(root);
+  const fit = () => { fitText(title, 13, 6); };
+  fit(); document.fonts && document.fonts.ready.then(fit);
+}
+
+// ---------- Mehmonlar suratlari (slayd-shou) ----------
+const slides = { seen: new Set(), queue: [], idx: 0, current: null, timer: 0, active: false };
+
+function updatePhotos(list, initial) {
+  const fresh = list.filter((p) => !slides.seen.has(p.id));
+  fresh.forEach((p) => slides.seen.add(p.id));
+  photos = list;
+  if (!initial) slides.queue.push(...fresh.reverse().map((p) => p.id));
+  if (!slides.active) return;
+  if (!slides.current || !photos.some((p) => p.id === slides.current)) nextSlide();
+  else if (fresh.length && !initial && !slides.timer) nextSlide(); // bitta surat turgan bo'lsa ham yangisini darhol ko'rsatish
+}
+
+function scenePhotos() {
+  bgEl.innerHTML = ''; dimEl.style.opacity = 0;
+  fxStart('');
+  slides.active = true; slides.current = null;
+  sceneEl.append(el('div', 'slides layer'));
+  nextSlide();
+}
+
+function nextSlide() {
+  clearTimeout(slides.timer);
+  slides.timer = 0;
+  const box = sceneEl.querySelector('.slides');
+  if (!box) return;
+  [...sceneEl.querySelectorAll('.mini-qr, .corner-logo, .caption')].forEach((n) => n.remove());
+  if (!photos.length) {
+    slides.current = null;
+    box.innerHTML = '';
+    const e = el('div', 'empty fade-in layer'); e.style.cssText += ';display:flex;flex-direction:column;align-items:center;justify-content:center';
+    e.append(makeLogo(16, 2), el('h1', '', { textContent: tr('noPhotos') }));
+    box.append(e);
+    const mq = miniQr(); if (mq) sceneEl.append(mq);
+    return;
+  }
+  let p = null;
+  while (slides.queue.length && !p) p = photos.find((x) => x.id === slides.queue.shift()) || null;
+  if (!p) { slides.idx = (slides.idx + 1) % photos.length; p = photos[slides.idx]; }
+  else slides.idx = Math.max(0, photos.indexOf(p));
+  slides.current = p.id;
+
+  const layout = p.layout && p.layout !== 'default' ? p.layout : S.photos.layout;
+  const slide = el('div', 'slide enter');
+  const media = (cls) => {
+    if (p.type === 'video') {
+      const v = el('video', cls, { src: p.url, muted: true, autoplay: true, playsInline: true });
+      v.muted = true; v.play().catch(() => {});
+      return v;
+    }
+    return el('img', cls, { src: p.url });
+  };
+  let mainVideo = null;
+  if (layout === 'frame') {
+    const bg = el('img', 'blurbg', { src: p.type === 'video' ? '' : p.url });
+    if (p.type !== 'video') slide.append(bg);
+    const card = el('div', 'card beat-logo'); const m = media(''); card.append(m); slide.append(card);
+    if (p.type === 'video') mainVideo = m;
+  } else if (layout === 'blur') {
+    if (p.type !== 'video') slide.append(el('img', 'blurbg', { src: p.url }));
+    const m = media('main'); slide.append(m); if (p.type === 'video') mainVideo = m;
+  } else {
+    const m = media('main'); slide.append(m); if (p.type === 'video') mainVideo = m;
+  }
+  const old = [...box.children];
+  box.append(slide);
+  setTimeout(() => old.forEach((n) => n.remove()), 1000);
+
+  sceneEl.append(Object.assign(makeLogo(8, 0), { className: 'corner-logo beat-logo' }));
+  if (p.from || p.caption) {
+    const c = el('div', 'caption');
+    if (p.from) c.append(Object.assign(el('b'), { textContent: '📷 ' + p.from }));
+    if (p.caption) c.append(document.createTextNode((p.from ? ' — ' : '') + p.caption));
+    sceneEl.append(c);
+  }
+  const mq = miniQr(); if (mq) sceneEl.append(mq);
+
+  const ms = Math.max(3, Number(S.photos.interval) || 8) * 1000;
+  if (mainVideo) {
+    mainVideo.onended = () => nextSlide();
+    mainVideo.onerror = () => { slides.timer = setTimeout(nextSlide, 1500); };
+    slides.timer = setTimeout(nextSlide, 120000); // juda uzun videolar uchun zaxira
+  } else if (photos.length > 1 || slides.queue.length) {
+    slides.timer = setTimeout(nextSlide, ms);
+  }
+}
+
+// ---------- Asosiy chizish ----------
+function keyFor(s) {
+  const base = { scene: s.scene, lang: s.lang, brand: s.brand, bot: botInfo.username };
+  const part = { logo: { logo: s.logo }, qr: { logo: s.logo }, text: { text: s.text }, birthday: { b: s.birthday },
+    video: { v: s.video }, photos: { p: s.photos } }[s.scene] || {};
+  return JSON.stringify({ ...base, ...part });
+}
+
+function render(force) {
+  if (!S) return;
+  app.style.transform = Math.abs((S.aspect || 1) - 1) > 0.001 ? `scaleX(${S.aspect})` : '';
+  const key = keyFor(S);
+  if (!force && key === sceneKey) return;
+  sceneKey = key;
   clearTimers();
-  stage.innerHTML = '';
-  document.body.style.background = s.bgColor || '#000';
-
-  switch (s.mode) {
-    case 'text': {
-      const d = el('div', { className: 'text fade', textContent: s.text || '' });
-      d.style.color = s.textColor; d.style.background = s.bgColor;
-      d.style.fontSize = (s.textSize || 10) + 'vw';
-      stage.append(d);
-      break;
-    }
-    case 'image':
-    case 'video':
-      if (s.media) stage.append(mediaEl(s.media, s));
-      break;
-    case 'web':
-      if (s.url) stage.append(el('iframe', { src: s.url, allow: 'autoplay; fullscreen', className: 'fade' }));
-      break;
-    case 'clock': {
-      const d = el('div', { className: 'clock fade' });
-      d.style.color = s.textColor; d.style.background = s.bgColor;
-      const t = el('div', { className: 't' }), dt = el('div', { className: 'd' });
-      d.append(t, dt); stage.append(d);
-      const tick = () => {
-        const now = new Date();
-        const p2 = (n) => String(n).padStart(2, '0');
-        t.textContent = `${p2(now.getHours())}:${p2(now.getMinutes())}:${p2(now.getSeconds())}`;
-        dt.textContent = `${DAYS[now.getDay()]}, ${now.getDate()}-${MONTHS[now.getMonth()]} ${now.getFullYear()}-yil`;
-      };
-      tick(); timers.push(setInterval(tick, 1000));
-      break;
-    }
-    case 'slideshow': {
-      const list = s.slideshow || [];
-      if (!list.length) break;
-      let i = 0;
-      const show = () => {
-        stage.innerHTML = '';
-        const src = list[i % list.length];
-        const node = mediaEl(src, s, list.length === 1);
-        stage.append(node);
-        clearTimers();
-        if (node.tagName === 'VIDEO' && list.length > 1) {
-          node.onended = () => { i++; show(); };
-        } else if (list.length > 1) {
-          timers.push(setInterval(() => { i++; show(); }, Math.max(2, s.interval || 8) * 1000));
-        }
-      };
-      show();
-      break;
-    }
-    case 'black':
-    default:
-      document.body.style.background = '#000';
-  }
+  clearTimeout(slides.timer);
+  slides.active = false;
+  sceneEl.innerHTML = '';
+  ({ logo: sceneLogo, qr: sceneQr, text: sceneText, birthday: sceneBirthday, video: sceneVideo, photos: scenePhotos }[S.scene]
+    || (() => { bgEl.innerHTML = ''; dimEl.style.opacity = 0; fxStart(''); }))();
 }
 
+// ---------- Raqs rejimi (musiqa zarbiga mos tebranish) ----------
+let danceWasOn = false;
+function danceTick() {
+  const D = S && S.dance;
+  const logos = document.querySelectorAll('.beat-logo'), texts = document.querySelectorAll('.beat-text');
+  if (!D || !D.on || S.scene === 'black') {
+    if (danceWasOn) {
+      danceWasOn = false; flashEl.style.opacity = 0;
+      [...logos, ...texts].forEach((n) => { n.style.transform = ''; n.style.opacity = ''; });
+    }
+    return;
+  }
+  danceWasOn = true;
+  const beat = 60000 / Math.max(40, Math.min(220, D.bpm || 110));
+  const t = (serverNow() - (D.anchor || 0)) / beat;
+  const frac = t - Math.floor(t);
+  const env = Math.exp(-frac * 7);
+  const amp = Math.max(1, Math.min(10, D.intensity || 6)) / 10;
+  const has = (k) => (D.targets || []).includes(k);
+  const fade = has('fade') ? 1 - 0.75 * amp * frac : 1;
+  logos.forEach((n) => { n.style.transform = has('logo') ? `scale(${1 + 0.14 * amp * env})` : ''; n.style.opacity = fade; });
+  texts.forEach((n) => { n.style.transform = has('text') ? `scale(${1 + 0.09 * amp * env})` : ''; n.style.opacity = fade; });
+  flashEl.style.opacity = has('flash') ? (0.5 * amp * env).toFixed(3) : 0;
+}
+
+// ---------- Server bilan aloqa ----------
 function connect() {
-  const es = new EventSource(new URLSearchParams(location.search).has('preview') ? '/events?role=preview' : '/events?role=display');
-  es.addEventListener('state', (e) => { current = JSON.parse(e.data); render(current); });
+  const es = new EventSource('/events?role=' + (isPreview ? 'preview' : 'display'));
+  es.addEventListener('state', (e) => {
+    const s = JSON.parse(e.data);
+    timeOffset = s.now - Date.now();
+    const langChanged = S && S.lang !== s.lang;
+    S = s;
+    document.documentElement.lang = s.lang;
+    render(langChanged);
+  });
+  es.addEventListener('photos', (e) => updatePhotos(JSON.parse(e.data), photos.length === 0 && !slides.seen.size));
+  es.addEventListener('bot', (e) => { botInfo = JSON.parse(e.data); if (S) render(true); });
+  es.addEventListener('time', (e) => { timeOffset = JSON.parse(e.data).now - Date.now(); });
   es.addEventListener('reload', () => location.reload());
-  es.onopen = () => { statusEl.style.display = 'none'; };
-  es.onerror = () => { statusEl.style.display = 'block'; };
+  es.onopen = () => { $('#status').style.display = 'none'; };
+  es.onerror = () => { $('#status').style.display = 'block'; };
 }
 
 document.addEventListener('click', () => {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
 });
-document.addEventListener('fullscreenchange', () => { hint.style.opacity = document.fullscreenElement ? 0 : 1; });
-setTimeout(() => { hint.style.opacity = 0; }, 6000);
-if (new URLSearchParams(location.search).has('preview')) { hint.remove(); document.body.style.cursor = 'default'; }
+const hintOpacity = (v) => { const h = $('#hint'); if (h) h.style.opacity = v; };
+document.addEventListener('fullscreenchange', () => hintOpacity(document.fullscreenElement ? 0 : 1));
+setTimeout(() => hintOpacity(0), 6000);
+if (isPreview) { $('#hint').remove(); document.body.style.cursor = 'default'; }
 
+fxLoop();
 connect();
 </script>
 </body>
