@@ -7,3 +7,4 @@ data/
 bin/
 update_tmp/
 .uno-version
+ngrok.txt

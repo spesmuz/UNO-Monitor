@@ -936,7 +936,7 @@ function renderTextTemplates() {
 // ---------- SURATLAR ----------
 $('#moderation').onchange = async (e) => { settings = await post('/api/settings', { moderation: e.target.checked }); renderModeration(); };
 function renderModeration() {
-  const on = settings?.moderation;
+  const on = (settings && settings.moderation);
   $('#moderation').checked = !!on;
   $('#modHint').textContent = on ? 'Yangi suratlar siz tasdiqlaguningizcha ekranda chiqmaydi' : 'Mehmonlar suratlari darhol ekranda chiqadi';
 }
@@ -966,7 +966,7 @@ function photoCard(p, pending) {
   th.onclick = () => window.open(p.url, '_blank');
   const body = el('div', 'body');
   const who = el('div', 'who');
-  who.append(Object.assign(el('b'), { textContent: p.from?.name || 'Mehmon' }));
+  who.append(Object.assign(el('b'), { textContent: (p.from && p.from.name) || 'Mehmon' }));
   const st = pending ? 'pending' : p.status;
   who.append(el('span', 'tag ' + st, { textContent: pending ? 'kutmoqda' : p.status === 'shown' ? 'ekranda' : 'yashirin' }));
   body.append(who);

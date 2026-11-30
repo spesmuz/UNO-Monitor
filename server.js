@@ -11,7 +11,7 @@ const { createTunnel } = require('./tunnel');
 const { createNgrok } = require('./ngrok');
 const { createUpdater } = require('./updater');
 
-const VERSION = '2026.11.30-18'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.11.30-19'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -338,6 +338,28 @@ const guestRateOk = (gid, ip) => rateOk('g:' + gid, 20) && rateOk('ip:' + ip, 60
 const PUBLIC_PATHS = new Set(['/guest', '/api/guest/info', '/api/guest/mine', '/api/guest/upload', '/icon-192.png', '/apple-touch-icon.png', '/favicon.ico',
   '/live', '/api/live/events', '/api/live/begin', '/api/live/end', '/api/live/signal']); // jonli efir yo'llari kalit bilan tekshiriladi
 const allowedFromInternet = (p, req) => viaRemotePanel(req) || PUBLIC_PATHS.has(p) || p.startsWith('/uploads/guests/');
+
+// ---- ngrok'ni kompyuterning o'zida, brauzersiz sozlash (ngrok-sozlash.bat → ngrok.txt) ----
+const NGROK_FILE = path.join(ROOT, 'ngrok.txt');
+function applyNgrokFile() {
+  if (!fs.existsSync(NGROK_FILE)) return;
+  try {
+    const [token, domainRaw] = fs.readFileSync(NGROK_FILE, 'utf8').split(/\r?\n/).map((x) => x.trim());
+    fs.rmSync(NGROK_FILE, { force: true });
+    const domain = String(domainRaw || '').toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+    if (!token || token.length < 20 || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) {
+      console.log('\n  XATO: ngrok token yoki manzil noto‘g‘ri. ngrok-sozlash.bat ni qayta ishga tushiring.\n');
+      return;
+    }
+    config.ngrokToken = token;
+    config.ngrokDomain = domain;
+    saveConfig();
+    console.log(`\n  ngrok sozlandi: https://${domain}/control — ulanmoqda…\n`);
+    ngrok.start(token, domain);
+  } catch (e) {
+    console.log('\n  XATO (ngrok.txt): ' + e.message + '\n');
+  }
+}
 
 // ---- Avtomatik yangilanish (telefondan tugma bosmasdan) ----
 const lastAuto = { time: 0, result: '' };
@@ -855,6 +877,9 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`  Mehmonlar sahifasi (Wi-Fi): ${lanGuestUrl()}`);
   if (config.publicUpload) tunnel.start();
   if (config.ngrokToken && config.ngrokDomain) ngrok.start(config.ngrokToken, config.ngrokDomain);
+  // ngrok-sozlash.bat yozgan faylni kuzatamiz (brauzersiz sozlash uchun)
+  setInterval(applyNgrokFile, 3000);
+  applyNgrokFile();
   // Avtomatik yangilanish: ishga tushgandan 1 daqiqa keyin, so'ng har 30 daqiqada
   setTimeout(autoUpdateTick, Number(process.env.AUTO_UPDATE_DELAY_MS) || 60 * 1000);
   setInterval(autoUpdateTick, 30 * 60 * 1000);
