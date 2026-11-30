@@ -10,7 +10,7 @@
 <link id="fontlink" rel="stylesheet">
 <style>
   :root { --gold:#e2c98a; --gold2:#f5dfa3; --gold3:#b08d4f; }
-  html, body { margin:0; height:100%; background:#000; overflow:hidden; cursor:none; color:#fff;
+  html, body { margin:0; height:100%; background:#000; overflow:hidden; cursor:none; color:#fff; user-select:none; -webkit-user-select:none;
                font-family:"Cormorant Garamond", Georgia, "Times New Roman", serif; }
   #app { position:fixed; inset:0; overflow:hidden; transform-origin:50% 50%; }
   .layer { position:absolute; inset:0; }
@@ -723,6 +723,9 @@ document.addEventListener('click', () => {
 const hintOpacity = (v) => { const h = $('#hint'); if (h) h.style.opacity = v; };
 document.addEventListener('fullscreenchange', () => hintOpacity(document.fullscreenElement ? 0 : 1));
 setTimeout(() => hintOpacity(0), 6000);
+// Kiosk (ekran.bat) yoki F11 rejimida ochilgan bo'lsa, maslahat ko'rsatilmaydi
+if (Math.abs(innerHeight - screen.height) < 4 && Math.abs(innerWidth - screen.width) < 4) hintOpacity(0);
+document.addEventListener('selectstart', (e) => e.preventDefault());
 if (isPreview) { $('#hint').remove(); document.body.style.cursor = 'default'; }
 
 fxLoop();
