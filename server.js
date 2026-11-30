@@ -8,6 +8,7 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { createTunnel } = require('./tunnel');
+const { createNgrok } = require('./ngrok');
 
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
@@ -199,9 +200,14 @@ function clearCookie(res) {
   res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
 }
 
-// Cloudflare tunneli orqali internetdan kelgan so'rov (tunnel ham 127.0.0.1 dan ulanadi!)
+const hostOf = (req) => (req.headers.host || '').split(':')[0].toLowerCase();
+// Pultning doimiy internet manzili (ngrok) orqali kelgan so'rov
+const viaRemotePanel = (req) => !!config.ngrokDomain && hostOf(req) === config.ngrokDomain;
+
+// Tunnel orqali internetdan kelgan so'rov (tunnellar ham 127.0.0.1 dan ulanadi!)
 function fromInternet(req) {
-  return !!(req.headers['cf-connecting-ip'] || req.headers['cf-ray'] || /\.trycloudflare\.com$/i.test((req.headers.host || '').split(':')[0]));
+  return !!(req.headers['cf-connecting-ip'] || req.headers['cf-ray'] || req.headers['x-forwarded-for'] ||
+    /\.trycloudflare\.com$/i.test(hostOf(req)) || viaRemotePanel(req));
 }
 
 function isLocal(req) {
@@ -210,7 +216,8 @@ function isLocal(req) {
   return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
 }
 
-const clientIp = (req) => (fromInternet(req) && req.headers['cf-connecting-ip']) || req.socket.remoteAddress || '';
+const clientIp = (req) => (fromInternet(req) && (req.headers['cf-connecting-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0].trim())) ||
+  req.socket.remoteAddress || '';
 
 // Parolni taxmin qilishdan himoya: 5 ta noto'g'ri urinishdan keyin 1 daqiqa kutish
 const attempts = new Map();
@@ -260,6 +267,13 @@ const publicActive = () => !!(config.publicUpload && tunnel.status.state === 'on
 const guestUrl = () => (publicActive() ? `${tunnel.status.url}/guest` : lanGuestUrl());
 const statePayload = () => ({ ...state, now: Date.now(), guestUrl: guestUrl(), publicActive: publicActive() });
 
+const ngrok = createNgrok({
+  root: ROOT,
+  port: PORT,
+  onChange: (st) => broadcast('ngrok', st),
+});
+const remotePanelUrl = () => (config.ngrokDomain ? `https://${config.ngrokDomain}/control` : '');
+
 const tunnel = createTunnel({
   root: ROOT,
   port: PORT,
@@ -303,7 +317,7 @@ const guestRateOk = (gid, ip) => rateOk('g:' + gid, 20) && rateOk('ip:' + ip, 60
 
 // Internetdan faqat shu manzillar ochiladi
 const PUBLIC_PATHS = new Set(['/guest', '/api/guest/info', '/api/guest/mine', '/api/guest/upload', '/icon-192.png', '/apple-touch-icon.png', '/favicon.ico']);
-const allowedFromInternet = (p) => PUBLIC_PATHS.has(p) || p.startsWith('/uploads/guests/');
+const allowedFromInternet = (p, req) => viaRemotePanel(req) || PUBLIC_PATHS.has(p) || p.startsWith('/uploads/guests/');
 
 // ---- Yordamchi funksiyalar ----
 function send(res, code, body, type = 'application/json; charset=utf-8') {
@@ -425,6 +439,7 @@ function settingsPublic() {
     lanGuestUrl: lanGuestUrl(),
     publicUpload: !!config.publicUpload,
     tunnel: { ...tunnel.status },
+    remote: { ...ngrok.status, hasToken: !!config.ngrokToken, domain: config.ngrokDomain || '', url: remotePanelUrl() },
     addresses: localAddresses(),
     port: PORT,
   };
@@ -441,7 +456,7 @@ const server = http.createServer(async (req, res) => {
   }
   const ip = clientIp(req);
   const M = req.method;
-  if (fromInternet(req) && !allowedFromInternet(p)) return send(res, 404, { error: 'Topilmadi' });
+  if (fromInternet(req) && !allowedFromInternet(p, req)) return send(res, 404, { error: 'Topilmadi' });
 
   try {
     // Boshqa saytlardan yuborilgan so'rovlarni rad etish
@@ -559,7 +574,8 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/auth/change' && M === 'POST') {
       const { current, next } = await readJson(req);
       if (!checkPassword(current)) return send(res, 400, { error: 'Joriy parol noto‘g‘ri' });
-      if (!next || String(next).length < MIN_PASSWORD) return send(res, 400, { error: `Yangi parol kamida ${MIN_PASSWORD} ta belgidan iborat bo‘lsin` });
+      const minLen = config.ngrokDomain ? 8 : MIN_PASSWORD; // pult internetdan ochiq bo'lsa, kuchliroq parol
+      if (!next || String(next).length < minLen) return send(res, 400, { error: `Yangi parol kamida ${minLen} ta belgidan iborat bo‘lsin` });
       setPassword(next);
       config.sessions = { [sid]: config.sessions[sid] };
       saveConfig();
@@ -639,6 +655,24 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/settings' && M === 'POST') {
       const b = await readJson(req);
       if ('moderation' in b) config.moderation = !!b.moderation;
+      if ('ngrok' in b) {
+        const n = b.ngrok || {};
+        if (n.off) {
+          delete config.ngrokToken;
+          delete config.ngrokDomain;
+          saveConfig();
+          ngrok.stop();
+        } else {
+          const domain = String(n.domain || config.ngrokDomain || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+          const token = String(n.token || '').trim() || config.ngrokToken;
+          if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return send(res, 400, { error: 'Manzil noto‘g‘ri (masalan: uno-pult.ngrok-free.app)' });
+          if (!token || token.length < 20) return send(res, 400, { error: 'Token noto‘g‘ri' });
+          config.ngrokDomain = domain;
+          config.ngrokToken = token;
+          saveConfig();
+          ngrok.start(token, domain);
+        }
+      }
       if ('publicUpload' in b) {
         config.publicUpload = !!b.publicUpload;
         saveConfig();
@@ -675,5 +709,6 @@ server.listen(PORT, '0.0.0.0', () => {
   if (!config.passwordHash) console.log('\n  DIQQAT: parol hali o‘rnatilmagan. Boshqaruv panelini shu kompyuterda ochib, parol o‘rnating.');
   console.log(`  Mehmonlar sahifasi (Wi-Fi): ${lanGuestUrl()}`);
   if (config.publicUpload) tunnel.start();
+  if (config.ngrokToken && config.ngrokDomain) ngrok.start(config.ngrokToken, config.ngrokDomain);
   console.log('\n  To‘xtatish uchun: Ctrl + C\n');
 });

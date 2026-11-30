@@ -78,6 +78,22 @@ Parol `config.json` faylida ochiq matn ko'rinishida emas, shifrlangan (scrypt) h
 - Kompyuterda internet bo'lishi kerak. Internet uzilsa, dastur Wi‑Fi rejimiga o'tadi. Wi‑Fi nomi va paroli yozilgan bo'lsa, ekranda Wi‑Fi QR-kodi chiqadi.
 - Bitta fayl hajmi 95 MB gacha.
 
+## 7. Pultga istalgan joydan kirish (iPhone ilovasi, QR-kodsiz)
+
+Pult doimiy manzil oladi (masalan `https://uno-pult.ngrok-free.app/control`) va iPhone'dan Wi‑Fi'siz, mobil internet orqali ham ochiladi. Bepul **ngrok** xizmati ishlatiladi, domen kerak emas.
+
+1. **ngrok.com** saytiga kiring va **Sign up** (Google akkaunti bilan) orqali bepul ro'yxatdan o'ting.
+2. Chap menyudan **Your Authtoken** ni oching va tokenni nusxalang.
+3. Chap menyudan **Domains** ni oching (kerak bo'lsa **New Domain**) va bepul manzilni nusxalang.
+4. Pultda **⚙️ → 🌍 Pultga istalgan joydan kirish** bo'limiga token va manzilni qo'yib, **Saqlash** ni bosing.
+5. Chiqqan QR-kodni iPhone'da bir marta skaner qiling. ngrok ogohlantirish sahifasida **Visit Site** ni bosing, parol bilan kiring va **Ulashish → «На экран «Домой»»** ni tanlang.
+
+Shundan keyin telefondagi **UNO pulti** ikonkasi istalgan joyda ishlaydi.
+
+- Pult internetdan ochiq bo'lgani uchun parol **kamida 8 belgi** bo'lsin.
+- Mehmonlar sahifasi bu manzil orqali emas, Cloudflare orqali ishlayveradi (ngrok ogohlantirish sahifasi mehmonlarga ko'rinmasligi uchun).
+- Bitta bepul ngrok hisobini bir vaqtning o'zida faqat bitta kompyuterda ishlatish mumkin.
+
 ## Foydali eslatmalar
 
 - Yuklangan rasm va videolar `uploads/` papkasida, mehmonlar suratlari `uploads/guests/` da, ro'yxatlar `data/` papkasida saqlanadi. Ekran holati `state.json` da saqlanadi, shuning uchun kompyuter qayta yoqilganda ham ekran o'sha narsani ko'rsatadi.

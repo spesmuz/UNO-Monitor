@@ -120,6 +120,8 @@
   ol.steps { margin:6px 0; padding-left:20px; color:var(--muted); font-size:14px; } ol.steps li { margin:4px 0; }
   #qr { width:170px; height:170px; background:#fff; padding:10px; border-radius:12px; }
   #qr svg { width:100%; height:100%; display:block; }
+  .qrbox { width:170px; height:170px; background:#fff; padding:10px; border-radius:12px; flex:0 0 auto; }
+  .qrbox svg { width:100%; height:100%; display:block; }
   .toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#2a241a; color:var(--gold2);
            border:1px solid var(--gold3); padding:11px 18px; border-radius:14px; opacity:0; transition:opacity .25s; pointer-events:none; z-index:50; max-width:90vw; text-align:center; }
   .toast.show { opacity:1; }
@@ -346,6 +348,35 @@
       <input type="text" id="guestHost" placeholder="avtomatik" autocomplete="off" inputmode="decimal">
     </details>
     <button class="b gold" id="guestSave" style="margin-top:12px">Saqlash</button>
+  </div>
+
+  <div class="card">
+    <h2>🌍 Pultga istalgan joydan kirish</h2>
+    <div class="status" id="remoteStatus"></div>
+    <p class="muted">Pult doimiy manzil oladi va iPhone'dan QR-kodsiz, Wi‑Fi'siz — mobil internet orqali ham ochiladi. Bepul ngrok xizmati ishlatiladi, domen kerak emas.</p>
+    <ol class="steps">
+      <li><b>ngrok.com</b> saytiga kiring va <b>Sign up</b> (Google akkaunti bilan) orqali bepul ro‘yxatdan o‘ting.</li>
+      <li>Chap menyuda <b>Your Authtoken</b> ni oching, tokenni nusxalab pastga qo‘ying.</li>
+      <li>Chap menyuda <b>Domains</b> ni oching (kerak bo‘lsa <b>New Domain</b> ni bosing) va sizga berilgan bepul manzilni (…ngrok-free.app) nusxalab qo‘ying.</li>
+    </ol>
+    <label class="l">Authtoken</label>
+    <input type="password" id="ngToken" placeholder="2abc…" autocomplete="off">
+    <label class="l">Manzil (domen)</label>
+    <input type="text" id="ngDomain" placeholder="uno-pult.ngrok-free.app" autocomplete="off" autocapitalize="off">
+    <div class="row" style="margin-top:12px"><button class="b gold" id="ngSave">Saqlash</button><button class="b red sm hidden" id="ngOff">Uzish</button></div>
+    <div id="remoteBox" class="hidden">
+      <label class="l">Pult manzili</label>
+      <div class="row"><input class="grow" type="text" id="remoteUrl" readonly><button class="b" id="copyRemote">Nusxa</button></div>
+      <div class="row" style="align-items:flex-start;margin-top:12px">
+        <div class="qrbox" id="remoteQr"></div>
+        <ol class="steps grow">
+          <li>iPhone'da shu QR-kodni skaner qiling yoki manzilni Safari'ga yozing (bir marta).</li>
+          <li>Birinchi marta ngrok ogohlantirish sahifasi chiqadi — <b>Visit Site</b> ni bosing.</li>
+          <li>Parol bilan kiring, so‘ng <b>Ulashish → «На экран «Домой»»</b>. Endi ikonka istalgan joyda ishlaydi.</li>
+        </ol>
+      </div>
+      <p class="muted">⚠️ Pult internetdan ochiq bo‘lgani uchun parol kamida 8 belgidan iborat va oson topilmaydigan bo‘lsin (Xavfsizlik bo‘limida o‘zgartiring).</p>
+    </div>
   </div>
 
   <div class="card">
@@ -798,11 +829,44 @@ function renderSettings() {
   $('#guestUrl').value = settings.guestUrl;
   $('#publicUpload').checked = settings.publicUpload;
   renderTunnel(settings.tunnel);
+  renderRemote(settings.remote);
   const urls = settings.addresses.map((a) => `http://${a}:${settings.port}/control`);
   $('#addrs').replaceChildren(...urls.map((u) => el('p', '', { innerHTML: `<code>${u}</code>` })));
   if (urls.length) { const q = qrcode(0, 'M'); q.addData(urls[0]); q.make(); $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
   $('#screenUrl').value = settings.addresses.length ? `http://${settings.addresses[0]}:${settings.port}/display` : `${location.origin}/display`;
 }
+function renderRemote(r) {
+  const st = $('#remoteStatus');
+  const configured = r.hasToken && r.domain;
+  $('#ngOff').classList.toggle('hidden', !configured);
+  if (document.activeElement !== $('#ngDomain')) $('#ngDomain').value = r.domain || '';
+  $('#ngToken').placeholder = r.hasToken ? 'saqlangan (o‘zgartirish uchun yangisini kiriting)' : '2abc…';
+  $('#remoteBox').classList.toggle('hidden', !configured);
+  if (configured) {
+    const url = `https://${r.domain}/control`;
+    $('#remoteUrl').value = url;
+    const q = qrcode(0, 'M'); q.addData(url); q.make();
+    $('#remoteQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  }
+  if (!configured) { st.className = 'status'; st.textContent = 'Sozlanmagan: pult faqat Wi‑Fi orqali ochiladi'; }
+  else if (r.state === 'on') { st.className = 'status ok'; st.textContent = '✅ Pult internet orqali ochiladi'; }
+  else if (r.state === 'error') { st.className = 'status bad'; st.textContent = '⚠️ ' + (r.error || 'Ulanmadi'); }
+  else { st.className = 'status'; st.textContent = '⏳ Ulanmoqda… (birinchi marta 1–2 daqiqa)'; }
+}
+$('#ngSave').onclick = async () => {
+  const token = $('#ngToken').value.trim(), domain = $('#ngDomain').value.trim();
+  if (!domain) return toast('Manzilni kiriting');
+  if (!token && !(settings && settings.remote.hasToken)) return toast('Tokenni kiriting');
+  try { settings = await post('/api/settings', { ngrok: { token, domain } }); $('#ngToken').value = ''; renderSettings(); toast('Saqlandi, ulanmoqda…'); }
+  catch (e) { toast(e.message); }
+};
+$('#ngOff').onclick = async () => {
+  if (!confirm('Pultga internetdan kirish o‘chirilsinmi?')) return;
+  settings = await post('/api/settings', { ngrok: { off: true } }); renderSettings();
+};
+$('#copyRemote').onclick = async () => {
+  try { await navigator.clipboard.writeText($('#remoteUrl').value); toast('Nusxa olindi'); } catch { $('#remoteUrl').select(); document.execCommand('copy'); toast('Nusxa olindi'); }
+};
 function renderTunnel(t) {
   const st = $('#tunnelStatus');
   if (!settings || !settings.publicUpload) { st.className = 'status'; st.textContent = 'O‘chirilgan: mehmonlar faqat Wi‑Fi orqali yuklay oladi'; return; }
@@ -888,6 +952,7 @@ es.addEventListener('screens', (e) => {
   st.className = 'status ' + (n ? 'ok' : 'bad');
   st.textContent = n ? `✅ Zaldagi ekran ulangan (${n})` : 'Zaldagi ekran ulanmagan';
 });
+es.addEventListener('ngrok', (e) => { if (settings) { Object.assign(settings.remote, JSON.parse(e.data)); renderRemote(settings.remote); } });
 es.addEventListener('tunnel', (e) => { if (settings) { settings.tunnel = JSON.parse(e.data); renderTunnel(settings.tunnel); } });
 let lastPending = null;
 es.addEventListener('admin', (e) => {
