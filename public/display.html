@@ -278,7 +278,8 @@ function sceneLogo() {
   fxStart('dust');
   const box = el('div', 'fade-in');
   box.style.display = 'flex'; box.style.flexDirection = 'column'; box.style.alignItems = 'center';
-  box.append(makeLogo(S.brand.logo ? 46 : 40, L.pulse));
+  const k = Math.max(30, Math.min(220, Number(L.size) || 100)) / 100; // pultdagi o'lcham
+  box.append(makeLogo((S.brand.logo ? 46 : 40) * k, L.pulse));
   if (L.welcome) box.append(el('div', 'welcome beat-text', { textContent: L.welcome }));
   sceneEl.append(box);
 }

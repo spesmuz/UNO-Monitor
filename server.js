@@ -70,7 +70,7 @@ const DEFAULT_STATE = {
   lang: 'uz', // uz | ru
   aspect: 1, // ekran proporsiyasini to'g'rilash (gorizontal cho'zish)
   brand: { name: 'UNO', subtitle: 'AIRWAYS RESTAURANT', logo: '' },
-  logo: { welcome: '', bg: { type: 'black', src: '' }, dim: 0, pulse: 0 },
+  logo: { welcome: '', bg: { type: 'black', src: '' }, dim: 0, pulse: 0, size: 100 }, // size: logotip o'lchami, %
   text: {
     text: '', font: 'Cormorant Garamond', color: '#f5c96a', gradient: false, color2: '#ffffff',
     bg: { type: 'black', src: '' }, dim: 70, pulse: 3,
@@ -710,7 +710,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-const VERSION = '2026.11.30-3';
+const VERSION = '2026.11.30-4';
 
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') {
