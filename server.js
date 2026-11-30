@@ -76,7 +76,7 @@ const DEFAULT_STATE = {
     bg: { type: 'black', src: '' }, dim: 70, pulse: 3,
   },
   video: { src: '' },
-  photos: { layout: 'full', interval: 8, effect: 'carousel' }, // layout: frame | full | blur; effect: carousel | cube | flip | fade
+  photos: { layout: 'full', interval: 8, effect: 'carousel', frame: '4:5' }, // layout: frame | full | blur; effect: carousel | cube | flip | fade
   birthday: {
     template: 'confetti', photos: [], title: 'Tug‘ilgan kuningiz muborak!', name: '', message: '',
     social: 'none', nick: '',
@@ -710,7 +710,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-const VERSION = '2026.11.30-5';
+const VERSION = '2026.11.30-6';
 
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') {

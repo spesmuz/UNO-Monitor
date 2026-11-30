@@ -395,8 +395,11 @@
       <div class="row col"><span class="lbl">O‘tish effekti</span>
         <div class="seg" style="width:100%" id="effectSeg">
           <button data-effect="carousel">3D karusel</button><button data-effect="cube">3D kub</button><button data-effect="flip">3D varaq</button><button data-effect="fade">Oddiy</button></div></div>
+      <div class="row col" id="frameRow"><span class="lbl">Ramka formati</span>
+        <div class="seg" style="width:100%" id="frameSeg">
+          <button data-frame="4:5">4:5 vertikal</button><button data-frame="1:1">1:1 kvadrat</button><button data-frame="16:9">16:9 gorizontal</button></div></div>
       <div class="row col" id="layoutRow"><span class="lbl">Surat joylashuvi</span><div class="seg" style="width:100%" id="layoutSeg">
-        <button data-layout="frame">4:5 ramka</button><button data-layout="full">To‘liq</button><button data-layout="blur">Xira fonda</button></div></div>
+        <button data-layout="frame">Ramkada</button><button data-layout="full">To‘liq</button><button data-layout="blur">Xira fonda</button></div></div>
       <div class="row col"><div class="between"><span class="lbl">Har bir surat</span><span class="val" id="intervalV">8 soniya</span></div>
         <input type="range" id="interval" min="3" max="30" step="1"></div>
       <div class="row"><button class="btn full" id="addPhoto"><span data-icon="upload"></span>Surat yoki video qo‘shish</button></div>
@@ -893,6 +896,7 @@ function renderModeration() {
 }
 $$('[data-layout]').forEach((b) => (b.onclick = () => save({ photos: { layout: b.dataset.layout } })));
 $$('[data-effect]').forEach((b) => (b.onclick = () => save({ photos: { effect: b.dataset.effect } }, 'Effekt: ' + b.textContent)));
+$$('[data-frame]').forEach((b) => (b.onclick = () => save({ photos: { frame: b.dataset.frame } }, 'Ramka: ' + b.textContent)));
 $('#interval').oninput = (e) => { $('#intervalV').textContent = e.target.value + ' soniya'; saveLater('iv', { photos: { interval: +e.target.value } }); };
 $('#addPhoto').onclick = async () => {
   const files = await pickFile('image/*,video/*', true);
@@ -925,7 +929,7 @@ function photoCard(p, pending) {
     const cap = Object.assign(el('input'), { type: 'text', placeholder: 'Ekrandagi izoh', value: p.caption || '' });
     cap.onchange = () => setPhoto(p.id, { caption: cap.value.trim() }, 'Izoh saqlandi');
     const lay = el('select');
-    [['default', 'Hammasidek'], ['frame', '4:5 ramka'], ['full', 'To‘liq'], ['blur', 'Xira fonda']].forEach(([v, t]) => lay.append(Object.assign(el('option'), { value: v, textContent: t })));
+    [['default', 'Hammasidek'], ['frame', 'Ramkada'], ['full', 'To‘liq'], ['blur', 'Xira fonda']].forEach(([v, t]) => lay.append(Object.assign(el('option'), { value: v, textContent: t })));
     lay.value = p.layout || 'default';
     lay.onchange = () => setPhoto(p.id, { layout: lay.value });
     const acts = el('div', 'acts');
@@ -1160,7 +1164,9 @@ function renderAll() {
   $$('[data-layout]').forEach((b) => b.classList.toggle('on', b.dataset.layout === S.photos.layout));
   const eff = S.photos.effect || 'carousel';
   $$('[data-effect]').forEach((b) => b.classList.toggle('on', b.dataset.effect === eff));
-  $('#layoutRow').classList.toggle('hidden', eff === 'carousel'); // karuselda suratlar doim 4:5 ramkada
+  $('#layoutRow').classList.toggle('hidden', eff === 'carousel'); // karuselda suratlar doim ramkada
+  $$('[data-frame]').forEach((b) => b.classList.toggle('on', b.dataset.frame === (S.photos.frame || '4:5')));
+  $('#frameRow').classList.toggle('hidden', !(eff === 'carousel' || S.photos.layout === 'frame'));
   setRange('interval', S.photos.interval); $('#intervalV').textContent = S.photos.interval + ' soniya';
   if (S.guest && ![$('#wifiName'), $('#wifiPass'), $('#guestHost')].includes(document.activeElement)) {
     $('#wifiName').value = S.guest.wifiName || ''; $('#wifiPass').value = S.guest.wifiPass || ''; $('#guestHost').value = S.guest.host || '';

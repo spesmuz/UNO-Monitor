@@ -61,7 +61,7 @@
   .slide { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
   .slide .blurbg { position:absolute; inset:-6%; width:112%; height:112%; object-fit:cover; filter:blur(4vh) brightness(.45); }
   .slide .main { position:relative; max-width:100%; max-height:100%; width:100%; height:100%; object-fit:contain; }
-  .slide .card { position:relative; height:84vh; aspect-ratio:4/5; border-radius:1.6vh; overflow:hidden;
+  .slide .card { position:relative; width:var(--fw); height:var(--fh); max-width:94vw; border-radius:1.6vh; overflow:hidden;
                  box-shadow:0 0 0 .5vh var(--gold), 0 3vh 8vh rgba(0,0,0,.7); }
   .slide .card > * { width:100%; height:100%; object-fit:cover; display:block; }
   .slide.enter { animation: slidein 1s ease both; }
@@ -70,19 +70,23 @@
   /* 3D karusel (coverflow) */
   .slides.cf { perspective:2200px; perspective-origin:50% 42%; overflow:hidden; }
   .cf-bg img { position:absolute; inset:-6%; width:112%; height:112%; object-fit:cover; filter:blur(5vh) brightness(.32) saturate(1.2); transition:opacity 1.2s; }
-  .cf-card { position:absolute; left:50%; top:45%; height:72vh; aspect-ratio:4/5; transform-style:preserve-3d; will-change:transform;
+  .cf-card { position:absolute; left:50%; top:45%; width:var(--cw); height:var(--ch); transform-style:preserve-3d; will-change:transform;
              transition:transform 1.2s cubic-bezier(.22,.8,.22,1), opacity 1.2s, filter 1.2s;
              -webkit-box-reflect:below 1.2vh linear-gradient(transparent 72%, rgba(255,255,255,.16)); }
   .cf-card .in { position:absolute; inset:0; border-radius:1.6vh; overflow:hidden; background:#000;
                  box-shadow:0 0 0 .4vh rgba(226,201,138,.85), 0 4vh 9vh rgba(0,0,0,.75); }
   .cf-card .in img, .cf-card .in video { width:100%; height:100%; object-fit:cover; display:block; }
+  /* Ramka formatlari: 4:5 vertikal, 1:1 kvadrat, 16:9 gorizontal */
+  .slides { --cw:57.6vh; --ch:72vh; --fw:67.2vh; --fh:84vh; }
+  .slides.f-1x1 { --cw:66vh; --ch:66vh; --fw:80vh; --fh:80vh; }
+  .slides.f-16x9 { --cw:96vh; --ch:54vh; --fw:136vh; --fh:76.5vh; }
   .cf-card[data-pos="0"]  { transform:translate(-50%,-50%) translateZ(0) rotateY(0); opacity:1; z-index:5; filter:none; }
-  .cf-card[data-pos="1"]  { transform:translate(-50%,-50%) translateX(34vw) translateZ(-28vw) rotateY(-42deg); opacity:.85; z-index:4; filter:brightness(.55); }
-  .cf-card[data-pos="-1"] { transform:translate(-50%,-50%) translateX(-34vw) translateZ(-28vw) rotateY(42deg); opacity:.85; z-index:4; filter:brightness(.55); }
-  .cf-card[data-pos="2"]  { transform:translate(-50%,-50%) translateX(58vw) translateZ(-58vw) rotateY(-55deg); opacity:.45; z-index:3; filter:brightness(.4); }
-  .cf-card[data-pos="-2"] { transform:translate(-50%,-50%) translateX(-58vw) translateZ(-58vw) rotateY(55deg); opacity:.45; z-index:3; filter:brightness(.4); }
-  .cf-card[data-pos="3"]  { transform:translate(-50%,-50%) translateX(86vw) translateZ(-90vw) rotateY(-62deg); opacity:0; z-index:2; }
-  .cf-card[data-pos="-3"] { transform:translate(-50%,-50%) translateX(-86vw) translateZ(-90vw) rotateY(62deg); opacity:0; z-index:2; }
+  .cf-card[data-pos="1"]  { transform:translate(-50%,-50%) translateX(calc(var(--cw) * .98)) translateZ(calc(var(--cw) * -.8)) rotateY(-42deg); opacity:.85; z-index:4; filter:brightness(.55); }
+  .cf-card[data-pos="-1"] { transform:translate(-50%,-50%) translateX(calc(var(--cw) * -.98)) translateZ(calc(var(--cw) * -.8)) rotateY(42deg); opacity:.85; z-index:4; filter:brightness(.55); }
+  .cf-card[data-pos="2"]  { transform:translate(-50%,-50%) translateX(calc(var(--cw) * 1.7)) translateZ(calc(var(--cw) * -1.6)) rotateY(-55deg); opacity:.45; z-index:3; filter:brightness(.4); }
+  .cf-card[data-pos="-2"] { transform:translate(-50%,-50%) translateX(calc(var(--cw) * -1.7)) translateZ(calc(var(--cw) * -1.6)) rotateY(55deg); opacity:.45; z-index:3; filter:brightness(.4); }
+  .cf-card[data-pos="3"]  { transform:translate(-50%,-50%) translateX(calc(var(--cw) * 2.5)) translateZ(calc(var(--cw) * -2.5)) rotateY(-62deg); opacity:0; z-index:2; }
+  .cf-card[data-pos="-3"] { transform:translate(-50%,-50%) translateX(calc(var(--cw) * -2.5)) translateZ(calc(var(--cw) * -2.5)) rotateY(62deg); opacity:0; z-index:2; }
   /* 3D kub va 3D varaq */
   .slides.fx3d { perspective:1700px; overflow:hidden; }
   .slide.in-cube  { transform-origin:0% 50%; animation:cubeIn 1.2s cubic-bezier(.45,.05,.25,1) both; }
@@ -407,7 +411,7 @@ function sceneBirthday() {
 }
 
 // ---------- Mehmonlar suratlari (slayd-shou) ----------
-const slides = { seen: new Set(), queue: [], idx: 0, current: null, timer: 0, active: false, history: [] };
+const slides = { seen: new Set(), queue: [], idx: 0, current: null, timer: 0, active: false, seq: 0 };
 
 function updatePhotos(list, initial) {
   const fresh = list.filter((p) => !slides.seen.has(p.id));
@@ -416,15 +420,92 @@ function updatePhotos(list, initial) {
   if (!initial) slides.queue.push(...fresh.reverse().map((p) => p.id));
   if (!slides.active) return;
   if (!slides.current || !photos.some((p) => p.id === slides.current)) nextSlide();
-  else if (fresh.length && !initial && !slides.timer) nextSlide(); // bitta surat turgan bo'lsa ham yangisini darhol ko'rsatish
+  else if (fresh.length && !initial && !slides.timer) nextSlide(); // to'xtab turgan bo'lsa, yangisini darhol ko'rsatish
 }
 
 function scenePhotos() {
   bgEl.innerHTML = ''; dimEl.style.opacity = 0;
   fxStart('');
-  slides.active = true; slides.current = null; slides.history = [];
-  sceneEl.append(el('div', 'slides layer'));
+  slides.active = true; slides.current = null; slides.seq = 0;
+  const box = el('div', 'slides layer');
+  box.classList.add('f-' + (S.photos.frame || '4:5').replace(':', 'x'));
+  sceneEl.append(box);
   nextSlide();
+}
+
+const photoById = (id) => photos.find((x) => x.id === id) || null;
+// Navbatdagi surat: avval yangi kelganlar, keyin ro'yxat bo'yicha aylanib (oxiridan boshiga uzluksiz)
+function takeQueued() {
+  while (slides.queue.length) { const p = photoById(slides.queue.shift()); if (p) return p; }
+  return null;
+}
+function after(id, step = 1) {
+  const n = photos.length;
+  const i = photos.findIndex((x) => x.id === id);
+  return photos[(((i < 0 ? 0 : i) + step) % n + n) % n];
+}
+
+// Orqa fonda joriy suratning xira nusxasi (3D o'tishlarda qora bo'shliq ko'rinmasligi uchun)
+function setBlurBg(box, p) {
+  let bg = box.querySelector('.cf-bg');
+  if (!bg) { bg = el('div', 'cf-bg layer'); box.prepend(bg); }
+  if (p.type === 'video') return;
+  const img = el('img', '', { src: p.url }); img.style.opacity = 0;
+  bg.append(img);
+  requestAnimationFrame(() => (img.style.opacity = 1));
+  const olds = [...bg.children].slice(0, -1);
+  setTimeout(() => olds.forEach((n) => n.remove()), 1300);
+}
+
+// 3D karusel — cheksiz lenta: har bir karta o'z tartib raqamiga (k) ega, surat takrorlanishi mumkin.
+// Har qadamda hammasi bir pog'ona chapga suriladi, o'ngdan yangi karta kirib keladi.
+function makeCard(box, k, ph, startPos) {
+  const c = el('div', 'cf-card');
+  c.dataset.k = k; c.dataset.id = ph.id; c.dataset.pos = startPos;
+  const inner = el('div', 'in');
+  if (ph.type === 'video') {
+    const v = el('video', '', { src: ph.url + '#t=0.5', muted: true, playsInline: true, preload: 'auto' });
+    v.muted = true;
+    inner.append(v);
+  } else inner.append(el('img', '', { src: ph.url }));
+  c.append(inner);
+  box.append(c);
+  return c;
+}
+
+function advanceCarousel(box) {
+  box.classList.add('cf');
+  let cards = [...box.querySelectorAll('.cf-card')];
+  // O'chirilgan/yashirilgan surat ko'rinib turgan bo'lsa — lentani qaytadan quramiz
+  if (cards.some((c) => !photoById(c.dataset.id))) { cards.forEach((c) => c.remove()); cards = []; }
+  if (!cards.length) {
+    slides.seq = 0;
+    const start = takeQueued() || photos[0];
+    for (let k = -2; k <= 2; k++) makeCard(box, k, k === 0 ? start : after(start.id, k), k);
+  } else {
+    slides.seq++;
+    const last = cards.reduce((m, c) => (+c.dataset.k > +m.dataset.k ? c : m));
+    const ph = takeQueued() || after(last.dataset.id, 1);
+    makeCard(box, +last.dataset.k + 1, ph, 3).getBoundingClientRect();
+  }
+  let current = null, video = null;
+  for (const c of box.querySelectorAll('.cf-card')) {
+    const pos = +c.dataset.k - slides.seq;
+    if (pos < -2) {
+      c.dataset.pos = -3; c.classList.remove('beat-logo');
+      setTimeout(() => c.remove(), 1300);
+      continue;
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => (c.dataset.pos = pos)));
+    c.classList.toggle('beat-logo', pos === 0);
+    const v = c.querySelector('video');
+    if (pos === 0) {
+      current = photoById(c.dataset.id);
+      if (v) { v.currentTime = 0; v.play().catch(() => {}); video = v; }
+    } else if (v) v.pause();
+  }
+  setBlurBg(box, current);
+  return { photo: current, video };
 }
 
 function nextSlide() {
@@ -442,49 +523,47 @@ function nextSlide() {
     const mq = miniQr(); if (mq) sceneEl.append(mq);
     return;
   }
-  let p = null;
-  while (slides.queue.length && !p) p = photos.find((x) => x.id === slides.queue.shift()) || null;
-  if (!p) { slides.idx = (slides.idx + 1) % photos.length; p = photos[slides.idx]; }
-  else slides.idx = Math.max(0, photos.indexOf(p));
-  if (slides.current && slides.current !== p.id) slides.history = [...slides.history, slides.current].slice(-4);
-  slides.current = p.id;
+  if (box.querySelector('.empty')) box.innerHTML = '';
 
   const effect = S.photos.effect || 'carousel';
-  let mainVideo = null;
+  let p, mainVideo = null;
   if (effect === 'carousel') {
-    if (box.querySelector('.empty')) box.innerHTML = '';
-    mainVideo = renderCarousel(box, p);
+    const r = advanceCarousel(box);
+    p = r.photo; mainVideo = r.video;
   } else {
-  box.classList.toggle('fx3d', effect === 'cube' || effect === 'flip');
-  const layout = p.layout && p.layout !== 'default' ? p.layout : S.photos.layout;
-  const slide = el('div', 'slide ' + (effect === 'fade' ? 'enter' : 'in-' + effect));
-  const media = (cls) => {
-    if (p.type === 'video') {
-      const v = el('video', cls, { src: p.url, muted: true, autoplay: true, playsInline: true });
-      v.muted = true; v.play().catch(() => {});
-      return v;
+    p = takeQueued();
+    if (!p) { slides.idx = (slides.idx + 1) % photos.length; p = photos[slides.idx]; }
+    else slides.idx = Math.max(0, photos.indexOf(p));
+    box.classList.toggle('fx3d', effect === 'cube' || effect === 'flip');
+    const layout = p.layout && p.layout !== 'default' ? p.layout : S.photos.layout;
+    const slide = el('div', 'slide ' + (effect === 'fade' ? 'enter' : 'in-' + effect));
+    const media = (cls) => {
+      if (p.type === 'video') {
+        const v = el('video', cls, { src: p.url, muted: true, autoplay: true, playsInline: true });
+        v.muted = true; v.play().catch(() => {});
+        return v;
+      }
+      return el('img', cls, { src: p.url });
+    };
+    if (layout === 'frame') {
+      if (p.type !== 'video') slide.append(el('img', 'blurbg', { src: p.url }));
+      const card = el('div', 'card beat-logo'); const m = media(''); card.append(m); slide.append(card);
+      if (p.type === 'video') mainVideo = m;
+    } else if (layout === 'blur') {
+      if (p.type !== 'video') slide.append(el('img', 'blurbg', { src: p.url }));
+      const m = media('main'); slide.append(m); if (p.type === 'video') mainVideo = m;
+    } else {
+      const m = media('main'); slide.append(m); if (p.type === 'video') mainVideo = m;
     }
-    return el('img', cls, { src: p.url });
-  };
-  if (layout === 'frame') {
-    const bg = el('img', 'blurbg', { src: p.type === 'video' ? '' : p.url });
-    if (p.type !== 'video') slide.append(bg);
-    const card = el('div', 'card beat-logo'); const m = media(''); card.append(m); slide.append(card);
-    if (p.type === 'video') mainVideo = m;
-  } else if (layout === 'blur') {
-    if (p.type !== 'video') slide.append(el('img', 'blurbg', { src: p.url }));
-    const m = media('main'); slide.append(m); if (p.type === 'video') mainVideo = m;
-  } else {
-    const m = media('main'); slide.append(m); if (p.type === 'video') mainVideo = m;
+    if (effect === 'cube' || effect === 'flip') setBlurBg(box, p);
+    const old = [...box.children].filter((n) => !n.classList.contains('cf-bg'));
+    if (effect !== 'fade') old.forEach((n) => n.classList.add('out-' + effect));
+    box.append(slide);
+    setTimeout(() => old.forEach((n) => n.remove()), 1300);
   }
-  if (effect === 'cube' || effect === 'flip') setBlurBg(box, p);
-  const old = [...box.children].filter((n) => !n.classList.contains('cf-bg'));
-  if (effect !== 'fade') old.forEach((n) => n.classList.add('out-' + effect));
-  box.append(slide);
-  setTimeout(() => old.forEach((n) => n.remove()), 1300);
-  }
+  slides.current = p.id;
 
-  sceneEl.append(Object.assign(makeLogo(8, 0), { className: 'corner-logo beat-logo' }));
+  sceneEl.append(Object.assign(makeLogo(14, 0), { className: 'corner-logo beat-logo' }));
   if (p.from || p.caption) {
     const c = el('div', 'caption');
     if (p.from) c.append(Object.assign(el('b'), { textContent: '📷 ' + p.from }));
@@ -498,69 +577,9 @@ function nextSlide() {
     mainVideo.onended = () => nextSlide();
     mainVideo.onerror = () => { slides.timer = setTimeout(nextSlide, 1500); };
     slides.timer = setTimeout(nextSlide, 120000); // juda uzun videolar uchun zaxira
-  } else if (photos.length > 1 || slides.queue.length) {
-    slides.timer = setTimeout(nextSlide, ms);
+  } else if (effect === 'carousel' || photos.length > 1 || slides.queue.length) {
+    slides.timer = setTimeout(nextSlide, ms); // karusel bitta surat bo'lsa ham to'xtamay aylanadi
   }
-}
-
-// 3D karusel: o'rtada joriy surat, yonlarida oldingi va keyingilari burchak ostida
-// Orqa fonda joriy suratning xira nusxasi (3D o'tishlarda qora bo'shliq ko'rinmasligi uchun)
-function setBlurBg(box, p) {
-  let bg = box.querySelector('.cf-bg');
-  if (!bg) { bg = el('div', 'cf-bg layer'); box.prepend(bg); }
-  if (p.type === 'video') return;
-  const img = el('img', '', { src: p.url }); img.style.opacity = 0;
-  bg.append(img);
-  requestAnimationFrame(() => (img.style.opacity = 1));
-  const olds = [...bg.children].slice(0, -1);
-  setTimeout(() => olds.forEach((n) => n.remove()), 1300);
-}
-
-function renderCarousel(box, p) {
-  box.classList.add('cf');
-  setBlurBg(box, p);
-  const n = photos.length, i = photos.indexOf(p);
-  const want = new Map([[p.id, 0]]);
-  if (n > 1 && !want.has(photos[(i + 1) % n].id)) want.set(photos[(i + 1) % n].id, 1);
-  if (n > 2 && !want.has(photos[(i + 2) % n].id)) want.set(photos[(i + 2) % n].id, 2);
-  const hist = slides.history.filter((id) => photos.some((x) => x.id === id) && !want.has(id));
-  if (hist.length) want.set(hist[hist.length - 1], -1);
-  if (hist.length > 1 && !want.has(hist[hist.length - 2])) want.set(hist[hist.length - 2], -2);
-
-  const cards = new Map([...box.querySelectorAll('.cf-card')].map((c) => [c.dataset.id, c]));
-  let mainVideo = null;
-  for (const [id, pos] of want) {
-    let c = cards.get(id);
-    cards.delete(id);
-    const ph = photos.find((x) => x.id === id);
-    if (!c) {
-      c = el('div', 'cf-card');
-      c.dataset.id = id;
-      c.dataset.pos = pos < 0 ? -3 : 3; // yon tomondan kirib keladi
-      const inner = el('div', 'in');
-      if (ph.type === 'video') {
-        const v = el('video', '', { src: ph.url + (pos === 0 ? '' : '#t=0.5'), muted: true, playsInline: true, preload: 'auto' });
-        v.muted = true;
-        inner.append(v);
-      } else inner.append(el('img', '', { src: ph.url }));
-      c.append(inner);
-      box.append(c);
-      c.getBoundingClientRect();
-    }
-    requestAnimationFrame(() => requestAnimationFrame(() => (c.dataset.pos = pos)));
-    c.classList.toggle('beat-logo', pos === 0);
-    const v = c.querySelector('video');
-    if (v) {
-      if (pos === 0) { v.currentTime = 0; v.play().catch(() => {}); mainVideo = v; } else v.pause();
-    }
-  }
-  // kerak bo'lmagan suratlar chetga chiqib yo'qoladi
-  for (const c of cards.values()) {
-    c.dataset.pos = +c.dataset.pos > 0 ? 3 : -3;
-    c.classList.remove('beat-logo');
-    setTimeout(() => c.remove(), 1300);
-  }
-  return mainVideo;
 }
 
 // ---------- Asosiy chizish ----------
