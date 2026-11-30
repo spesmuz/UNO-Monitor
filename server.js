@@ -11,7 +11,7 @@ const { createTunnel } = require('./tunnel');
 const { createNgrok } = require('./ngrok');
 const { createUpdater } = require('./updater');
 
-const VERSION = '2026.11.30-19'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.11.30-20'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -85,7 +85,7 @@ const DEFAULT_STATE = {
   },
   dance: { on: false, bpm: 110, anchor: 0, intensity: 6, targets: ['logo', 'text', 'flash', 'fade'] },
   guest: { wifiName: '', wifiPass: '', host: '' }, // mehmonlar sahifasi: Wi-Fi va manzil
-  live: { prevScene: '', audio: false }, // jonli efir (scene: 'live')
+  live: { prevScene: '', audio: false, fit: 'contain' }, // jonli efir (scene: 'live'); fit: contain = to'liq sig'dirish, cover = ekranni to'ldirish
   rev: 0,
 };
 
@@ -336,7 +336,7 @@ const guestRateOk = (gid, ip) => rateOk('g:' + gid, 20) && rateOk('ip:' + ip, 60
 
 // Internetdan faqat shu manzillar ochiladi
 const PUBLIC_PATHS = new Set(['/guest', '/api/guest/info', '/api/guest/mine', '/api/guest/upload', '/icon-192.png', '/apple-touch-icon.png', '/favicon.ico',
-  '/live', '/api/live/events', '/api/live/begin', '/api/live/end', '/api/live/signal']); // jonli efir yo'llari kalit bilan tekshiriladi
+  '/live', '/api/live/events', '/api/live/begin', '/api/live/end', '/api/live/signal', '/api/live/fit']); // jonli efir yo'llari kalit bilan tekshiriladi
 const allowedFromInternet = (p, req) => viaRemotePanel(req) || PUBLIC_PATHS.has(p) || p.startsWith('/uploads/guests/');
 
 // ---- ngrok'ni kompyuterning o'zida, brauzersiz sozlash (ngrok-sozlash.bat → ngrok.txt) ----
@@ -598,6 +598,14 @@ const server = http.createServer(async (req, res) => {
         broadcast('state', statePayload());
         broadcast('live', { type: 'start' });
         return send(res, 200, { ok: true });
+      }
+      if (p === '/api/live/fit' && M === 'POST') {
+        if (!camOk) return send(res, 401, { error: 'Kalit noto‘g‘ri' });
+        state.live.fit = (await readJson(req)).fit === 'cover' ? 'cover' : 'contain';
+        state.rev++;
+        saveState();
+        broadcast('state', statePayload());
+        return send(res, 200, { ok: true, fit: state.live.fit });
       }
       if (p === '/api/live/end' && M === 'POST') {
         if (!camOk) return send(res, 401, { error: 'Kalit noto‘g‘ri' });

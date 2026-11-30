@@ -131,7 +131,9 @@
   .bday .social svg { width:4.4vh; height:4.4vh; }
 
   /* Jonli efir */
-  .live-video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
+  .live-video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:transparent; }
+  /* Video ekran nisbatiga mos kelmasa (masalan tik), bo'sh joyni shu videoning xira nusxasi to'ldiradi */
+  .live-blur { position:absolute; inset:-6%; width:112%; height:112%; object-fit:cover; filter:blur(5vh) brightness(.45) saturate(1.2); }
   .live-badge { position:absolute; top:4vh; right:4vh; z-index:4; display:flex; align-items:center; gap:1.2vh; padding:1vh 2.2vh; border-radius:999px;
                 background:rgba(230,30,30,.9); color:#fff; font:800 2.6vh "Montserrat", Arial, sans-serif; letter-spacing:.12em; box-shadow:0 1vh 3vh rgba(0,0,0,.5); }
   .live-badge i { width:1.4vh; height:1.4vh; border-radius:50%; background:#fff; animation:liveblink 1.2s infinite; }
@@ -604,9 +606,14 @@ function liveClose() {
 function sceneLive() {
   bgEl.innerHTML = ''; dimEl.style.opacity = 0;
   fxStart('');
+  const blur = el('video', 'live-blur', { autoplay: true, playsInline: true, muted: true });
+  blur.muted = true;
   const v = el('video', 'live-video', { autoplay: true, playsInline: true, muted: true });
   v.muted = true;
+  v.style.objectFit = (S.live && S.live.fit) || 'contain';
   live.video = v;
+  live.blur = blur;
+  sceneEl.append(blur);
   const wait = el('div', 'live-wait fade-in');
   wait.append(makeLogo(14, 3), el('div', '', { textContent: S.lang === 'ru' ? 'Прямой эфир подключается…' : 'Jonli efir ulanmoqda…' }));
   sceneEl.append(v, wait, Object.assign(makeLogo(10, 0), { className: 'corner-logo beat-logo' }));
@@ -629,6 +636,7 @@ async function onLive(m) {
       const v = live.video;
       if (!v || v.srcObject === e.streams[0]) return;
       v.srcObject = e.streams[0];
+      if (live.blur) { live.blur.srcObject = e.streams[0]; live.blur.play().catch(() => {}); }
       v.muted = !m.audio;
       v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
       const w = sceneEl.querySelector('.live-wait'); if (w) w.remove();
@@ -706,6 +714,7 @@ function connect() {
     const langChanged = S && S.lang !== s.lang;
     S = s;
     document.documentElement.lang = s.lang;
+    if (s.scene === 'live' && live.video) live.video.style.objectFit = (s.live && s.live.fit) || 'contain'; // qayta chizmasdan
     render(langChanged);
   });
   es.addEventListener('photos', (e) => updatePhotos(JSON.parse(e.data), photos.length === 0 && !slides.seen.size));
