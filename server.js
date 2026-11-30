@@ -11,7 +11,7 @@ const { createTunnel } = require('./tunnel');
 const { createNgrok } = require('./ngrok');
 const { createUpdater } = require('./updater');
 
-const VERSION = '2026.11.30-16'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.11.30-17'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -72,7 +72,7 @@ const DEFAULT_STATE = {
   lang: 'uz', // uz | ru
   aspect: 1, // ekran proporsiyasini to'g'rilash (gorizontal cho'zish)
   brand: { name: 'UNO', subtitle: 'AIRWAYS RESTAURANT', logo: '' },
-  logo: { welcome: '', bg: { type: 'black', src: '' }, dim: 0, pulse: 0, size: 100 }, // size: logotip o'lchami, %
+  logo: { welcome: '', bg: { type: 'black', src: '' }, dim: 0, pulse: 0, size: 100, corner: 160 }, // size: logotip o'lchami, %; corner: suratlar sahifasidagi burchak logotipi, %
   text: {
     text: '', font: 'Cormorant Garamond', color: '#f5c96a', gradient: false, color2: '#ffffff',
     bg: { type: 'black', src: '' }, dim: 70, pulse: 3,

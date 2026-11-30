@@ -571,7 +571,8 @@ function nextSlide() {
   }
   slides.current = p.id;
 
-  sceneEl.append(Object.assign(makeLogo(14, 0), { className: 'corner-logo beat-logo' }));
+  const ck = Math.max(50, Math.min(300, Number(S.logo.corner) || 160)) / 100; // pultdagi burchak logotipi o'lchami
+  sceneEl.append(Object.assign(makeLogo(14 * ck, 0), { className: 'corner-logo beat-logo' }));
   if (p.from || p.caption) {
     const c = el('div', 'caption');
     if (p.from) c.append(Object.assign(el('b'), { textContent: '📷 ' + p.from }));
