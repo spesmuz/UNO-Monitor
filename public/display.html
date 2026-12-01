@@ -3,6 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
+<script>
+/* Eski brauzerlar uchun tekshiruv (ES5): skript xatosi bo'lsa, sahifaning pastida qizil yozuv chiqadi */
+(function () {
+  function show(msg) {
+    var d = document.getElementById('uno-diag');
+    if (!d) {
+      d = document.createElement('div'); d.id = 'uno-diag';
+      d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b00020;color:#fff;font:14px/1.4 Arial,sans-serif;padding:10px 14px;white-space:pre-wrap;word-break:break-word';
+      (document.body || document.documentElement).appendChild(d);
+    }
+    d.textContent += msg + '\n';
+  }
+  window.onerror = function (m, src, line, col) {
+    show('XATO: ' + m + ' (' + String(src || '').split('/').pop() + ':' + line + ':' + col + ')\nBrauzer: ' + navigator.userAgent);
+  };
+})();
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UNO — Zaldagi ekran</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
