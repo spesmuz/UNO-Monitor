@@ -107,7 +107,7 @@ async function startCamera() {
   try {
     // iPhone bir vaqtda ikkita kamerani ocha olmaydi — avval eskisini yopamiz
     if (stream) stream.getVideoTracks().forEach((t) => t.stop());
-    const base = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
+    const base = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } };
     const video = facing === 'environment' && deviceId ? { ...base, deviceId: { exact: deviceId } } : { ...base, facingMode: facing };
     let s;
     try { s = await navigator.mediaDevices.getUserMedia({ video, audio }); }
@@ -138,11 +138,29 @@ async function startCamera() {
   }
 }
 
+// Bitreyt va silliqlik: tarmoq sekinlashsa sifat pasayadi, lekin kadr tezligi saqlanadi (qotmaydi)
+function tuneSender(sender) {
+  setTimeout(async () => {
+    try {
+      const p = sender.getParameters();
+      if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+      p.encodings[0].maxBitrate = 2500000;
+      p.encodings[0].maxFramerate = 30;
+      p.degradationPreference = 'maintain-framerate';
+      await sender.setParameters(p);
+    } catch (e) {}
+  }, 300);
+}
+
 async function createPeer(screenId) {
   if (peers.has(screenId)) { peers.get(screenId).close(); peers.delete(screenId); }
   const pc = new RTCPeerConnection(ICE);
   peers.set(screenId, pc);
-  stream.getTracks().forEach((t) => pc.addTrack(t, stream));
+  stream.getTracks().forEach((t) => {
+    if (t.kind === 'video') try { t.contentHint = 'motion'; } catch (e) {}
+    const sender = pc.addTrack(t, stream);
+    if (t.kind === 'video') tuneSender(sender);
+  });
   pc.onicecandidate = (e) => e.candidate && signal(screenId, { type: 'candidate', candidate: e.candidate });
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === 'connected') { setState('JONLI EFIR', true); setMsg('Zaldagi ekranda ko‘rsatilmoqda.'); }
