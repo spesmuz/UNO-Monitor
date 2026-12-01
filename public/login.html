@@ -30,6 +30,10 @@
   .note { color:var(--muted); font-size:14px; text-align:center; }
   form, .note { display:none; }
 </style>
+<script>
+/* Bosh ekrandagi ilova bitta bosishda ochilishi uchun (ngrok ogohlantirish sahifasisiz) */
+if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+</script>
 </head>
 <body>
 <div class="card">
@@ -63,7 +67,7 @@ const $ = (s) => document.querySelector(s);
 const err = (m) => { $('#err').textContent = m || ''; };
 
 async function post(path, body) {
-  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': '1' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'Xatolik');
   return j;
@@ -88,7 +92,7 @@ $('#setup').onsubmit = (e) => {
 };
 
 (async () => {
-  const s = await (await fetch('/api/auth/status')).json();
+  const s = await (await fetch('/api/auth/status', { headers: { 'ngrok-skip-browser-warning': '1' } })).json();
   if (s.loggedIn) return location.replace('/control');
   if (s.hasPassword) { $('#login').style.display = 'block'; $('#pw').focus(); }
   else if (s.isLocal) { $('#sub').textContent = 'Admin panel uchun parol o‘ylab toping'; $('#setup').style.display = 'block'; $('#np1').focus(); }

@@ -52,6 +52,10 @@
   #tapStart span { color:var(--muted); font-size:14px; text-align:center; max-width:300px; }
   .center { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:30px; z-index:1; color:var(--muted); }
 </style>
+<script>
+/* Bosh ekrandagi ilova bitta bosishda ochilishi uchun (ngrok ogohlantirish sahifasisiz) */
+if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+</script>
 </head>
 <body>
 <video id="v" autoplay playsinline muted></video>
@@ -93,7 +97,7 @@ const peers = new Map(); // ekran id -> RTCPeerConnection
 function setMsg(t, err) { const m = $('#msg'); m.textContent = t; m.className = 'msg' + (err ? ' err' : ''); }
 function setState(text, on) { $('#stateText').textContent = text; $('#state').classList.toggle('live', !!on); }
 async function post(path, body) {
-  const r = await fetch(withKey(path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const r = await fetch(withKey(path), { method: 'POST', headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': '1' }, body: JSON.stringify(body || {}) });
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Xatolik');
   return r.json();
 }

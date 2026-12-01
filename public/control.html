@@ -274,6 +274,10 @@
   .hidden { display:none !important; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
 </style>
+<script>
+/* Bosh ekrandagi ilova bitta bosishda ochilishi uchun (ngrok ogohlantirish sahifasisiz) */
+if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+</script>
 </head>
 <body>
 <div class="aurora"><i></i><i></i></div>
@@ -631,6 +635,7 @@ function toast(msg) {
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200);
 }
 async function api(path, opts = {}) {
+  opts.headers = Object.assign({ 'ngrok-skip-browser-warning': '1' }, opts.headers || {});
   const r = await fetch(path, opts);
   if (r.status === 401) { location.replace('/login'); throw new Error('Avval tizimga kiring'); }
   const j = await r.json().catch(() => ({}));
