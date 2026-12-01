@@ -1154,6 +1154,8 @@ function renderRemote(r) {
   }
   if (!configured) { st.className = 'status'; st.textContent = 'Sozlanmagan — pult faqat Wi‑Fi orqali'; }
   else if (r.state === 'on') { st.className = 'status ok'; st.textContent = 'Pult internet orqali ochiladi'; }
+  // Internet manzili ishlayotganda chalkashmaslik uchun Wi-Fi (192.168…) QR-kodini yashiramiz
+  $('#phoneCard').classList.toggle('hidden', !!(configured && r.state === 'on'));
   else if (r.state === 'error') { st.className = 'status bad'; st.textContent = r.error || 'Ulanmadi'; }
   else { st.className = 'status wait'; st.textContent = 'Ulanmoqda… (birinchi marta 1–2 daqiqa)'; }
 }
