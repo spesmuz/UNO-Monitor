@@ -72,6 +72,7 @@
   <div class="row">
     <button class="icon-btn" id="mic" title="Ovoz"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <button class="rec" id="rec" title="Efirni boshlash / to‘xtatish"><i></i></button>
+    <button class="icon-btn" id="rot" title="Ekrandagi videoni 90° burish"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/></svg></button>
     <button class="icon-btn" id="fit" title="Ekranga sig‘dirish / to‘ldirish"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
 </div>
@@ -166,14 +167,47 @@ function connectEvents() {
 }
 
 const isPortrait = () => matchMedia('(orientation: portrait)').matches;
+// ---------- Videoni burish: iPhone'da burilish qulfi yoqilgan bo'lsa, sahifa tik qoladi va video yonboshlab ketadi ----------
+let rotate = 0, manualRotate = false, motionAsked = false, lastAuto = 0;
+const sendRotate = (r) => post('/api/live/fit', { rotate: r }).catch(() => {});
+async function askMotion() {
+  if (motionAsked) return;
+  motionAsked = true;
+  try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) await DeviceMotionEvent.requestPermission(); } catch {}
+  addEventListener('devicemotion', onMotion);
+}
+function onMotion(e) {
+  if (manualRotate) return;
+  const g = e.accelerationIncludingGravity;
+  if (!g || g.x == null) return;
+  const portraitPage = innerHeight > innerWidth;
+  let r = 0;
+  // Sahifa tik turibdi-yu, telefon yotiq ushlangan — demak burilish qulfi yoqilgan: videoni o'zimiz buramiz
+  if (portraitPage && Math.abs(g.x) > 6 && Math.abs(g.x) > Math.abs(g.y) * 1.5) r = g.x > 0 ? 90 : 270;
+  if (r !== rotate && Date.now() - lastAuto > 800) {
+    lastAuto = Date.now();
+    rotate = r;
+    sendRotate(r);
+    if (r) setMsg('Burilish qulfi yoqilgan — ekrandagi video avtomatik burildi. Noto‘g‘ri bo‘lsa, ⟳ ni bosing.');
+  }
+}
+$('#rot').onclick = () => {
+  manualRotate = true; // qo'lda tanlansa, avtomatik burish o'chadi
+  rotate = (rotate + 90) % 360;
+  $('#rot').classList.toggle('on', rotate !== 0);
+  setMsg(rotate ? `Ekrandagi video ${rotate}° burildi` : 'Video burilmagan');
+  sendRotate(rotate);
+};
+
 async function begin() {
+  askMotion(); // iPhone harakat sensoriga ruxsatni faqat tugma bosilganda so'rash mumkin
   if (!stream && !(await startCamera())) return;
   try {
     live = true;
     $('#rec').classList.add('on');
     setState('Ulanmoqda…');
     setMsg('Zaldagi ekran ulanmoqda…');
-    await post('/api/live/begin', { audio });
+    await post('/api/live/begin', { audio, rotate });
     setTimeout(() => { if (live && ![...peers.values()].some((p) => p.connectionState === 'connected')) setMsg('Ekran javob bermayapti. Zaldagi ekran sahifasi ochiqligini tekshiring.', true); }, 12000);
   } catch (e) { live = false; $('#rec').classList.remove('on'); setState('Tayyor'); setMsg(e.message, true); }
 }

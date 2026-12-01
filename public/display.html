@@ -152,6 +152,9 @@
   .live-video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:transparent; }
   /* Video ekran nisbatiga mos kelmasa (masalan tik), bo'sh joyni shu videoning xira nusxasi to'ldiradi */
   .live-blur { position:absolute; inset:-6%; width:112%; height:112%; object-fit:cover; filter:blur(5vh) brightness(.45) saturate(1.2); }
+  /* 90°/270° burilganda video eni va bo'yi almashadi */
+  .live-video.rot, .live-blur.rot { inset:auto; left:50%; top:50%; width:100vh; height:100vw; }
+  .live-blur.rot { width:112vh; height:112vw; }
   .live-badge { position:absolute; top:4vh; right:4vh; z-index:4; display:flex; align-items:center; gap:1.2vh; padding:1vh 2.2vh; border-radius:999px;
                 background:rgba(230,30,30,.9); color:#fff; font:800 2.6vh "Montserrat", Arial, sans-serif; letter-spacing:.12em; box-shadow:0 1vh 3vh rgba(0,0,0,.5); }
   .live-badge i { width:1.4vh; height:1.4vh; border-radius:50%; background:#fff; animation:liveblink 1.2s infinite; }
@@ -617,6 +620,16 @@ const LIVE_ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls
 const liveSignal = (data) => fetch('/api/live/signal', { method: 'POST', headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ to: 'cam', from: live.id, ...data }) }).catch(() => {});
 
+function applyLiveRotate(v, blur) {
+  const r = (S && S.live && +S.live.rotate) || 0;
+  for (const n of [v, blur]) {
+    if (!n) continue;
+    const side = r === 90 || r === 270;
+    n.classList.toggle('rot', side);
+    n.style.transform = side ? `translate(-50%,-50%) rotate(${r}deg)` : r ? `rotate(${r}deg)` : '';
+  }
+}
+
 function liveClose() {
   if (live.pc) { live.pc.close(); live.pc = null; }
 }
@@ -629,6 +642,7 @@ function sceneLive() {
   const v = el('video', 'live-video', { autoplay: true, playsInline: true, muted: true });
   v.muted = true;
   v.style.objectFit = (S.live && S.live.fit) || 'contain';
+  applyLiveRotate(v, blur);
   live.video = v;
   live.blur = blur;
   sceneEl.append(blur);
@@ -732,7 +746,7 @@ function connect() {
     const langChanged = S && S.lang !== s.lang;
     S = s;
     document.documentElement.lang = s.lang;
-    if (s.scene === 'live' && live.video) live.video.style.objectFit = (s.live && s.live.fit) || 'contain'; // qayta chizmasdan
+    if (s.scene === 'live' && live.video) { live.video.style.objectFit = (s.live && s.live.fit) || 'contain'; applyLiveRotate(live.video, live.blur); } // qayta chizmasdan
     render(langChanged);
   });
   es.addEventListener('photos', (e) => updatePhotos(JSON.parse(e.data), photos.length === 0 && !slides.seen.size));

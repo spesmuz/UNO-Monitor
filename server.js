@@ -11,7 +11,7 @@ const { createTunnel } = require('./tunnel');
 const { createNgrok } = require('./ngrok');
 const { createUpdater } = require('./updater');
 
-const VERSION = '2026.12.01-2'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.01-3'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -85,7 +85,7 @@ const DEFAULT_STATE = {
   },
   dance: { on: false, bpm: 110, anchor: 0, intensity: 6, targets: ['logo', 'text', 'flash', 'fade'] },
   guest: { wifiName: '', wifiPass: '', host: '' }, // mehmonlar sahifasi: Wi-Fi va manzil
-  live: { prevScene: '', audio: false, fit: 'contain' }, // jonli efir (scene: 'live'); fit: contain = to'liq sig'dirish, cover = ekranni to'ldirish
+  live: { prevScene: '', audio: false, fit: 'contain', rotate: 0 }, // rotate: videoni burish (0/90/180/270), iPhone burilish qulfi yoqilganda kerak // jonli efir (scene: 'live'); fit: contain = to'liq sig'dirish, cover = ekranni to'ldirish
   rev: 0,
 };
 
@@ -591,6 +591,7 @@ const server = http.createServer(async (req, res) => {
         if (!camOk) return send(res, 401, { error: 'Kalit noto‘g‘ri' });
         const b = await readJson(req);
         if (state.scene !== 'live') state.live.prevScene = state.scene;
+        if ('rotate' in b) state.live.rotate = [0, 90, 180, 270].includes(+b.rotate) ? +b.rotate : 0;
         state.live.audio = !!b.audio;
         state.scene = 'live';
         state.rev++;
@@ -601,7 +602,9 @@ const server = http.createServer(async (req, res) => {
       }
       if (p === '/api/live/fit' && M === 'POST') {
         if (!camOk) return send(res, 401, { error: 'Kalit noto‘g‘ri' });
-        state.live.fit = (await readJson(req)).fit === 'cover' ? 'cover' : 'contain';
+        const fb = await readJson(req);
+        if ('fit' in fb) state.live.fit = fb.fit === 'cover' ? 'cover' : 'contain';
+        if ('rotate' in fb) state.live.rotate = [0, 90, 180, 270].includes(+fb.rotate) ? +fb.rotate : 0;
         state.rev++;
         saveState();
         broadcast('state', statePayload());
