@@ -37,7 +37,8 @@
                transform:translate(-50%,-50%); pointer-events:none; }
   #dim { background:#000; opacity:0; transition:opacity .4s; pointer-events:none; }
   #fx { pointer-events:none; }
-  #flash { background:#fff; opacity:0; pointer-events:none; mix-blend-mode:screen; }
+  /* Raqs: fon chaqnashi — oq emas, yumshoq oltin nur markazdan (proyektorda ko'z qamashtirmasligi uchun) */
+  #flash { background:radial-gradient(ellipse at 50% 45%, rgba(255,214,140,.9), rgba(226,170,80,.35) 45%, rgba(0,0,0,0) 75%); opacity:0; pointer-events:none; mix-blend-mode:screen; }
   #scene { display:flex; align-items:center; justify-content:center; }
   .fade-in { animation: fadein .7s ease both; }
   @keyframes fadein { from { opacity:0 } to { opacity:1 } }
@@ -732,7 +733,7 @@ function danceTick() {
   const fade = has('fade') ? 1 - 0.75 * amp * frac : 1;
   logos.forEach((n) => { n.style.transform = has('logo') ? `scale(${1 + 0.14 * amp * env})` : ''; n.style.opacity = fade; });
   texts.forEach((n) => { n.style.transform = has('text') ? `scale(${1 + 0.09 * amp * env})` : ''; n.style.opacity = fade; });
-  flashEl.style.opacity = has('flash') ? (0.5 * amp * env).toFixed(3) : 0;
+  flashEl.style.opacity = has('flash') ? (0.32 * amp * env).toFixed(3) : 0;
 }
 
 // ---------- Server bilan aloqa ----------
