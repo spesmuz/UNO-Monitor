@@ -11,7 +11,7 @@ const { createTunnel } = require('./tunnel');
 const { createNgrok } = require('./ngrok');
 const { createUpdater } = require('./updater');
 
-const VERSION = '2026.12.01-6'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.01-7'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -268,6 +268,20 @@ function toCams(msg) {
   for (const res of liveCams) res.write(data);
 }
 setInterval(() => { for (const res of liveCams) res.write(': ping\n\n'); }, 15000);
+// Kamera sahifasi yopilib qolsa (telefon qulflandi, ilova yopildi) ekran efirda qotib qolmasin:
+// 20 soniya davomida birorta kamera ulanmagan bo'lsa, oldingi sahifaga qaytamiz
+let liveOrphanTicks = 0;
+setInterval(() => {
+  if (state.scene !== 'live' || liveCams.size > 0) { liveOrphanTicks = 0; return; }
+  if (++liveOrphanTicks < 4) return;
+  liveOrphanTicks = 0;
+  state.scene = state.live.prevScene && state.live.prevScene !== 'live' ? state.live.prevScene : 'logo';
+  state.rev++;
+  saveState();
+  broadcast('live', { type: 'stop' });
+  broadcast('state', statePayload());
+}, 5000);
+
 function liveKeyOk(url) {
   const k = url.searchParams.get('k') || '';
   return k.length === config.liveKey.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(config.liveKey));

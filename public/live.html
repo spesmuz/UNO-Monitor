@@ -231,13 +231,15 @@ async function begin() {
 }
 
 async function end() {
+  const wasLive = live;
   live = false;
   $('#rec').classList.remove('on');
   for (const pc of peers.values()) pc.close();
   peers.clear();
   setState('Tayyor');
   setMsg('Efir to‘xtatildi. Ekran oldingi sahifaga qaytdi.');
-  await post('/api/live/end').catch(() => {});
+  try { await post('/api/live/end'); }
+  catch (e) { if (wasLive && navigator.sendBeacon) navigator.sendBeacon(withKey('/api/live/end')); }
 }
 
 $('#rec').onclick = () => (live ? end() : begin());
@@ -300,11 +302,13 @@ $('#mic').onclick = async () => {
   await startCamera();
   if (live) { for (const id of [...peers.keys()]) await createPeer(id); } // ovoz qo'shilsa, ulanishni yangilaymiz
 };
-$('#back').onclick = () => {
+$('#back').onclick = async () => {
   if (live && !confirm('Efir to‘xtatilsinmi?')) return;
-  if (live) end();
-  const back = qs.get('back');
-  if (back) location.href = back; else history.length > 1 ? history.back() : (location.href = '/control');
+  if (live) await end(); // avval efirni to'xtatamiz, keyin chiqamiz — aks holda ekran efirda qolib ketardi
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  let back = qs.get('back') || '';
+  if (!/^https?:\/\//i.test(back) && !back.startsWith('/')) back = '';
+  location.replace(back || '/control'); // bosh ekrandagi ilovada ham ishlaydi (history.back emas)
 };
 addEventListener('pagehide', () => { if (live) navigator.sendBeacon && navigator.sendBeacon(withKey('/api/live/end')); });
 
