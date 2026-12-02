@@ -92,6 +92,29 @@ function createTunnel({ root, port, onChange }) {
     retryTimer = setTimeout(run, retry * 10000); // 10, 20, ... 60 soniya
   }
 
+  // Sog'liqni tekshirish: Cloudflare vaqtinchalik manzili ba'zan "o'lib" qoladi (telefonda "сервер не найден").
+  // Har daqiqada manzilni tekshiramiz; 3 marta ketma-ket javob bo'lmasa, tunnelni qayta ochib yangi manzil olamiz
+  // (ekrandagi QR-kod o'zi yangilanadi).
+  let fails = 0;
+  setInterval(async () => {
+    if (!enabled || status.state !== 'on' || !status.url || !child) { fails = 0; return; }
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 12000);
+      const r = await fetch(status.url + '/icon-192.png', { signal: ctrl.signal, cache: 'no-store' });
+      clearTimeout(t);
+      fails = r.ok ? 0 : fails + 1;
+    } catch (e) {
+      fails++;
+    }
+    if (fails >= 3) {
+      fails = 0;
+      console.log('  Internet manzili javob bermayapti — yangi manzil olinmoqda…');
+      status.error = 'Manzil yangilanmoqda…';
+      child.kill();
+    }
+  }, Number(process.env.TUNNEL_CHECK_MS) || 60 * 1000);
+
   return {
     status,
     start() {

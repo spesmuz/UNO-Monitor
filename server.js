@@ -12,7 +12,7 @@ const { createNgrok } = require('./ngrok');
 const { createUpdater } = require('./updater');
 const { createQuiz } = require('./quiz');
 
-const VERSION = '2026.12.02-1'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.02-2'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
