@@ -83,7 +83,7 @@ function render() {
       var n = $('#name').value.trim(); if (!n) { $('#err').textContent = 'Ismingizni yozing'; return; }
       try { localStorage.setItem('unoQuizName', n); } catch (e) {}
       saved = n; this.disabled = true;
-      post('/api/quiz/join', { name: n }).catch(function (e) { $('#err').textContent = e.message; $('#join').disabled = false; });
+      post('/api/quiz/join', { name: n }).then(function () { if (!gotSse) { clearTimeout(pollT); poll(); } }).catch(function (e) { $('#err').textContent = e.message; $('#join').disabled = false; });
     };
     return;
   }
@@ -138,13 +138,25 @@ function render() {
   }
 }
 
+// Holatni olish: avval jonli oqim (SSE); u 3 soniyada javob bermasa (Cloudflare ushlab qolsa) — har soniyada so'rab turamiz
+var lastSig = '', gotSse = false, pollT = 0;
+function apply(data) {
+  var sig = JSON.stringify(data, function (k, v) { return k === 'now' ? undefined : v; });
+  offset = data.now - Date.now();
+  if (sig === lastSig) return; // o'zgarmagan bo'lsa qayta chizmaymiz (tugmalar sakramasin)
+  lastSig = sig; S = data; render();
+}
+function poll() {
+  fetch('/api/quiz/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(apply).catch(function () {})
+    .then(function () { if (!gotSse) pollT = setTimeout(poll, S && S.phase === 'question' ? 700 : 1500); });
+}
 function connect() {
-  var es = new EventSource('/api/quiz/events');
-  es.addEventListener('quiz', function (e) {
-    S = JSON.parse(e.data);
-    offset = S.now - Date.now();
-    render();
-  });
+  try {
+    var es = new EventSource('/api/quiz/events');
+    es.addEventListener('quiz', function (e) { gotSse = true; clearTimeout(pollT); apply(JSON.parse(e.data)); });
+  } catch (e) {}
+  setTimeout(function () { if (!gotSse) poll(); }, 3000);
+  poll(); // birinchi holatni darhol olamiz
 }
 connect();
 </script>

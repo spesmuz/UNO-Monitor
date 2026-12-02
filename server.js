@@ -12,7 +12,7 @@ const { createNgrok } = require('./ngrok');
 const { createUpdater } = require('./updater');
 const { createQuiz } = require('./quiz');
 
-const VERSION = '2026.12.02-2'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.02-3'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -363,7 +363,7 @@ const guestRateOk = (gid, ip) => rateOk('g:' + gid, 20) && rateOk('ip:' + ip, 60
 // Internetdan faqat shu manzillar ochiladi
 const PUBLIC_PATHS = new Set(['/guest', '/api/guest/info', '/api/guest/mine', '/api/guest/upload', '/icon-192.png', '/apple-touch-icon.png', '/favicon.ico',
   '/live', '/api/live/events', '/api/live/begin', '/api/live/end', '/api/live/signal', '/api/live/fit',
-  '/quiz', '/api/quiz/events', '/api/quiz/join', '/api/quiz/answer']); // jonli efir yo'llari kalit bilan tekshiriladi
+  '/quiz', '/api/quiz/events', '/api/quiz/state', '/api/quiz/join', '/api/quiz/answer']); // jonli efir yo'llari kalit bilan tekshiriladi
 const allowedFromInternet = (p, req) => viaRemotePanel(req) || PUBLIC_PATHS.has(p) || p.startsWith('/uploads/guests/');
 
 // ---- ngrok'ni kompyuterning o'zida, brauzersiz sozlash (ngrok-sozlash.bat → ngrok.txt) ----
@@ -663,6 +663,11 @@ const server = http.createServer(async (req, res) => {
 
     // ---- Viktorina: mehmonlar telefoni (parolsiz) ----
     if (p === '/quiz') return serveFile(req, res, path.join(PUBLIC_DIR, 'quiz.html'));
+    if (p === '/api/quiz/state') {
+      // Cloudflare vaqtinchalik tunneli SSE oqimini ushlab qolishi mumkin — telefon shu manzilni so'rab turadi
+      const gid = guestId(req, res);
+      return send(res, 200, { ...quiz.guestState(gid), now: Date.now() });
+    }
     if (p === '/api/quiz/events') {
       const gid = guestId(req, res);
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
