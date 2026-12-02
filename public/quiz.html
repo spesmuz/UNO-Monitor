@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="uz" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0906">
+<link rel="icon" href="/icon-192.png">
+<title>UNO Viktorina</title>
+<style>
+  :root { --bg:#0b0906; --text:#f4ecdb; --muted:#9d917a; --gold:#e2c98a; --gold-hi:#f7e6b4; --gold-lo:#9c7633; --ok:#5fd38a; --bad:#f2786d;
+          --a:#e5484d; --b:#3e8bf5; --c:#f5b931; --d:#3fbf6f; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; min-height:100%; background:var(--bg); color:var(--text); font:16px/1.4 -apple-system, system-ui, "Segoe UI", Arial, sans-serif; }
+  body { display:flex; flex-direction:column; min-height:100vh; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; padding-top:max(14px, env(safe-area-inset-top)); border-bottom:1px solid rgba(226,201,138,.15); }
+  header b { font:600 22px Georgia, "Times New Roman", serif; letter-spacing:.06em; color:var(--gold-hi); }
+  .score { font-weight:800; color:var(--gold); font-variant-numeric:tabular-nums; }
+  main { flex:1; display:flex; flex-direction:column; justify-content:center; padding:20px 16px calc(24px + env(safe-area-inset-bottom)); max-width:560px; width:100%; margin:0 auto; }
+  h1 { font:600 34px/1.1 Georgia, serif; margin:0 0 10px; text-align:center; color:var(--gold-hi); }
+  .sub { text-align:center; color:var(--muted); margin:0 0 20px; }
+  input { width:100%; font:inherit; font-size:20px; padding:16px; border-radius:16px; border:1px solid rgba(226,201,138,.3); background:#000; color:var(--text); text-align:center; outline:none; }
+  .btn { width:100%; margin-top:14px; padding:18px; border:0; border-radius:18px; font:800 19px system-ui, sans-serif; color:#1b140a; cursor:pointer;
+         background:linear-gradient(180deg, var(--gold-hi), var(--gold) 45%, var(--gold-lo)); box-shadow:0 10px 24px -10px rgba(226,201,138,.7); }
+  .btn:disabled { opacity:.6; }
+  .err { color:var(--bad); text-align:center; margin-top:12px; min-height:20px; }
+  .big { font-size:64px; text-align:center; margin:10px 0; }
+  .center { text-align:center; }
+  .q { font-size:20px; font-weight:700; text-align:center; margin:0 0 14px; }
+  .bar { height:8px; border-radius:4px; background:#2b261d; overflow:hidden; margin-bottom:16px; }
+  .bar i { display:block; height:100%; background:linear-gradient(90deg, var(--gold-lo), var(--gold-hi)); width:100%; }
+  .answers { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .ans { position:relative; min-height:120px; border:0; border-radius:20px; padding:14px 12px; color:#fff; font:700 17px system-ui, sans-serif; cursor:pointer;
+         display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; text-align:center;
+         box-shadow:0 -5px 0 rgba(0,0,0,.25) inset, 0 10px 18px -10px rgba(0,0,0,.8); touch-action:manipulation; transition:transform .1s, opacity .2s; }
+  .ans:active { transform:translateY(3px); }
+  .ans .s { font-size:30px; line-height:1; }
+  .ans.k0 { background:var(--a); } .ans.k1 { background:var(--b); } .ans.k2 { background:var(--c); color:#2a1c00; } .ans.k3 { background:var(--d); }
+  .ans.dim { opacity:.25; }
+  .ans.pick { outline:4px solid #fff; outline-offset:2px; }
+  .ans.right { outline:4px solid var(--ok); outline-offset:2px; }
+  .result { padding:22px; border-radius:22px; text-align:center; margin-bottom:14px; }
+  .result.ok { background:rgba(95,211,138,.12); border:1px solid rgba(95,211,138,.4); }
+  .result.no { background:rgba(242,120,109,.1); border:1px solid rgba(242,120,109,.4); }
+  .result b { display:block; font-size:28px; margin-bottom:4px; }
+  .list { display:grid; gap:8px; margin-top:12px; }
+  .row { display:flex; justify-content:space-between; padding:12px 14px; border-radius:14px; background:rgba(255,255,255,.04); border:1px solid rgba(226,201,138,.12); }
+  .row.me { border-color:var(--gold); }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<header><b>UNO</b><span class="score" id="score"></span></header>
+<main id="main"><div class="center muted">Yuklanmoqda…</div></main>
+<script>
+'use strict';
+var $ = function (s) { return document.querySelector(s); };
+var SHAPES = ['▲', '◆', '●', '■'];
+var S = null, offset = 0, joined = false, sending = false, tick = 0;
+var saved = ''; try { saved = localStorage.getItem('unoQuizName') || ''; } catch (e) {}
+
+function post(path, body) {
+  return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Xatolik'); return j; }); });
+}
+function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
+var now = function () { return Date.now() + offset; };
+
+function render() {
+  var m = $('#main'), me = S && S.me;
+  $('#score').textContent = me ? me.score + ' ball' : '';
+  clearInterval(tick);
+  if (!S || S.phase === 'idle') {
+    m.innerHTML = '<div class="big">🎯</div><h1>Viktorina</h1><p class="sub">Hozircha o‘yin boshlanmagan. Ekranda «Viktorina» chiqqanda shu sahifa o‘zi yangilanadi.</p>';
+    return;
+  }
+  if (!me) {
+    m.innerHTML = '<h1>Viktorinaga qo‘shiling</h1><p class="sub">Ismingiz katta ekrandagi reytingda ko‘rinadi</p>' +
+      '<input id="name" maxlength="20" placeholder="Ismingiz" autocomplete="given-name">' +
+      '<button class="btn" id="join">O‘yinga qo‘shilish</button><div class="err" id="err"></div>';
+    $('#name').value = saved;
+    $('#join').onclick = function () {
+      var n = $('#name').value.trim(); if (!n) { $('#err').textContent = 'Ismingizni yozing'; return; }
+      try { localStorage.setItem('unoQuizName', n); } catch (e) {}
+      saved = n; this.disabled = true;
+      post('/api/quiz/join', { name: n }).catch(function (e) { $('#err').textContent = e.message; $('#join').disabled = false; });
+    };
+    return;
+  }
+  if (S.phase === 'lobby') {
+    m.innerHTML = '<div class="big">✅</div><h1>' + esc(me.name) + ', siz o‘yindasiz!</h1><p class="sub">Katta ekranga qarang — o‘yin tez orada boshlanadi.<br>Qatnashchilar: ' + me.players + '</p>';
+    return;
+  }
+  if (S.phase === 'question' && S.question) {
+    var answered = me.answered != null;
+    var html = '<p class="muted center">Savol ' + (S.idx + 1) + ' / ' + S.total + '</p><div class="q">' + esc(S.question.q) + '</div><div class="bar"><i id="bar"></i></div><div class="answers">';
+    S.question.options.forEach(function (o, i) {
+      if (!o) return;
+      var cls = 'ans k' + i + (answered ? (me.answered === i ? ' pick' : ' dim') : '');
+      html += '<button class="' + cls + '" data-i="' + i + '"><span class="s">' + SHAPES[i] + '</span>' + esc(o) + '</button>';
+    });
+    html += '</div><p class="center muted" id="hint">' + (answered ? 'Javobingiz qabul qilindi. Natijani kuting…' : 'Katta ekranga qarang va javobni tanlang') + '</p>';
+    m.innerHTML = html;
+    if (!answered) [].forEach.call(document.querySelectorAll('.ans'), function (b) {
+      b.onclick = function () {
+        if (sending || now() < S.startedAt) return;
+        sending = true;
+        var i = +b.getAttribute('data-i');
+        [].forEach.call(document.querySelectorAll('.ans'), function (x) { x.classList.add(x === b ? 'pick' : 'dim'); });
+        $('#hint').textContent = 'Javobingiz qabul qilindi. Natijani kuting…';
+        try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
+        post('/api/quiz/answer', { choice: i }).catch(function (e) { $('#hint').textContent = e.message; }).then(function () { sending = false; });
+      };
+    });
+    var upd = function () {
+      var total = S.endsAt - S.startedAt, left = Math.max(0, S.endsAt - now());
+      var bar = $('#bar'); if (bar) bar.style.width = (now() < S.startedAt ? 100 : (left / total) * 100) + '%';
+    };
+    upd(); tick = setInterval(upd, 100);
+    return;
+  }
+  if (S.phase === 'reveal') {
+    var l = me.last;
+    var ok = l && l.correct;
+    var right = S.question && S.correct != null ? S.question.options[S.correct] : '';
+    m.innerHTML = '<div class="result ' + (ok ? 'ok' : 'no') + '"><b>' + (ok ? '✅ To‘g‘ri!' : (l && l.choice >= 0 ? '❌ Noto‘g‘ri' : '⏱ Vaqt tugadi')) + '</b>' +
+      (ok ? '+' + l.points + ' ball' : 'To‘g‘ri javob: ' + esc(right)) + '</div>' +
+      '<p class="center">Jami: <b class="score">' + me.score + '</b> ball · ' + me.rank + '-o‘rin (' + me.players + ' kishidan)</p>';
+    return;
+  }
+  if (S.phase === 'leaderboard' || S.phase === 'final') {
+    var html2 = S.phase === 'final' ? '<div class="big">' + (['🏆', '🥈', '🥉'][me.rank - 1] || '🎉') + '</div><h1>O‘yin tugadi!</h1>' : '<h1>Reyting</h1>';
+    html2 += '<p class="sub">Siz: ' + me.rank + '-o‘rin · ' + me.score + ' ball</p><div class="list">';
+    (S.top || []).forEach(function (t, i) {
+      html2 += '<div class="row' + (t.name === me.name ? ' me' : '') + '"><span>' + (i + 1) + '. ' + esc(t.name) + '</span><b class="score">' + t.score + '</b></div>';
+    });
+    m.innerHTML = html2 + '</div>';
+  }
+}
+
+function connect() {
+  var es = new EventSource('/api/quiz/events');
+  es.addEventListener('quiz', function (e) {
+    S = JSON.parse(e.data);
+    offset = S.now - Date.now();
+    render();
+  });
+}
+connect();
+</script>
+</body>
+</html>

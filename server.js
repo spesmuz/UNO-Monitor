@@ -10,8 +10,9 @@ const crypto = require('crypto');
 const { createTunnel } = require('./tunnel');
 const { createNgrok } = require('./ngrok');
 const { createUpdater } = require('./updater');
+const { createQuiz } = require('./quiz');
 
-const VERSION = '2026.12.01-8'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.02-1'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -68,7 +69,8 @@ function writeJsonFile(file, data) {
 
 // ---- Ekran holati ----
 const DEFAULT_STATE = {
-  scene: 'logo', // logo | qr | photos | text | birthday | video | black
+  scene: 'logo', // logo | qr | photos | text | birthday | video | black | live | quiz
+  quizPrev: '', // viktorinadan oldingi sahna
   lang: 'uz', // uz | ru
   aspect: 1, // ekran proporsiyasini to'g'rilash (gorizontal cho'zish)
   brand: { name: 'UNO', subtitle: 'AIRWAYS RESTAURANT', logo: '' },
@@ -259,7 +261,16 @@ function broadcast(event, data) {
   for (const res of clients) res.write(msg);
 }
 
-setInterval(() => broadcast('time', { now: Date.now() }), 10000); // ngrok/Cloudflare jim ulanishni uzmasligi uchun tez-tez signal
+setInterval(() => broadcast('time', { now: Date.now() }), 10000);
+
+// ---- Viktorina ----
+const quizClients = new Map(); // mehmon telefoni (SSE) -> mehmon id
+function quizChanged() {
+  broadcast('quiz', quiz.displayState());
+  for (const [res, gid] of quizClients) res.write(`event: quiz\ndata: ${JSON.stringify({ ...quiz.guestState(gid), now: Date.now() })}\n\n`);
+}
+const quiz = createQuiz({ file: path.join(DATA_DIR, 'quiz.json'), onChange: () => quizChanged() });
+setInterval(() => { for (const res of quizClients.keys()) res.write(': ping\n\n'); }, 15000); // ngrok/Cloudflare jim ulanishni uzmasligi uchun tez-tez signal
 
 // ---- Jonli efir: telefon kamerasi -> zaldagi ekran (WebRTC, server faqat signal uzatadi) ----
 const liveCams = new Set();
@@ -297,7 +308,8 @@ const lanGuestUrl = () => `http://${(state.guest.host || '').trim() || bestAddre
 const publicActive = () => !!(config.publicUpload && tunnel.status.state === 'on' && tunnel.status.url);
 const guestUrl = () => (publicActive() ? `${tunnel.status.url}/guest` : lanGuestUrl());
 const appVersion = () => `${VERSION}:${(updater.localVersion().sha || '').slice(0, 7)}`;
-const statePayload = () => ({ ...state, now: Date.now(), guestUrl: guestUrl(), publicActive: publicActive(), appVersion: appVersion() });
+const quizUrl = () => guestUrl().replace(/\/guest$/, '/quiz');
+const statePayload = () => ({ ...state, now: Date.now(), guestUrl: guestUrl(), quizUrl: quizUrl(), publicActive: publicActive(), appVersion: appVersion() });
 const updater = createUpdater({ root: ROOT, getConfig: () => config, saveConfig });
 
 const ngrok = createNgrok({
@@ -350,7 +362,8 @@ const guestRateOk = (gid, ip) => rateOk('g:' + gid, 20) && rateOk('ip:' + ip, 60
 
 // Internetdan faqat shu manzillar ochiladi
 const PUBLIC_PATHS = new Set(['/guest', '/api/guest/info', '/api/guest/mine', '/api/guest/upload', '/icon-192.png', '/apple-touch-icon.png', '/favicon.ico',
-  '/live', '/api/live/events', '/api/live/begin', '/api/live/end', '/api/live/signal', '/api/live/fit']); // jonli efir yo'llari kalit bilan tekshiriladi
+  '/live', '/api/live/events', '/api/live/begin', '/api/live/end', '/api/live/signal', '/api/live/fit',
+  '/quiz', '/api/quiz/events', '/api/quiz/join', '/api/quiz/answer']); // jonli efir yo'llari kalit bilan tekshiriladi
 const allowedFromInternet = (p, req) => viaRemotePanel(req) || PUBLIC_PATHS.has(p) || p.startsWith('/uploads/guests/');
 
 // ---- ngrok'ni kompyuterning o'zida, brauzersiz sozlash (ngrok-sozlash.bat → ngrok.txt) ----
@@ -567,6 +580,7 @@ const server = http.createServer(async (req, res) => {
       const role = url.searchParams.get('role');
       res.write(`event: state\ndata: ${JSON.stringify(statePayload())}\n\n`);
       res.write(`event: photos\ndata: ${JSON.stringify(shownPhotos())}\n\n`);
+      res.write(`event: quiz\ndata: ${JSON.stringify(quiz.displayState())}\n\n`);
       clients.add(res);
       if (role === 'display') displays.add(res);
       res.write(`event: screens\ndata: ${JSON.stringify({ count: screenCount() })}\n\n`);
@@ -645,6 +659,29 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: true });
       }
       if (p.startsWith('/api/live/')) return send(res, 401, { error: 'Avval tizimga kiring' });
+    }
+
+    // ---- Viktorina: mehmonlar telefoni (parolsiz) ----
+    if (p === '/quiz') return serveFile(req, res, path.join(PUBLIC_DIR, 'quiz.html'));
+    if (p === '/api/quiz/events') {
+      const gid = guestId(req, res);
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+      res.write(`event: quiz\ndata: ${JSON.stringify({ ...quiz.guestState(gid), now: Date.now() })}\n\n`);
+      quizClients.set(res, gid);
+      req.on('close', () => quizClients.delete(res));
+      return;
+    }
+    if ((p === '/api/quiz/join' || p === '/api/quiz/answer') && M === 'POST') {
+      const gid = guestId(req, res);
+      if (!rateOk('q:' + gid, 120)) return send(res, 429, { error: 'Juda ko‘p so‘rov' });
+      const b = await readJson(req);
+      try {
+        if (p === '/api/quiz/join') { quiz.join(gid, b.name); trackGuest(gid, { name: b.name }); }
+        else quiz.answer(gid, b.choice);
+        return send(res, 200, { ok: true });
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
     }
 
     // ---- Mehmonlar sahifasi (parolsiz) ----
@@ -839,6 +876,25 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/users' && M === 'GET') return send(res, 200, usersSummary());
+
+    // ---- Viktorina: boshqaruv (pult) ----
+    if (p === '/api/quiz' && M === 'GET') return send(res, 200, { questions: quiz.questions(), state: quiz.displayState(), quizUrl: quizUrl() });
+    if (p === '/api/quiz/questions' && M === 'POST') return send(res, 200, { questions: quiz.setQuestions((await readJson(req)).questions) });
+    if (p === '/api/quiz/control' && M === 'POST') {
+      const { action } = await readJson(req);
+      try {
+        quiz.control(action);
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
+      // O'yin ochilganda ekran viktorinaga o'tadi, yopilganda oldingi sahnaga qaytadi
+      if (action === 'open' && state.scene !== 'quiz') { state.quizPrev = state.scene; state.scene = 'quiz'; }
+      if (action === 'close' && state.scene === 'quiz') state.scene = state.quizPrev && state.quizPrev !== 'quiz' ? state.quizPrev : 'logo';
+      state.rev++;
+      saveState();
+      broadcast('state', statePayload());
+      return send(res, 200, { ok: true, state: quiz.displayState() });
+    }
 
     // ---- Telefondan yangilash ----
     if (p === '/api/update/check' && M === 'GET') {

@@ -117,6 +117,14 @@ Parol, sozlamalar, suratlar va `start.bat` tegilmaydi.
 
 **`ekran.bat`** ikkinchi monitor bor-yo'qligini o'zi aniqlaydi: bo'lsa ekranni o'sha monitorda, bo'lmasa shu monitorda ochadi.
 
+## 10. Viktorina (o'yin)
+
+Pultda **O'yin** bo'limi: savollarni yozasiz (har biriga 4 ta javob, to'g'risini ● bilan belgilaysiz, vaqt 10–45 soniya).
+1. **O'yinni ochish** — ekranda QR-kod chiqadi, mehmonlar skaner qilib ismini yozadi.
+2. **Boshlash** — savol ekranda, mehmonlar telefondagi rangli tugmalardan javob beradi. Tez va to'g'ri javob ko'proq ball beradi (500–1000).
+3. Vaqt tugasa yoki hamma javob bersa, to'g'ri javob o'zi ko'rsatiladi. **Keyingi savol**, **Reyting**, oxirida **G'oliblar** (shohsupa va konfetti).
+4. **O'yinni yopish** — ekran oldingi sahifaga qaytadi.
+
 ## Foydali eslatmalar
 
 - Yuklangan rasm va videolar `uploads/` papkasida, mehmonlar suratlari `uploads/guests/` da, ro'yxatlar `data/` papkasida saqlanadi. Ekran holati `state.json` da saqlanadi, shuning uchun kompyuter qayta yoqilganda ham ekran o'sha narsani ko'rsatadi.

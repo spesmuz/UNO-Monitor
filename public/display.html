@@ -161,6 +161,40 @@
   .live-badge i { width:1.4vh; height:1.4vh; border-radius:50%; background:#fff; animation:liveblink 1.2s infinite; }
   @keyframes liveblink { 50% { opacity:.2; } }
   .live-wait { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3vh; color:var(--gold2); font-size:5vh; }
+  /* ---------- Viktorina ---------- */
+  .qz { position:absolute; inset:0; display:flex; flex-direction:column; padding:6vh 6vw 5vh; }
+  .qz-top { display:flex; align-items:center; justify-content:space-between; font:700 3vh "Montserrat", Arial, sans-serif; color:var(--gold); }
+  .qz-q { flex:0 0 auto; margin:4vh 0 3vh; text-align:center; font:600 7vh/1.15 "Cormorant Garamond", Georgia, serif; color:#fff; }
+  .qz-timer { height:1.4vh; border-radius:1vh; background:rgba(255,255,255,.1); overflow:hidden; margin-bottom:4vh; }
+  .qz-timer i { display:block; height:100%; background:linear-gradient(90deg, #b08d4f, #f7e6b4); }
+  .qz-ans { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:2.4vh; }
+  .qz-a { position:relative; border-radius:2.4vh; display:flex; align-items:center; gap:3vh; padding:0 4vh; font:700 4.4vh "Montserrat", Arial, sans-serif; color:#fff;
+          box-shadow:0 -0.8vh 0 rgba(0,0,0,.25) inset, 0 2vh 4vh -2vh rgba(0,0,0,.8); transition:opacity .5s, transform .5s; overflow:hidden; }
+  .qz-a .s { font-size:6vh; flex:0 0 auto; }
+  .qz-a .n { position:absolute; right:3vh; top:50%; transform:translateY(-50%); font-size:5vh; opacity:.95; }
+  .qz-a.has-n { padding-right:12vh; }
+  .qz-a.k0 { background:#e5484d; } .qz-a.k1 { background:#3e8bf5; } .qz-a.k2 { background:#f5b931; color:#2a1c00; } .qz-a.k3 { background:#3fbf6f; }
+  .qz-a.wrong { opacity:.22; transform:scale(.97); }
+  .qz-a.right { box-shadow:0 0 0 .8vh #fff, 0 0 6vh rgba(255,255,255,.5); transform:scale(1.02); }
+  .qz-foot { margin-top:3vh; display:flex; justify-content:space-between; font:600 3vh "Montserrat", Arial, sans-serif; color:#e9dfc8; }
+  .qz-lobby { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:7vw; padding:0 6vw; }
+  .qz-lobby h1 { margin:0 0 2vh; font:600 11vh/1 "Cormorant Garamond", Georgia, serif; color:var(--gold2); }
+  .qz-lobby p { margin:0 0 3vh; font:500 3.4vh "Montserrat", Arial, sans-serif; color:#e9dfc8; max-width:46vw; }
+  .qz-count { font:800 6vh "Montserrat", Arial, sans-serif; color:#fff; }
+  .qz-names { display:flex; flex-wrap:wrap; gap:1.2vh; margin-top:3vh; max-width:48vw; }
+  .qz-names span { padding:.8vh 2vh; border-radius:999px; background:rgba(226,201,138,.14); border:1px solid rgba(226,201,138,.35); font:600 2.6vh "Montserrat", Arial, sans-serif; animation:fadein .5s both; }
+  .qz-board { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 10vw; }
+  .qz-board h1 { margin:0 0 4vh; font:600 9vh "Cormorant Garamond", Georgia, serif; color:var(--gold2); }
+  .qz-row { width:100%; max-width:110vh; display:flex; justify-content:space-between; padding:1.6vh 3vh; margin-bottom:1.2vh; border-radius:1.6vh;
+            background:rgba(255,255,255,.05); border:1px solid rgba(226,201,138,.18); font:700 3.6vh "Montserrat", Arial, sans-serif; animation:fadein .5s both; }
+  .qz-row b { color:var(--gold2); }
+  .qz-podium { display:flex; align-items:flex-end; gap:3vw; margin-top:2vh; }
+  .qz-pod { width:22vw; text-align:center; }
+  .qz-pod .nm { font:700 4vh "Montserrat", Arial, sans-serif; margin-bottom:1.5vh; }
+  .qz-pod .sc { font:600 3vh "Montserrat", Arial, sans-serif; color:var(--gold2); margin-bottom:1.5vh; }
+  .qz-pod .blk { border-radius:2vh 2vh 0 0; display:flex; align-items:flex-start; justify-content:center; padding-top:2vh; font:800 9vh "Montserrat", Arial, sans-serif; color:#1b140a;
+                 background:linear-gradient(180deg, #f7e6b4, #e2c98a 45%, #9c7633); box-shadow:0 3vh 6vh rgba(0,0,0,.6); }
+  .qz-pod.p2 .blk { background:linear-gradient(180deg, #f2f2f2, #b9bcc2); } .qz-pod.p3 .blk { background:linear-gradient(180deg, #f0c49a, #b07440); }
   #status { position:fixed; bottom:12px; right:16px; color:#f55; font:14px system-ui, sans-serif; z-index:20;
             background:rgba(0,0,0,.6); padding:4px 10px; border-radius:6px; display:none; }
   #hint { position:fixed; top:16px; left:50%; transform:translateX(-50%); color:#fff; z-index:20;
@@ -717,11 +751,118 @@ async function onLive(m) {
   }
 }
 
+// ---------- Viktorina (katta ekran) ----------
+let quizState = null, quizTick = 0, quizKey = '';
+const QZ_SHAPES = ['▲', '◆', '●', '■'];
+function sceneQuiz() {
+  bgEl.innerHTML = ''; dimEl.style.opacity = 0;
+  fxStart('dust');
+  quizKey = '';
+  sceneEl.append(el('div', 'layer', { id: 'quizRoot' }));
+  renderQuiz();
+}
+function renderQuiz() {
+  const root = document.getElementById('quizRoot');
+  const Q = quizState;
+  if (!root || !Q) return;
+  const ru = S.lang === 'ru';
+  // Faqat bosqich yoki savol o'zgarganda qayta chizamiz; qolganida raqamlarni yangilaymiz
+  const key = [Q.phase, Q.idx, Q.game, Q.phase === 'lobby' ? Q.names.join('|') : '', Q.phase === 'reveal' ? 1 : 0].join('#');
+  if (key === quizKey) {
+    const a = document.getElementById('qzAnswered'); if (a) a.textContent = Q.answered + ' / ' + Q.players;
+    return;
+  }
+  quizKey = key;
+  clearInterval(quizTick);
+  root.innerHTML = '';
+  fxStart(Q.phase === 'final' ? 'confetti' : 'dust');
+
+  if (Q.phase === 'lobby' || Q.phase === 'idle') {
+    const w = el('div', 'qz-lobby fade-in');
+    const card = el('div', 'qr-card'); card.innerHTML = qrSvg(S.quizUrl || '');
+    card.querySelector('svg').style.cssText = 'width:46vh;height:46vh;display:block';
+    const t = el('div');
+    t.append(el('h1', 'beat-text', { textContent: ru ? 'Викторина' : 'Viktorina' }),
+      el('p', '', { textContent: ru ? 'Наведите камеру на QR-код, введите имя — и отвечайте на вопросы с телефона!' : 'Kamerani QR-kodga tuting, ismingizni yozing va savollarga telefondan javob bering!' }),
+      el('div', 'qz-count', { textContent: (ru ? 'Участники: ' : 'Qatnashchilar: ') + Q.players }));
+    const names = el('div', 'qz-names');
+    Q.names.forEach((n) => names.append(el('span', '', { textContent: n })));
+    t.append(names);
+    w.append(card, t);
+    root.append(w);
+    return;
+  }
+
+  if ((Q.phase === 'question' || Q.phase === 'reveal') && Q.question) {
+    const w = el('div', 'qz fade-in');
+    const top = el('div', 'qz-top');
+    top.append(el('span', '', { textContent: (ru ? 'Вопрос ' : 'Savol ') + (Q.idx + 1) + ' / ' + Q.total }), Object.assign(makeLogo(7, 0), { className: '' }));
+    w.append(top, el('div', 'qz-q', { textContent: Q.question.q }));
+    const timer = el('div', 'qz-timer'); const bar = el('i'); timer.append(bar); w.append(timer);
+    const ans = el('div', 'qz-ans');
+    Q.question.options.forEach((o, i) => {
+      if (!o) return;
+      const a = el('div', 'qz-a k' + i);
+      if (Q.phase === 'reveal') a.classList.add(i === Q.correct ? 'right' : 'wrong');
+      a.append(el('span', 's', { textContent: QZ_SHAPES[i] }), el('span', '', { textContent: o }));
+      if (Q.phase === 'reveal' && Q.counts) { a.classList.add('has-n'); a.append(el('span', 'n', { textContent: Q.counts[i] })); }
+      ans.append(a);
+    });
+    w.append(ans);
+    const foot = el('div', 'qz-foot');
+    const ansd = el('span'); ansd.append(document.createTextNode(ru ? 'Ответили: ' : 'Javob berdi: '), el('b', '', { id: 'qzAnswered', textContent: Q.answered + ' / ' + Q.players }));
+    const left = el('span', '', { id: 'qzLeft' });
+    foot.append(ansd, left);
+    w.append(foot);
+    root.append(w);
+    if (Q.phase === 'question') {
+      const upd = () => {
+        const now = serverNow(), total = Q.endsAt - Q.startedAt, rest = Math.max(0, Q.endsAt - now);
+        bar.style.width = (now < Q.startedAt ? 100 : (rest / total) * 100) + '%';
+        left.textContent = now < Q.startedAt ? (ru ? 'Приготовьтесь…' : 'Tayyorlaning…') : Math.ceil(rest / 1000) + ' s';
+      };
+      upd(); quizTick = setInterval(upd, 100);
+    } else {
+      bar.style.width = '0%';
+      left.textContent = ru ? 'Правильный ответ!' : 'To‘g‘ri javob!';
+    }
+    return;
+  }
+
+  if (Q.phase === 'leaderboard') {
+    const w = el('div', 'qz-board fade-in');
+    w.append(el('h1', 'beat-text', { textContent: ru ? 'Рейтинг' : 'Reyting' }));
+    Q.leaderboard.slice(0, 7).forEach((r, i) => {
+      const row = el('div', 'qz-row'); row.style.animationDelay = i * 0.08 + 's';
+      row.append(el('span', '', { textContent: (i + 1) + '. ' + r.name }), el('b', '', { textContent: r.score }));
+      w.append(row);
+    });
+    root.append(w);
+    return;
+  }
+
+  if (Q.phase === 'final') {
+    const w = el('div', 'qz-board fade-in');
+    w.append(el('h1', 'beat-text', { textContent: ru ? 'Победители!' : 'G‘oliblar!' }));
+    const pod = el('div', 'qz-podium');
+    [[1, 26], [0, 36], [2, 18]].forEach(([i, h]) => {
+      const r = Q.leaderboard[i];
+      if (!r) return;
+      const c = el('div', 'qz-pod p' + (i + 1));
+      const blk = el('div', 'blk', { textContent: i + 1 }); blk.style.height = h + 'vh';
+      c.append(el('div', 'nm', { textContent: r.name }), el('div', 'sc', { textContent: r.score }), blk);
+      pod.append(c);
+    });
+    w.append(pod);
+    root.append(w);
+  }
+}
+
 // ---------- Asosiy chizish ----------
 function keyFor(s) {
   const base = { scene: s.scene, lang: s.lang, brand: s.brand, guestUrl: s.guestUrl, guest: s.guest, pub: s.publicActive };
   const part = { logo: { logo: s.logo }, qr: { logo: s.logo }, text: { text: s.text }, birthday: { b: s.birthday },
-    video: { v: s.video }, photos: { p: s.photos }, live: { l: 1 } }[s.scene] || {};
+    video: { v: s.video }, photos: { p: s.photos }, live: { l: 1 }, quiz: { qz: s.quizUrl } }[s.scene] || {};
   return JSON.stringify({ ...base, ...part });
 }
 
@@ -735,8 +876,9 @@ function render(force) {
   clearTimeout(slides.timer);
   slides.active = false;
   if (S.scene !== 'live') liveClose();
+  clearInterval(quizTick);
   sceneEl.innerHTML = '';
-  ({ live: sceneLive, logo: sceneLogo, qr: sceneQr, text: sceneText, birthday: sceneBirthday, video: sceneVideo, photos: scenePhotos }[S.scene]
+  ({ quiz: sceneQuiz, live: sceneLive, logo: sceneLogo, qr: sceneQr, text: sceneText, birthday: sceneBirthday, video: sceneVideo, photos: scenePhotos }[S.scene]
     || (() => { bgEl.innerHTML = ''; dimEl.style.opacity = 0; fxStart(''); }))();
 }
 
@@ -783,6 +925,7 @@ function connect() {
   es.addEventListener('time', (e) => { timeOffset = JSON.parse(e.data).now - Date.now(); });
   es.addEventListener('reload', () => location.reload());
   es.addEventListener('live', (e) => onLive(JSON.parse(e.data)));
+  es.addEventListener('quiz', (e) => { quizState = JSON.parse(e.data); if (S && S.scene === 'quiz') renderQuiz(); });
   let errT = 0;
   es.onopen = () => { clearTimeout(errT); errT = 0; $('#status').style.display = 'none'; };
   // qisqa uzilishlarda (EventSource o'zi qayta ulanadi) ogohlantirish ko'rsatmaymiz
