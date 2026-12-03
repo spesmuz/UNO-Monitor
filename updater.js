@@ -10,7 +10,7 @@ const zlib = require('zlib');
 const API = process.env.UPDATE_API || 'https://api.github.com'; // sinov uchun almashtirish mumkin
 const CODELOAD = process.env.UPDATE_CODELOAD || 'https://codeload.github.com';
 const WEB = process.env.UPDATE_WEB || 'https://github.com';
-const KEEP = new Set(['config.json', 'state.json', 'data', 'uploads', 'bin', '.uno-version', 'update_tmp', 'start.bat', '.git']);
+const KEEP = new Set(['config.json', 'state.json', 'data', 'uploads', 'bin', '.uno-version', 'update_tmp', 'start.bat', 'autostart.bat', '.git']);
 
 // Zip arxivni ochish (tashqi dasturlarsiz, Windows/Linux/Mac'da bir xil ishlaydi)
 function unzip(buf, dest) {
@@ -95,7 +95,7 @@ function createUpdater({ root, getConfig, saveConfig }) {
 
   function copyTree(src, dst) {
     for (const name of fs.readdirSync(src)) {
-      if (KEEP.has(name)) continue;
+      if (KEEP.has(name) && fs.existsSync(path.join(dst, name))) continue; // ishlab turgan .bat va foydalanuvchi ma'lumotlari tegilmaydi
       const s = path.join(src, name), d = path.join(dst, name);
       const st = fs.statSync(s);
       if (st.isDirectory()) {

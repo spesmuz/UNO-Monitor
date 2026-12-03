@@ -107,7 +107,12 @@ Shundan keyin telefondagi **UNO pulti** ikonkasi istalgan joyda ishlaydi.
 
 ## 9. Bir marta o'rnatish va avtomatik yangilanish
 
-**Bir marta o'rnatish:** papkadagi **`ornatish.bat`** ni ishga tushiring. Dastur kompyuter yoqilganda o'zi ishga tushadi (xohlasangiz zaldagi ekran ham). Bekor qilish: `ornatishni-bekor-qilish.bat`.
+**Bir marta o'rnatish:** papkadagi **`ornatish.bat`** ni ishga tushiring. Shundan keyin kompyuter yoqilganda:
+- dastur o'zi ishga tushadi (qora oyna pastga yig'ilgan holda);
+- **zaldagi ekran ikkinchi monitorda** to'liq ekranda ochiladi (ikkinchi monitor ulangan va **Win + P → «Расширить»** tanlangan bo'lsa);
+- **pult asosiy ekranda** alohida oynada ochiladi.
+
+Oynalar Google Chrome'da (bo'lmasa Edge'da) ochiladi. Bekor qilish: `ornatishni-bekor-qilish.bat`.
 
 **Avtomatik yangilanish:** dastur har 30 daqiqada GitHub'da yangi versiya bor-yo'qligini tekshiradi va bo'lsa o'zi o'rnatib, qayta ishga tushadi. Zaldagi ekran va pult yangi versiyaga o'zi o'tadi. Jonli efir paytida yangilanmaydi.
 Pultda **⚙️ Sozlamalar → Dastur yangilanishi** bo'limida avtomatik yangilashni o'chirish yoki darhol tekshirish mumkin.

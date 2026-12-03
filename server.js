@@ -11,8 +11,9 @@ const { createTunnel } = require('./tunnel');
 const { createNgrok } = require('./ngrok');
 const { createUpdater } = require('./updater');
 const { createQuiz } = require('./quiz');
+const { launchWindows } = require('./launcher');
 
-const VERSION = '2026.12.02-3'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.03-1'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -956,6 +957,8 @@ server.on('error', (e) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`\n  UNO Monitor ishga tushdi (versiya ${VERSION})\n`);
+  // autostart.bat orqali (kompyuter yoqilganda) ishga tushsa — ekran va pult oynalarini ochamiz
+  if (process.env.UNO_AUTOSTART === '1') setTimeout(() => { try { launchWindows(PORT); } catch (e) { console.log('  [!] Oynalarni ochib bo‘lmadi: ' + e.message); } }, 2500);
   console.log(`  Boshqaruv paneli:   http://localhost:${PORT}/control`);
   console.log(`  Zaldagi ekran:      http://localhost:${PORT}/display`);
   for (const ip of localAddresses()) console.log(`  iPhone'dan (Wi-Fi): http://${ip}:${PORT}/control`);
