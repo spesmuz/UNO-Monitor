@@ -13,7 +13,7 @@ const { createUpdater } = require('./updater');
 const { createQuiz } = require('./quiz');
 const { launchWindows } = require('./launcher');
 
-const VERSION = '2026.12.05-1'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.05-2'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -400,6 +400,7 @@ let autoBusy = false;
 async function autoUpdateTick() {
   if (!config.autoUpdate || autoBusy) return;
   if (state.scene === 'live') return; // jonli efir paytida yangilamaymiz — keyingi tekshiruvda
+  if (quiz.phase !== 'idle') return; // viktorina o'tayotganda ham
   autoBusy = true;
   try {
     const r = await updater.check();
@@ -590,6 +591,8 @@ const server = http.createServer(async (req, res) => {
       res.write(`event: quiz\ndata: ${JSON.stringify(quiz.displayState())}\n\n`);
       clients.add(res);
       if (role === 'display') displays.add(res);
+      // Pult ochilganda ham yangilanishni tekshiramiz (ko'pi bilan 3 daqiqada bir marta)
+      if (role === 'panel' && Date.now() - lastAuto.time > 3 * 60 * 1000) setTimeout(autoUpdateTick, 1500);
       res.write(`event: screens\ndata: ${JSON.stringify({ count: screenCount() })}\n\n`);
       broadcast('screens', { count: screenCount() });
       req.on('close', () => {
@@ -977,6 +980,6 @@ server.listen(PORT, '0.0.0.0', () => {
   applyNgrokFile();
   // Avtomatik yangilanish: ishga tushgandan 1 daqiqa keyin, so'ng har 30 daqiqada
   setTimeout(autoUpdateTick, Number(process.env.AUTO_UPDATE_DELAY_MS) || 60 * 1000);
-  setInterval(autoUpdateTick, 30 * 60 * 1000);
+  setInterval(autoUpdateTick, 10 * 60 * 1000); // har 10 daqiqada (GitHub cheklasa, commit lentasidan o'qiladi)
   console.log('\n  To‘xtatish uchun: Ctrl + C\n');
 });

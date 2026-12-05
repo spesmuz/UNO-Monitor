@@ -614,7 +614,7 @@ if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) addEventLis
   </div>
 
   <div class="group"><div class="gt">Dastur yangilanishi</div>
-    <div class="row"><span class="lbl grow">Avtomatik yangilash<small>Har 30 daqiqada tekshiradi va o‘zi o‘rnatadi</small></span><input type="checkbox" class="switch" id="autoUpd"></div>
+    <div class="row"><span class="lbl grow">Avtomatik yangilash<small>Har 10 daqiqada va pult ochilganda tekshiradi, o‘zi o‘rnatadi</small></span><input type="checkbox" class="switch" id="autoUpd"></div>
     <div class="row"><span class="lbl grow">Joriy versiya<small id="updLocal">—</small></span><button class="btn sm" id="updCheck">Tekshirish</button></div>
     <div class="row"><div class="status" id="updStatus">Tekshirilmagan</div></div>
     <div class="row hidden" id="updRow"><button class="btn gold full" id="updApply"><span data-icon="refresh"></span>Yangilash</button></div>
@@ -1242,6 +1242,7 @@ async function checkUpdate() {
     $('#updLocal').textContent = r.version + (r.local && r.local.date ? ' · ' + fmtWhen(r.local.date) : '');
     $('#ghToken').placeholder = r.hasToken ? 'saqlangan' : 'github_pat_…';
     $('#autoUpd').checked = !!r.autoUpdate;
+    if (r.lastAuto && r.lastAuto.time) $('#updLocal').textContent += ' · avto-tekshiruv: ' + fmtWhen(r.lastAuto.time) + ' (' + r.lastAuto.result + ')';
     if (r.error) { st.className = 'status bad'; st.textContent = r.error; $('#updRow').classList.add('hidden'); return; }
     if (r.available) {
       st.className = 'status ok'; st.textContent = 'Yangi versiya bor: ' + (r.remote.message || '') + ' (' + fmtWhen(r.remote.date) + ')';
