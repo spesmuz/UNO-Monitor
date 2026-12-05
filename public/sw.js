@@ -3,7 +3,7 @@
 // Bu yerda barcha so'rovlarga "ngrok-skip-browser-warning" sarlavhasi qo'shiladi — ogohlantirish chiqmaydi.
 'use strict';
 
-const CACHE = 'uno-pult-v1';
+const CACHE = 'uno-pult-v2';
 const SHELL = ['/control', '/common.js', '/qrcode.js', '/manifest.json', '/apple-touch-icon.png', '/icon-192.png'];
 const SKIP = { 'ngrok-skip-browser-warning': '1' };
 
@@ -29,7 +29,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || req.method !== 'GET') return;
-  if (url.pathname === '/display' || url.searchParams.get('role') === 'display') return; // zaldagi ekranga tegmaymiz // POST'larga sarlavhani sahifaning o'zi qo'shadi
+  if ((url.pathname === '/display' && !url.searchParams.has('preview')) || url.searchParams.get('role') === 'display') return; // zaldagi ekranga tegmaymiz // POST'larga sarlavhani sahifaning o'zi qo'shadi
 
   if (req.mode === 'navigate') {
     e.respondWith((async () => {

@@ -285,7 +285,16 @@
 </style>
 <script>
 /* Bosh ekrandagi ilova bitta bosishda ochilishi uchun (ngrok ogohlantirish sahifasisiz) */
-if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+// Ekran ko'rinishi (iframe): ngrok orqali ochilganda ogohlantirish sahifasi chiqmasligi uchun avval service worker ishga tushishini kutamiz
+function loadPreview() { var f = document.getElementById('preview'); if (f && f.getAttribute('src') === 'about:blank') f.setAttribute('src', '/display?preview=1'); }
+if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) {
+  addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+    if (navigator.serviceWorker.controller) return loadPreview();
+    navigator.serviceWorker.addEventListener('controllerchange', loadPreview);
+    setTimeout(loadPreview, 6000);
+  });
+} else addEventListener('DOMContentLoaded', loadPreview);
 </script>
 </head>
 <body>
@@ -317,7 +326,7 @@ if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) addEventLis
 <!-- ================= EKRAN ================= -->
 <section class="page show" data-page="ekran">
   <div class="stage" id="stage">
-    <div class="monitor" id="monitor"><div class="screen" id="prevWrap"><iframe id="preview" src="/display?preview=1" tabindex="-1" title="Ekran"></iframe></div></div>
+    <div class="monitor" id="monitor"><div class="screen" id="prevWrap"><iframe id="preview" src="about:blank" tabindex="-1" title="Ekran"></iframe></div></div>
     <div class="neck"></div><div class="base"></div>
   </div>
   <div class="screen-status"><div class="status bad" id="screenStatus">Zaldagi ekran ulanmagan</div></div>
@@ -703,27 +712,44 @@ function pickFile(accept, multiple) {
     inp.click();
   });
 }
-// iPhone HEIC va boshqa formatlarni telefonda PNG/JPEG ga aylantiramiz, juda katta rasmni kichraytiramiz
-async function normalizeImage(file, maxSide = 2400) {
-  const okType = /^image\/(png|jpeg|webp|gif|svg\+xml)$/.test(file.type) && /\.(png|jpe?g|webp|gif|svg)$/i.test(file.name);
+// iPhone HEIC va boshqa formatlarni telefonda JPEG ga aylantiramiz va kichraytiramiz —
+// mobil internetda (LTE) tez yuklansin. Ekran 1920 piksel, undan kattasi baribir ko'rinmaydi.
+async function normalizeImage(file, maxSide = 1920) {
   if (!file.type.startsWith('image/') && !/\.(heic|heif)$/i.test(file.name)) return file;
-  if (okType && file.size < 4 * 1024 * 1024) return file;
+  if (/gif|svg/.test(file.type)) return file; // animatsiya va vektor — o'zgarishsiz
+  if (/^image\/(jpeg|webp)$/.test(file.type) && file.size < 500 * 1024) return file;
   try {
     const bmp = await createImageBitmap(file);
     const k = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas');
     c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    const png = file.type === 'image/png' || /\.(heic|heif)$/i.test(file.name); // shaffoflik saqlansin
-    const blob = await new Promise((r) => c.toBlob(r, png ? 'image/png' : 'image/jpeg', 0.9));
-    if (!blob) return file;
+    if (bmp.close) bmp.close();
+    const png = file.type === 'image/png'; // logotip shaffofligi saqlansin
+    const blob = await new Promise((r) => c.toBlob(r, png ? 'image/png' : 'image/jpeg', 0.82));
+    if (!blob || blob.size >= file.size && !/\.(heic|heif)$/i.test(file.name)) return file;
     return new File([blob], (file.name.replace(/\.[^.]+$/, '') || 'rasm') + (png ? '.png' : '.jpg'), { type: blob.type });
   } catch { return file; }
 }
-async function uploadFile(file, endpoint = '/api/upload') {
+async function uploadFile(file, endpoint = '/api/upload', quiet = false) {
   if (file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name)) file = await normalizeImage(file);
-  toast(`Yuklanmoqda: ${file.name}…`);
+  if (!quiet) toast(`Yuklanmoqda: ${file.name}…`);
   return api(endpoint + '?name=' + encodeURIComponent(file.name), { method: 'POST', body: file });
+}
+// Bir nechta faylni bir vaqtda (3 tadan) yuklash, natija tartibi saqlanadi
+async function uploadMany(files, endpoint, onDone) {
+  let next = 0, done = 0;
+  const out = new Array(files.length);
+  toast(`Yuklanmoqda: 0 / ${files.length}`);
+  const worker = async () => {
+    while (next < files.length) {
+      const i = next++;
+      try { out[i] = await uploadFile(files[i], endpoint, true); if (onDone) onDone(out[i], i); } catch (e) { toast(e.message); }
+      done++; toast(`Yuklanmoqda: ${done} / ${files.length}`);
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  return out;
 }
 async function copyFrom(input) {
   try { await navigator.clipboard.writeText(input.value); } catch { input.select(); document.execCommand('copy'); }
@@ -1015,7 +1041,7 @@ $$('[data-frame]').forEach((b) => (b.onclick = () => save({ photos: { frame: b.d
 $('#interval').oninput = (e) => { $('#intervalV').textContent = e.target.value + ' soniya'; saveLater('iv', { photos: { interval: +e.target.value } }); };
 $('#addPhoto').onclick = async () => {
   const files = await pickFile('image/*,video/*', true);
-  for (const f of files) { try { await uploadFile(f, '/api/photos/add'); } catch (e) { toast(e.message); } }
+  if (files.length) await uploadMany(files, '/api/photos/add');
   if (files.length) { toast('Qo‘shildi'); loadPhotos(); }
 };
 async function loadPhotos() { try { photos = await api('/api/photos'); renderPhotos(); } catch (e) { toast(e.message); } }
@@ -1112,7 +1138,11 @@ async function addBdayPhotos() {
   const room = 8 - bDraft.photos.length;
   if (room <= 0) return toast('Ko‘pi bilan 8 ta surat');
   const files = (await pickFile('image/*,video/*', true)).slice(0, room);
-  for (const f of files) { try { const up = await uploadFile(f); bDraft.photos.push(up.url); renderBday(); } catch (e) { toast(e.message); } }
+  if (!files.length) return;
+  const res = await uploadMany(files, '/api/upload');
+  res.forEach((up) => { if (up && bDraft.photos.length < 8) bDraft.photos.push(up.url); });
+  renderBday();
+  toast('Suratlar qo‘shildi');
 }
 $('#bMusicAdd').onclick = async () => {
   const [f] = await pickFile('audio/*,.mp3,.m4a');
@@ -1125,7 +1155,10 @@ $('#bMusicAdd').onclick = async () => {
 };
 $('#bMusicDel').onclick = () => { bDraft.music = ''; renderBday(); };
 $('#bSave').onclick = async () => {
+  const b = $('#bSave'); if (b.disabled) return;
+  b.disabled = true;
   try { await post('/api/templates/birthday', { ...bDraft }); await loadTemplates(); toast('Tabrik saqlandi'); } catch (e) { toast(e.message); }
+  b.disabled = false;
 };
 $('#bClear').onclick = () => { bDraft = emptyBday(); renderBday(); toast('Tozalandi'); };
 function renderBday() {
