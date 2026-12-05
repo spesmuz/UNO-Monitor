@@ -263,6 +263,45 @@ document.getElementById('fontlink').href = UNO.FONT_LINK;
 const $ = (s) => document.querySelector(s);
 const app = $('#app'), bgEl = $('#bg'), dimEl = $('#dim'), sceneEl = $('#scene'), flashEl = $('#flash');
 const isPreview = new URLSearchParams(location.search).has('preview') || location.href === 'about:srcdoc';
+// Pultdagi kichik ekran ichiga to'g'ridan-to'g'ri joylangan bo'lsak (ngrok ogohlantirishini chetlab o'tish uchun) —
+// so'rovlarga ngrok sarlavhasini o'zimiz qo'shamiz, jonli oqimni ham fetch orqali o'qiymiz
+if (location.href === 'about:srcdoc') {
+  const SKIP = { 'ngrok-skip-browser-warning': '1' };
+  const ofetch = window.fetch.bind(window);
+  window.fetch = (u, o = {}) => ofetch(u, { credentials: 'same-origin', ...o, headers: { ...(o.headers || {}), ...SKIP } });
+  window.EventSource = class {
+    constructor(u) {
+      this.h = {}; this.closed = false; this.onopen = null; this.onerror = null;
+      const run = () => {
+        if (this.closed) return;
+        ofetch(u, { headers: SKIP, credentials: 'same-origin', cache: 'no-store' }).then((r) => {
+          if (!r.ok || !r.body) throw new Error('sse');
+          if (this.onopen) this.onopen();
+          const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+          const pump = () => rd.read().then(({ done, value }) => {
+            if (done) throw new Error('end');
+            buf += dec.decode(value, { stream: true });
+            let i;
+            while ((i = buf.indexOf('\n\n')) >= 0) {
+              const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
+              let ev = 'message', data = [];
+              chunk.split('\n').forEach((l) => { if (l.startsWith('event:')) ev = l.slice(6).trim(); else if (l.startsWith('data:')) data.push(l.slice(5).replace(/^ /, '')); });
+              (this.h[ev] || []).forEach((fn) => { try { fn({ data: data.join('\n') }); } catch (e) {} });
+            }
+            return pump();
+          });
+          return pump();
+        }).catch(() => { if (this.onerror) this.onerror(); setTimeout(run, 3000); });
+      };
+      run();
+    }
+    addEventListener(ev, fn) { (this.h[ev] = this.h[ev] || []).push(fn); }
+    close() { this.closed = true; }
+  };
+}
+// Pultga "kichik ekran ishladi" deb bildiramiz
+let previewReadySent = false;
+const previewReady = () => { if (previewReadySent || !isPreview || parent === window) return; previewReadySent = true; try { parent.postMessage({ uno: 'preview-ready' }, '*'); } catch (e) {} };
 
 let S = null;            // ekran holati
 let photos = [];         // ekranga ruxsat berilgan suratlar
@@ -1076,6 +1115,7 @@ function connect() {
     const s = JSON.parse(e.data);
     if (window.__appv && s.appVersion && s.appVersion !== window.__appv) return location.reload(); // dastur yangilandi
     window.__appv = s.appVersion;
+    previewReady();
     timeOffset = s.now - Date.now();
     const langChanged = S && S.lang !== s.lang;
     S = s;
