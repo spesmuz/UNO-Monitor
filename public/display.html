@@ -281,6 +281,20 @@ function clearTimers() { sceneTimers.forEach((t) => { clearInterval(t); clearTim
 const tr = (k) => (UNO.T[S.lang] || UNO.T.uz)[k];
 
 // ---------- Fon (qora / rasm / video / YouTube) ----------
+// YouTube pleeri xato bersa (video boshqa saytda ko'rsatishga yopilgan va h.k.) — pultga xabar beramiz
+let ytWarned = '';
+addEventListener('message', (e) => {
+  if (!/^https:\/\/(www\.)?youtube(-nocookie)?\.com$/.test(String(e.origin))) return;
+  let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (err) { return; }
+  if (!d || d.event !== 'onError' || isPreview) return;
+  const code = Number(d.info);
+  const why = code === 101 || code === 150 ? 'egasi bu videoni boshqa saytlarda ko‘rsatishni taqiqlagan'
+    : code === 100 ? 'video topilmadi yoki o‘chirilgan' : code === 153 ? 'YouTube pleer sozlamasi xatosi' : 'xato kodi ' + code;
+  const key = bgEl.querySelector('iframe') ? bgEl.querySelector('iframe').src : '';
+  if (ytWarned === key) return; ytWarned = key;
+  fetch('/api/display/notice', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: 'YouTube fon ochilmadi: ' + why + '. Boshqa video tanlang yoki videoni yuklab, «Rasm yoki video» orqali qo‘ying.' }) }).catch(() => {});
+});
 function setBackground(bg, dim) {
   bgEl.innerHTML = '';
   dimEl.style.opacity = 0;
@@ -288,10 +302,13 @@ function setBackground(bg, dim) {
   if (bg.type === 'youtube') {
     const id = UNO.youtubeId(bg.src);
     if (!id) return;
-    bgEl.append(el('iframe', '', {
-      src: `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&modestbranding=1&playsinline=1&rel=0`,
-      allow: 'autoplay; encrypted-media',
-    }));
+    const f = el('iframe', '', {
+      src: `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&modestbranding=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`,
+      allow: 'autoplay; encrypted-media; picture-in-picture',
+    });
+    f.referrerPolicy = 'strict-origin-when-cross-origin'; // YouTube manba manzilisiz videoni ochmaydi (153-xato)
+    f.onload = () => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*'); } catch (e) {} };
+    bgEl.append(f);
   } else if (UNO.isVideo(bg.src)) {
     const v = el('video', '', { src: bg.src, autoplay: true, muted: true, loop: true, playsInline: true });
     v.muted = true; v.play().catch(() => {});

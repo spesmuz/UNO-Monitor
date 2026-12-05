@@ -681,7 +681,7 @@ $$('[data-icon]').forEach((e) => e.insertAdjacentHTML('afterbegin', icon(e.datas
 // ---------- Yordamchilar ----------
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200);
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), Math.max(2200, String(msg).length * 70));
 }
 async function api(path, opts = {}) {
   opts.headers = Object.assign({ 'ngrok-skip-browser-warning': '1' }, opts.headers || {});
@@ -822,7 +822,12 @@ function buildBgPicker(holder) {
     <div class="row"><button class="btn grow" data-act="black">Qora fon</button><button class="btn grow" data-act="upload">${icon('upload')}Rasm yoki video</button></div>
     <div class="row col"><div class="between"><input type="url" placeholder="YouTube havolasi"><button class="btn sm" data-act="url">Qo‘yish</button></div>
       <p class="hint">YouTube videosi ovozsiz aylanadi. Ba’zi videolar boshqa saytlarda ko‘rsatishga yopilgan bo‘ladi.</p></div>`;
-  const set = (bg, msg) => save({ [key]: { bg }, scene: key }, msg);
+  const set = (bg, msg) => {
+    // Rasm/video fon qo'yilganda qoraytirish juda kuchli bo'lsa, fon ko'rinmaydi — o'zimiz pasaytiramiz
+    const patch = { bg };
+    if (bg.type !== 'black' && S[key] && Number(S[key].dim) >= 70) { patch.dim = 35; msg += ' (qoraytirish 35% ga tushirildi)'; }
+    save({ [key]: patch, scene: key }, msg);
+  };
   holder.querySelector('[data-act=black]').onclick = () => set({ type: 'black', src: '' }, 'Qora fon qo‘yildi');
   holder.querySelector('[data-act=upload]').onclick = async () => {
     const [f] = await pickFile('image/*,video/*');
@@ -1458,6 +1463,7 @@ es.addEventListener('admin', (e) => {
   if ($('[data-page=suratlar]').classList.contains('show')) loadPhotos();
 });
 es.addEventListener('photos', () => { if ($('[data-page=suratlar]').classList.contains('show')) loadPhotos(); });
+es.addEventListener('notice', (e) => { try { toast(JSON.parse(e.data).text); } catch (err) {} });
 es.addEventListener('quiz', (e) => { qzState = JSON.parse(e.data); renderQuizState(); });
 
 (async () => {

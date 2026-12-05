@@ -13,7 +13,7 @@ const { createUpdater } = require('./updater');
 const { createQuiz } = require('./quiz');
 const { launchWindows } = require('./launcher');
 
-const VERSION = '2026.12.05-3'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.05-4'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -584,6 +584,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/display') return serveFile(req, res, path.join(PUBLIC_DIR, 'display.html'));
 
     if (p === '/events') {
+      if (fromInternet(req) && !sid) return send(res, 401, { error: 'Avval tizimga kiring' }); // internetdan faqat parol bilan
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
       const role = url.searchParams.get('role');
       res.write(`event: state\ndata: ${JSON.stringify(statePayload())}\n\n`);
@@ -760,6 +761,13 @@ const server = http.createServer(async (req, res) => {
         saveConfig();
       }
       clearCookie(res);
+      return send(res, 200, { ok: true });
+    }
+
+    // Zaldagi ekran (kompyuterning o'zi) pultga xabar yuboradi — masalan, YouTube videosi ochilmasa
+    if (p === '/api/display/notice' && M === 'POST' && isLocal(req)) {
+      const b = await readJson(req);
+      broadcast('notice', { text: String(b.text || '').slice(0, 300) });
       return send(res, 200, { ok: true });
     }
 
