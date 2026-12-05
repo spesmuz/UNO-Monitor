@@ -262,7 +262,7 @@
 document.getElementById('fontlink').href = UNO.FONT_LINK;
 const $ = (s) => document.querySelector(s);
 const app = $('#app'), bgEl = $('#bg'), dimEl = $('#dim'), sceneEl = $('#scene'), flashEl = $('#flash');
-const isPreview = new URLSearchParams(location.search).has('preview');
+const isPreview = new URLSearchParams(location.search).has('preview') || location.href === 'about:srcdoc';
 
 let S = null;            // ekran holati
 let photos = [];         // ekranga ruxsat berilgan suratlar

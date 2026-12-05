@@ -286,7 +286,21 @@
 <script>
 /* Bosh ekrandagi ilova bitta bosishda ochilishi uchun (ngrok ogohlantirish sahifasisiz) */
 // Ekran ko'rinishi (iframe): ngrok orqali ochilganda ogohlantirish sahifasi chiqmasligi uchun avval service worker ishga tushishini kutamiz
-function loadPreview() { var f = document.getElementById('preview'); if (f && f.getAttribute('src') === 'about:blank') f.setAttribute('src', '/display?preview=1'); }
+function loadPreview() {
+  var f = document.getElementById('preview');
+  if (!f || f.getAttribute('src') !== 'about:blank') return;
+  f.onload = function () {
+    // ngrok ogohlantirish sahifasi chiqib qolsa — ekranni sarlavha bilan o'zimiz yuklab, ichiga joylaymiz
+    var d; try { d = f.contentDocument; } catch (e) { return; }
+    if (!d || !/ngrok/i.test(d.title + ' ' + (d.body ? d.body.textContent.slice(0, 400) : ''))) return;
+    if (f._fixed) return; f._fixed = 1;
+    fetch('/display?preview=1', { headers: { 'ngrok-skip-browser-warning': '1' }, credentials: 'same-origin' })
+      .then(function (r) { return r.text(); })
+      .then(function (h) { f.removeAttribute('src'); f.srcdoc = h.replace(/<head>/i, '<head><base href="' + location.origin + '/">'); })
+      .catch(function () {});
+  };
+  f.setAttribute('src', '/display?preview=1');
+}
 if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) {
   addEventListener('load', function () {
     navigator.serviceWorker.register('/sw.js').catch(function () {});
