@@ -13,7 +13,7 @@ const { createUpdater } = require('./updater');
 const { createQuiz } = require('./quiz');
 const { launchWindows } = require('./launcher');
 
-const VERSION = '2026.12.03-1'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.05-1'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -50,9 +50,14 @@ const MIME = {
   '.mov': 'video/quicktime',
   '.mkv': 'video/x-matroska',
   '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
 };
 const IMAGE_EXT = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'];
 const VIDEO_EXT = ['.mp4', '.webm', '.mov', '.mkv'];
+const AUDIO_EXT = ['.mp3', '.m4a', '.aac', '.wav', '.ogg'];
 
 // ---- JSON fayllar bilan ishlash ----
 function readJsonFile(file, fallback) {
@@ -84,7 +89,7 @@ const DEFAULT_STATE = {
   photos: { layout: 'full', interval: 8, effect: 'carousel', frame: '4:5' }, // layout: frame | full | blur; effect: carousel | cube | flip | fade
   birthday: {
     template: 'confetti', photos: [], title: 'Tug‘ilgan kuningiz muborak!', name: '', message: '',
-    social: 'none', nick: '',
+    social: 'none', nick: '', music: '', // music: tabrik videosi uchun qo'shiq (ixtiyoriy)
   },
   dance: { on: false, bpm: 110, anchor: 0, intensity: 6, targets: ['logo', 'text', 'flash', 'fade'] },
   guest: { wifiName: '', wifiPass: '', host: '' }, // mehmonlar sahifasi: Wi-Fi va manzil
@@ -445,7 +450,8 @@ function safeName(name) {
 
 async function saveUpload(req, url, dir, prefix, limit = MAX_UPLOAD) {
   const { base, ext } = safeName(url.searchParams.get('name') || 'fayl');
-  if (![...IMAGE_EXT, ...VIDEO_EXT].includes(ext)) throw Object.assign(new Error('Faqat rasm yoki video fayl yuklash mumkin'), { code: 400 });
+  const allowAudio = url.searchParams.get('audio') === '1' && dir === UPLOAD_DIR; // musiqa faqat admin yuklaydi
+  if (![...IMAGE_EXT, ...VIDEO_EXT, ...(allowAudio ? AUDIO_EXT : [])].includes(ext)) throw Object.assign(new Error('Faqat rasm yoki video fayl yuklash mumkin'), { code: 400 });
   const name = `${base}_${newId()}${ext}`;
   const data = await readBody(req, limit);
   if (!data.length) throw Object.assign(new Error('Fayl bo‘sh'), { code: 400 });

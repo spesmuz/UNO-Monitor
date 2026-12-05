@@ -195,6 +195,50 @@
   .qz-pod .blk { border-radius:2vh 2vh 0 0; display:flex; align-items:flex-start; justify-content:center; padding-top:2vh; font:800 9vh "Montserrat", Arial, sans-serif; color:#1b140a;
                  background:linear-gradient(180deg, #f7e6b4, #e2c98a 45%, #9c7633); box-shadow:0 3vh 6vh rgba(0,0,0,.6); }
   .qz-pod.p2 .blk { background:linear-gradient(180deg, #f2f2f2, #b9bcc2); } .qz-pod.p3 .blk { background:linear-gradient(180deg, #f0c49a, #b07440); }
+  /* ---------- Tug'ilgan kun: tabrik videosi ---------- */
+  .bv { position:absolute; inset:0; overflow:hidden; background:radial-gradient(ellipse at 50% 40%, #2a1608 0%, #0d0705 60%, #000 100%); }
+  .bv-scene { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; opacity:0; transition:opacity 1.1s ease; }
+  .bv-scene.on { opacity:1; }
+  .bv-title { font:400 16vh/1.15 "Great Vibes", "Marck Script", cursive; text-align:center; padding:0 6vw; filter:drop-shadow(0 0 3vh rgba(243,208,138,.45)); }
+  /* gradiyent har bir harfga alohida — animatsiyali harflarda ota-elementdagi background-clip ishlamaydi */
+  .bv-title span { display:inline-block; opacity:0; transform:translateY(6vh) scale(.6) rotate(-8deg); padding:0 .04em;
+                   color:transparent; background:linear-gradient(180deg, #fff6d8 0%, #f3d08a 45%, #b5843d 100%); -webkit-background-clip:text; background-clip:text; }
+  .bv-scene.on .bv-title span { animation:bvLetter .7s cubic-bezier(.2,1.4,.4,1) forwards; }
+  @keyframes bvLetter { to { opacity:1; transform:none; } }
+  .bv-name { margin-top:4vh; font:800 12vh/1.05 "Playfair Display", Georgia, serif; color:#fff; text-align:center; letter-spacing:.02em; opacity:0;
+             text-shadow:0 0 4vh rgba(255,200,120,.6); }
+  .bv-scene.on .bv-name { animation:bvName 1.4s 1.2s cubic-bezier(.2,.9,.2,1) forwards; }
+  @keyframes bvName { 0% { opacity:0; transform:scale(1.6); filter:blur(2vh); letter-spacing:.4em; } 100% { opacity:1; transform:none; filter:none; letter-spacing:.02em; } }
+  .bv-line { width:0; height:.4vh; margin:3vh auto 0; background:linear-gradient(90deg, transparent, #f3d08a, transparent); }
+  .bv-scene.on .bv-line { animation:bvLine 1.2s 2.2s ease forwards; }
+  @keyframes bvLine { to { width:50vw; } }
+  .bv-photo { position:absolute; inset:0; }
+  .bv-photo .bg { position:absolute; inset:-8%; width:116%; height:116%; object-fit:cover; filter:blur(4vh) brightness(.38) saturate(1.3); }
+  .bv-photo .pic { position:absolute; left:50%; top:47%; height:78vh; max-width:86vw; transform:translate(-50%,-50%); border-radius:2vh; overflow:hidden;
+                   box-shadow:0 0 0 .6vh #f6e3b0, 0 0 0 1vh rgba(0,0,0,.4), 0 4vh 10vh rgba(0,0,0,.8); }
+  .bv-photo .pic img, .bv-photo .pic video { height:78vh; max-width:86vw; display:block; object-fit:cover; }
+  .bv-scene.on .bv-photo .pic { animation:var(--kb) 7s ease-in-out forwards; }
+  @keyframes kbA { from { transform:translate(-50%,-50%) scale(1.12) rotate(-2deg); } to { transform:translate(-50%,-50%) scale(1) rotate(1deg); } }
+  @keyframes kbB { from { transform:translate(-56%,-50%) scale(1) rotate(2deg); } to { transform:translate(-44%,-50%) scale(1.1) rotate(-1deg); } }
+  @keyframes kbC { from { transform:translate(-50%,-44%) scale(1.05); } to { transform:translate(-50%,-54%) scale(1.15); } }
+  .bv-cap { position:absolute; left:0; right:0; bottom:5vh; text-align:center; font:400 9vh/1 "Great Vibes", "Marck Script", cursive; color:#fff3d0;
+            text-shadow:0 .4vh 2vh rgba(0,0,0,.8); opacity:0; }
+  .bv-scene.on .bv-cap { animation:bvCap 1s .8s ease forwards; }
+  @keyframes bvCap { from { opacity:0; transform:translateY(3vh); } to { opacity:1; transform:none; } }
+  .bv-msg { max-width:72vw; text-align:center; font:600 6vh/1.35 "Cormorant Garamond", Georgia, serif; color:#fff6e0; white-space:pre-wrap;
+            text-shadow:0 0 3vh rgba(0,0,0,.6); }
+  .bv-msg .cur { display:inline-block; width:.08em; height:1em; background:#f3d08a; vertical-align:-.1em; margin-left:.05em; animation:bvBlink 1s steps(1) infinite; }
+  @keyframes bvBlink { 50% { opacity:0; } }
+  .bv-msgbg { position:absolute; inset:0; display:grid; grid-template-columns:repeat(4, 1fr); gap:1vh; opacity:.18; filter:blur(.4vh) saturate(1.2); }
+  .bv-msgbg img { width:100%; height:100%; object-fit:cover; }
+  .bv-final { display:flex; flex-direction:column; align-items:center; }
+  .bv-collage { display:flex; gap:2vw; margin-bottom:4vh; perspective:1200px; }
+  .bv-collage div { width:18vh; height:24vh; border-radius:1.4vh; overflow:hidden; box-shadow:0 0 0 .4vh #f6e3b0, 0 2vh 4vh rgba(0,0,0,.7); opacity:0; }
+  .bv-collage img, .bv-collage video { width:100%; height:100%; object-fit:cover; }
+  .bv-scene.on .bv-collage div { animation:bvPop .8s cubic-bezier(.2,1.5,.4,1) forwards; }
+  @keyframes bvPop { from { opacity:0; transform:translateY(8vh) rotate(var(--r)) scale(.5); } to { opacity:1; transform:rotate(var(--r)); } }
+  .bv-final .bv-title { font-size:12vh; }
+  .bv-final .bv-name { font-size:9vh; margin-top:2vh; }
   #status { position:fixed; bottom:12px; right:16px; color:#f55; font:14px system-ui, sans-serif; z-index:20;
             background:rgba(0,0,0,.6); padding:4px 10px; border-radius:6px; display:none; }
   #hint { position:fixed; top:16px; left:50%; transform:translateX(-50%); color:#fff; z-index:20;
@@ -313,7 +357,7 @@ function fxStart(mode) {
   fx.mode = mode; fx.parts = [];
   if (!mode) { fx.ctx.clearRect(0, 0, fx.canvas.width, fx.canvas.height); return; }
   const W = fx.canvas.width, H = fx.canvas.height;
-  const n = { dust: 90, confetti: 140, sparkle: 110, balloons: 16 }[mode];
+  const n = { dust: 90, confetti: 140, sparkle: 110, balloons: 16, fireworks: 0 }[mode];
   for (let i = 0; i < n; i++) fx.parts.push(newPart(mode, W, H, true));
 }
 const CONF = ['#ffd166', '#ffffff', '#ff5d8f', '#4fc3f7', '#7bd88f', '#ffb347', '#c792ea'];
@@ -329,7 +373,22 @@ function fxLoop() {
   const c = fx.ctx, W = fx.canvas.width, H = fx.canvas.height;
   if (fx.mode) {
     c.clearRect(0, 0, W, H);
-    for (let i = 0; i < fx.parts.length; i++) {
+    if (fx.mode === 'fireworks') {
+      // Mushaklar: tasodifiy joyda portlash, uchqunlar og'irlik bilan tushadi va so'nadi
+      if (Math.random() < 0.035 && fx.parts.length < 900) {
+        const cx = W * (0.15 + Math.random() * 0.7), cy = H * (0.12 + Math.random() * 0.4), col = CONF[(Math.random() * CONF.length) | 0];
+        for (let k = 0; k < 70; k++) { const a = (k / 70) * 6.283, sp = 2 + Math.random() * 3.5; fx.parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, c: col }); }
+      }
+      c.globalCompositeOperation = 'lighter';
+      fx.parts = fx.parts.filter((p) => {
+        p.vy += 0.045; p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx; p.y += p.vy; p.life -= 0.012;
+        if (p.life <= 0) return false;
+        c.globalAlpha = p.life; c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, 2.2, 0, 6.283); c.fill();
+        return true;
+      });
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    }
+    for (let i = 0; i < (fx.mode === 'fireworks' ? 0 : fx.parts.length); i++) {
       const p = fx.parts[i];
       if (fx.mode === 'dust' || fx.mode === 'sparkle') {
         p.tw += p.sp || 0.03; p.y += p.vy; p.x += p.vx || 0;
@@ -438,8 +497,94 @@ const ICONS = {
   telegram: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 3.6 2.9 10.8c-1.3.5-1.3 1.2-.2 1.6l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.5ZM8.4 13.6l9.6-6c.5-.3.9-.1.5.2l-8 7.3-.3 3.3-1.8-4.8Z"/></svg>',
 };
 
+// Tabrik videosi: Kirish (ism) → har bir surat (Ken Burns harakati) → tabrik matni (yozilib chiqadi) → final (kollaj + mushaklar) → takror
+function sceneBirthdayVideo() {
+  const B = S.birthday;
+  bgEl.innerHTML = ''; dimEl.style.opacity = 0;
+  const root = el('div', 'bv');
+  sceneEl.append(root);
+  const list = (B.photos || []).filter(Boolean);
+  const media = (src, cls) => (UNO.isVideo(src)
+    ? Object.assign(el('video', cls || ''), { src, muted: true, loop: true, autoplay: true, playsInline: true })
+    : el('img', cls || '', { src }));
+  const letters = (text) => {
+    const t = el('div', 'bv-title');
+    [...(text || '')].forEach((ch, i) => { const sp = el('span', '', { textContent: ch === ' ' ? '\u00a0' : ch }); sp.style.animationDelay = (i * 0.06) + 's'; t.append(sp); });
+    return t;
+  };
+  const scenes = [];
+  // 1) Kirish
+  const intro = el('div', 'bv-scene');
+  const ib = el('div'); ib.append(letters(B.title || 'Happy Birthday'));
+  if (B.name) ib.append(el('div', 'bv-name', { textContent: B.name }));
+  ib.append(el('div', 'bv-line'));
+  intro.append(ib);
+  scenes.push({ node: intro, ms: 6000, fx: 'sparkle' });
+  // 2) Suratlar
+  const KB = ['kbA', 'kbB', 'kbC'];
+  list.forEach((src, i) => {
+    const sc = el('div', 'bv-scene');
+    const ph = el('div', 'bv-photo');
+    if (!UNO.isVideo(src)) ph.append(el('img', 'bg', { src }));
+    const pic = el('div', 'pic'); pic.style.setProperty('--kb', KB[i % 3]); pic.append(media(src));
+    ph.append(pic);
+    if (B.name) ph.append(el('div', 'bv-cap', { textContent: B.name }));
+    sc.append(ph);
+    scenes.push({ node: sc, ms: UNO.isVideo(src) ? 9000 : 6500, fx: 'confetti' });
+  });
+  // 3) Tabrik matni
+  if (B.message) {
+    const sc = el('div', 'bv-scene');
+    if (list.length) { const g = el('div', 'bv-msgbg'); for (let k = 0; k < 8; k++) { const s = list[k % list.length]; if (!UNO.isVideo(s)) g.append(el('img', '', { src: s })); } sc.append(g); }
+    const m = el('div', 'bv-msg'); sc.append(m);
+    scenes.push({ node: sc, ms: Math.min(16000, 3000 + B.message.length * 70), fx: 'sparkle', type: m });
+  }
+  // 4) Final
+  const fin = el('div', 'bv-scene');
+  const fb = el('div', 'bv-final');
+  if (list.length) {
+    const col = el('div', 'bv-collage');
+    list.slice(0, 5).forEach((src, k) => { const d = el('div'); d.style.setProperty('--r', ((k - 2) * 5) + 'deg'); d.style.animationDelay = (k * 0.15) + 's'; d.append(media(src)); col.append(d); });
+    fb.append(col);
+  }
+  fb.append(letters(B.title || 'Happy Birthday'));
+  if (B.name) fb.append(el('div', 'bv-name', { textContent: B.name }));
+  fin.append(fb);
+  scenes.push({ node: fin, ms: 9000, fx: 'fireworks' });
+  scenes.forEach((s) => root.append(s.node));
+  root.append(Object.assign(makeLogo(9, 0), { className: 'corner-logo' }));
+
+  // Musiqa (ixtiyoriy)
+  if (B.music && !isPreview) {
+    const au = el('audio', '', { src: B.music, loop: true, autoplay: true });
+    au.volume = 0.9; root.append(au);
+    au.play().catch(() => {});
+  }
+
+  let i = -1;
+  const step = () => {
+    if (i >= 0) scenes[i].node.classList.remove('on');
+    i = (i + 1) % scenes.length;
+    const s = scenes[i];
+    // animatsiyalar har safar boshidan boshlanishi uchun tugunni qayta joylaymiz
+    const fresh = s.node; root.insertBefore(fresh, root.lastChild); void fresh.offsetWidth;
+    fresh.classList.add('on');
+    fx.mode = ''; fxStart(s.fx);
+    fresh.querySelectorAll('video').forEach((v) => { v.currentTime = 0; v.play().catch(() => {}); });
+    if (s.type) {
+      const text = B.message; let n = 0; s.type.textContent = '';
+      const cur = el('span', 'cur');
+      const t = setInterval(() => { n++; s.type.textContent = text.slice(0, n); s.type.append(cur); if (n >= text.length) clearInterval(t); }, 45);
+      sceneTimers.push(t);
+    }
+    sceneTimers.push(setTimeout(step, s.ms));
+  };
+  step();
+}
+
 function sceneBirthday() {
   const B = S.birthday;
+  if (B.template === 'video') return sceneBirthdayVideo();
   bgEl.innerHTML = ''; dimEl.style.opacity = 0;
   fxStart({ confetti: 'confetti', gold: 'sparkle', balloons: 'balloons' }[B.template] || 'confetti');
   const root = el('div', `bday t-${B.template} fade-in`);

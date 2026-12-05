@@ -473,13 +473,19 @@ if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) addEventLis
 
 <!-- ================= TAVALLUD ================= -->
 <section class="page" data-page="tavallud">
-  <div class="hero"><div><h2>Tug‘ilgan kun</h2><p>Suratlar, ism va tabrikni kiriting. Bir nechta surat bo‘lsa, ekranda navbat bilan almashadi.</p></div>
+  <div class="hero"><div><h2>Tug‘ilgan kun</h2><p>Tabriklanuvchining suratlari, ismi va tabrikni kiriting. «Tabrik videosi» shablonida ekranda chiroyli animatsion tabrik filmi aylanadi.</p></div>
     <button class="cta" data-show="birthday"></button></div>
 
   <div class="group"><div class="gt">Shablon</div><div class="row"><div class="tpl" id="bTpl"></div></div></div>
 
   <div class="group"><div class="gt">Suratlar · <span id="bCount">0 / 8</span></div>
     <div class="row"><div class="thumbs" id="bThumbs"></div></div>
+  </div>
+
+  <div class="group" id="bMusicBox"><div class="gt">Musiqa (ixtiyoriy)</div>
+    <div class="row"><span class="lbl grow">Tabrik videosi uchun qo‘shiq<small id="bMusicName">tanlanmagan</small></span>
+      <button class="btn" id="bMusicAdd"><span data-icon="music"></span>Tanlash</button><button class="btn sm danger hidden" id="bMusicDel">O‘chirish</button></div>
+    <div class="row"><p class="hint">MP3 yoki M4A. Zaldagi ekranda ovoz chiqishi uchun ekran avtomatik ishga tushirish (ornatish) yoki ekran.bat orqali ochilgan bo‘lsin.</p></div>
   </div>
 
   <div class="group"><div class="gt">Tabrik</div>
@@ -1084,9 +1090,9 @@ $('#guestSave').onclick = async () => {
 };
 
 // ---------- TAVALLUD ----------
-const emptyBday = () => ({ template: 'confetti', photos: [], title: 'Tug‘ilgan kuningiz muborak!', name: '', message: '', social: 'none', nick: '' });
+const emptyBday = () => ({ template: 'video', photos: [], title: 'Happy Birthday', name: '', message: '', social: 'none', nick: '', music: '' });
 let bDraft = emptyBday();
-const TPL_BG = { confetti: 'radial-gradient(circle at 30% 30%, #ff9a3c, #e8364f 50%, #7a0b3a)', gold: 'radial-gradient(circle, #3a2a12, #000)', balloons: 'linear-gradient(160deg,#1d0838,#8e3fc4)' };
+const TPL_BG = { video: 'radial-gradient(ellipse at 50% 40%, #6b3d12, #1a0d05 70%)', confetti: 'radial-gradient(circle at 30% 30%, #ff9a3c, #e8364f 50%, #7a0b3a)', gold: 'radial-gradient(circle, #3a2a12, #000)', balloons: 'linear-gradient(160deg,#1d0838,#8e3fc4)' };
 $('#bTpl').append(...UNO.BIRTHDAY_TEMPLATES.map((t) => {
   const c = el('div', 'tplc'); c.dataset.t = t.id;
   const pv = el('div', 'pv'); pv.style.background = TPL_BG[t.id]; pv.append(el('i'));
@@ -1108,6 +1114,16 @@ async function addBdayPhotos() {
   const files = (await pickFile('image/*,video/*', true)).slice(0, room);
   for (const f of files) { try { const up = await uploadFile(f); bDraft.photos.push(up.url); renderBday(); } catch (e) { toast(e.message); } }
 }
+$('#bMusicAdd').onclick = async () => {
+  const [f] = await pickFile('audio/*,.mp3,.m4a');
+  if (!f) return;
+  try {
+    toast(`Yuklanmoqda: ${f.name}…`);
+    const up = await api('/api/upload?audio=1&name=' + encodeURIComponent(f.name), { method: 'POST', body: f });
+    bDraft.music = up.url; renderBday(); toast('Musiqa qo‘shildi');
+  } catch (e) { toast(e.message); }
+};
+$('#bMusicDel').onclick = () => { bDraft.music = ''; renderBday(); };
 $('#bSave').onclick = async () => {
   try { await post('/api/templates/birthday', { ...bDraft }); await loadTemplates(); toast('Tabrik saqlandi'); } catch (e) { toast(e.message); }
 };
@@ -1126,6 +1142,9 @@ function renderBday() {
   $('#bTitle').value = bDraft.title; $('#bName').value = bDraft.name; $('#bMsg').value = bDraft.message; $('#bNick').value = bDraft.nick;
   $$('#bSocial [data-s]').forEach((b) => b.classList.toggle('on', b.dataset.s === bDraft.social));
   $('#bNick').classList.toggle('hidden', bDraft.social === 'none');
+  $('#bMusicName').textContent = bDraft.music ? decodeURIComponent(bDraft.music.split('/').pop()).replace(/_[a-z0-9]{10,}(\.\w+)$/, '$1') : 'tanlanmagan';
+  $('#bMusicDel').classList.toggle('hidden', !bDraft.music);
+  $('#bMusicBox').classList.toggle('hidden', bDraft.template !== 'video');
 }
 function renderBdayTemplates() {
   const box = $('#bList'); box.innerHTML = '';

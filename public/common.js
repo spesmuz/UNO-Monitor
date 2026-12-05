@@ -18,6 +18,7 @@ const UNO = {
   COLORS: ['#f3e3b5', '#e2c98a', '#b08d4f', '#ffffff', '#f6efe0', '#f5c96a', '#ff8a1f', '#e64545', '#ff6fae', '#a77bff', '#4fc3f7', '#7bd88f'],
 
   BIRTHDAY_TEMPLATES: [
+    { id: 'video', label: 'Tabrik videosi ★' },
     { id: 'confetti', label: 'Konfetti' },
     { id: 'gold', label: 'Oltin kecha' },
     { id: 'balloons', label: 'Sharlar' },
