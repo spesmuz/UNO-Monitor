@@ -293,28 +293,33 @@ function loadPreview() {
   if (!f || f.getAttribute('src') !== 'about:blank') return;
   f.setAttribute('src', '/display.html?preview=1');
   if (!/ngrok/.test(location.hostname)) return;
-  // 5 soniyada ekran "ishladim" demasa — ngrok ogohlantirishi chiqqan. Ekranni sarlavha bilan o'zimiz yuklab, ichiga joylaymiz
-  setTimeout(function () {
-    if (previewOk) return;
-    fetch('/display.html?preview=1', { headers: { 'ngrok-skip-browser-warning': '1' }, credentials: 'same-origin', cache: 'no-store' })
-      .then(function (r) { return r.text(); })
-      .then(function (h) { if (previewOk) return; f.removeAttribute('src'); f.srcdoc = h.replace(/<head>/i, '<head><base href="' + location.origin + '/">'); })
-      .catch(function () {});
-    // Bu ham yordam bermasa — kichik ekrandagi «Visit Site» tugmasini bir marta bosish imkonini beramiz (keyin ngrok uni eslab qoladi)
+  var stage = 0;
+  f.addEventListener('load', function () {
+    if (previewOk || stage) return;
+    stage = 1;
+    // Sahifa yuklandi, lekin 6 soniyada "ishladim" demasa — ngrok ogohlantirishi chiqqan. Ekranni sarlavha bilan o'zimiz joylaymiz
     setTimeout(function () {
       if (previewOk) return;
-      f.removeAttribute('srcdoc'); f.setAttribute('src', '/display.html?preview=1&t=' + Date.now());
-      f.style.pointerEvents = 'auto';
-      var w = document.getElementById('prevWrap');
-      if (w && !document.getElementById('prevTip')) {
-        var t = document.createElement('div'); t.id = 'prevTip';
-        t.textContent = 'Kichik ekrandagi «Visit Site» tugmasini bir marta bosing';
-        t.style.cssText = 'position:absolute;left:0;right:0;bottom:0;padding:6px;font:600 12px system-ui;text-align:center;background:rgba(0,0,0,.75);color:#f7e6b4;z-index:2';
-        w.appendChild(t);
-        addEventListener('message', function (e) { if (e.data && e.data.uno === 'preview-ready' && t.parentNode) t.parentNode.removeChild(t); });
-      }
-    }, 8000);
-  }, 5000);
+      fetch('/display.html?preview=1', { headers: { 'ngrok-skip-browser-warning': '1' }, credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.text(); })
+        .then(function (h) { if (previewOk) return; f.removeAttribute('src'); f.srcdoc = h.replace(/<head>/i, '<head><base href="' + location.origin + '/">'); })
+        .catch(function () {});
+      // Bu ham yordam bermasa — kichik ekrandagi «Visit Site» tugmasini bir marta bosish imkonini beramiz
+      setTimeout(function () {
+        if (previewOk) return;
+        f.removeAttribute('srcdoc'); f.setAttribute('src', '/display.html?preview=1&t=' + Date.now());
+        f.style.pointerEvents = 'auto';
+        var w = document.getElementById('prevWrap');
+        if (w && !document.getElementById('prevTip')) {
+          var t = document.createElement('div'); t.id = 'prevTip';
+          t.textContent = 'Kichik ekrandagi «Visit Site» tugmasini bir marta bosing';
+          t.style.cssText = 'position:absolute;left:0;right:0;bottom:0;padding:6px;font:600 12px system-ui;text-align:center;background:rgba(0,0,0,.75);color:#f7e6b4;z-index:2';
+          w.appendChild(t);
+          addEventListener('message', function (e) { if (e.data && e.data.uno === 'preview-ready' && t.parentNode) t.parentNode.removeChild(t); });
+        }
+      }, 15000);
+    }, 6000);
+  });
 }
 if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) {
   addEventListener('load', function () {

@@ -43,7 +43,8 @@ if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) addEventLis
 
   <form id="login">
     <label for="pw">Parol</label>
-    <input type="password" id="pw" autocomplete="current-password" required autofocus>
+    <input type="password" id="pw" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required autofocus>
+    <label style="display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:14px;font-weight:500;text-transform:none;letter-spacing:0;cursor:pointer"><input type="checkbox" id="showPw" style="width:auto;margin:0"> Parolni ko‘rsatish</label>
     <button type="submit">Kirish</button>
   </form>
 
@@ -80,6 +81,7 @@ async function submit(form, path, body) {
   catch (e) { err(e.message); btn.disabled = false; }
 }
 
+$('#showPw').onchange = (e) => { $('#pw').type = e.target.checked ? 'text' : 'password'; };
 $('#login').onsubmit = (e) => {
   e.preventDefault();
   submit(e.target, '/api/auth/login', { password: $('#pw').value });
@@ -88,7 +90,7 @@ $('#login').onsubmit = (e) => {
 $('#setup').onsubmit = (e) => {
   e.preventDefault();
   if ($('#np1').value !== $('#np2').value) return err('Parollar bir xil emas');
-  submit(e.target, '/api/auth/setup', { password: $('#np1').value });
+  submit(e.target, '/api/auth/setup', { password: $('#np1').value.trim() });
 };
 
 (async () => {

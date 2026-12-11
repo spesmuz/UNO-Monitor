@@ -13,7 +13,7 @@ const { createUpdater } = require('./updater');
 const { createQuiz } = require('./quiz');
 const { launchWindows } = require('./launcher');
 
-const VERSION = '2026.12.05-6'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.11-1'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -746,7 +746,8 @@ const server = http.createServer(async (req, res) => {
       const wait = loginBlocked(ip);
       if (wait) return send(res, 429, { error: `Juda ko‘p noto‘g‘ri urinish. ${wait} soniyadan keyin qayta urining` });
       const { password } = await readJson(req);
-      if (!checkPassword(password)) {
+      // Telefon klaviaturasi ba'zan oxiriga bo'sh joy qo'shadi — shuni ham qabul qilamiz
+      if (!checkPassword(password) && !(typeof password === 'string' && checkPassword(password.trim()))) {
         loginFailed(ip);
         return send(res, 401, { error: 'Parol noto‘g‘ri' });
       }
