@@ -4,6 +4,7 @@
 
 const http = require('http');
 const fs = require('fs');
+const zlib = require('zlib');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
@@ -13,7 +14,7 @@ const { createUpdater } = require('./updater');
 const { createQuiz } = require('./quiz');
 const { launchWindows } = require('./launcher');
 
-const VERSION = '2026.12.11-1'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.11-2'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -495,12 +496,24 @@ function serveFile(req, res, filePath) {
         'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1, 'Cache-Control': cache,
       });
       fs.createReadStream(filePath, { start, end }).pipe(res);
+    } else if (/^(text\/|application\/(javascript|json|manifest)|image\/svg)/.test(type) && /\bgzip\b/.test(req.headers['accept-encoding'] || '') && st.size > 1024) {
+      // Matnli fayllarni siqib yuboramiz — mobil internetda pult 3–4 barobar tez ochiladi
+      const key = filePath + ':' + st.mtimeMs;
+      let gz = gzCache.get(key);
+      if (!gz) {
+        try { gz = zlib.gzipSync(fs.readFileSync(filePath), { level: 9 }); } catch { return send(res, 500, { error: 'O‘qib bo‘lmadi' }); }
+        gzCache.set(key, gz);
+        if (gzCache.size > 200) gzCache.delete(gzCache.keys().next().value);
+      }
+      res.writeHead(200, { 'Content-Type': type, 'Content-Length': gz.length, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', 'Cache-Control': cache });
+      res.end(gz);
     } else {
       res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size, 'Accept-Ranges': 'bytes', 'Cache-Control': cache });
       fs.createReadStream(filePath).pipe(res);
     }
   });
 }
+const gzCache = new Map();
 
 function insideDir(dir, file) {
   const rel = path.relative(dir, file);

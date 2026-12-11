@@ -324,6 +324,15 @@ function loadPreview() {
 if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) {
   addEventListener('load', function () {
     navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(function (r) { r.update(); }).catch(function () {});
+    // Pult telefonda saqlangan nusxadan ochildi; yangi versiya yuklangan bo'lsa — bir marta yangilaymiz
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      if (!e.data || e.data.uno !== 'updated' || window.__unoReloading) return;
+      window.__unoReloading = 1;
+      setTimeout(function () { location.reload(); }, 800);
+    });
+    // Saqlangan nusxadan ochilganda sessiya tugagan bo'lishi mumkin — tekshiramiz
+    fetch('/api/auth/status', { headers: { 'ngrok-skip-browser-warning': '1' }, cache: 'no-store' })
+      .then(function (r) { return r.json(); }).then(function (j) { if (j && j.hasPassword && !j.loggedIn) location.replace('/login'); }).catch(function () {});
     if (navigator.serviceWorker.controller) return loadPreview();
     navigator.serviceWorker.addEventListener('controllerchange', loadPreview);
     setTimeout(loadPreview, 6000);
