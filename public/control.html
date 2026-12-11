@@ -1487,7 +1487,7 @@ function renderAll() {
 }
 
 // ---------- Jonli yangilanishlar ----------
-const es = new EventSource('/events?role=panel');
+const es = UNO.events('/events?role=panel');
 es.addEventListener('state', (e) => { S = JSON.parse(e.data); timeOffset = S.now - Date.now(); renderAll(); });
 es.addEventListener('screens', (e) => {
   const n = JSON.parse(e.data).count, st = $('#screenStatus');
@@ -1511,15 +1511,19 @@ es.addEventListener('quiz', (e) => { qzState = JSON.parse(e.data); renderQuizSta
 
 (async () => {
   try {
-    S = await api('/api/state'); timeOffset = S.now - Date.now();
+    // Mobil internetda birinchi so'rov uzilib qolishi mumkin — bir necha marta qayta urinamiz
+    for (let i = 0; ; i++) {
+      try { S = await api('/api/state'); break; } catch (e) { if (i >= 4 || /tizimga/.test(e.message)) throw e; await new Promise((r) => setTimeout(r, 700 * (i + 1))); }
+    }
+    timeOffset = S.now - Date.now();
     Object.assign(tDraft, pickText(S.text));
     bDraft = { ...emptyBday(), ...JSON.parse(JSON.stringify(S.birthday)) };
     renderAll(); renderTextEditor(); renderBday();
-    await Promise.all([loadSettings(), loadTemplates(), loadPhotos()]);
+    await Promise.all([loadSettings(), loadTemplates(), loadPhotos()].map((p) => p.catch(() => {})));
     let tab = 'ekran'; try { tab = localStorage.getItem('unoTab') || 'ekran'; } catch {}
     if (!$(`[data-page="${tab}"]`)) tab = 'ekran';
     go(tab);
-  } catch (e) { toast(e.message); }
+  } catch (e) { if (!/Load failed|Failed to fetch|NetworkError/i.test(e.message)) toast(e.message); }
 })();
 </script>
 </body>

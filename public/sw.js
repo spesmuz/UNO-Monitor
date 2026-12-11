@@ -5,7 +5,7 @@
 //    yangi versiya esa orqa fonda yuklab olinadi (o'zgargan bo'lsa, sahifa o'zi yangilanadi).
 'use strict';
 
-const CACHE = 'uno-pult-v3';
+const CACHE = 'uno-pult-v4';
 const SKIP = { 'ngrok-skip-browser-warning': '1' };
 // Telefonda saqlanadigan fayllar (sahifa ochilishi uchun keraklilari)
 const SHELL = ['/control', '/display.html?preview=1', '/common.js', '/qrcode.js', '/manifest.json', '/apple-touch-icon.png', '/icon-192.png'];
@@ -62,6 +62,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || req.method !== 'GET') return; // POST'larga sarlavhani sahifaning o'zi qo'shadi
+  // Sahifa sarlavhani o'zi qo'shgan so'rovlar (API, jonli oqim) — service worker'siz, to'g'ridan-to'g'ri (tezroq va uzilmaydi)
+  if (req.headers.get('ngrok-skip-browser-warning')) return;
   if ((url.pathname === '/display' && !url.searchParams.has('preview')) || url.searchParams.get('role') === 'display') return; // zaldagi ekranga tegmaymiz
 
   const key = shellKey(url);

@@ -63,4 +63,48 @@ const UNO = {
   },
 };
 
+// Jonli oqim (SSE). ngrok orqali ochilganda brauzerning EventSource'i ishlatilmaydi:
+// so'rov ngrok sarlavhasi bilan to'g'ridan-to'g'ri yuboriladi (iPhone'da service worker orqali
+// o'tganda oqim kechikadi yoki uziladi). Kompyuterning o'zida oddiy EventSource.
+UNO.events = function (url) {
+  const viaNgrok = typeof location !== 'undefined' && (/ngrok/.test(location.hostname) || location.href === 'about:srcdoc');
+  if (!viaNgrok || !window.fetch || !window.ReadableStream || !window.TextDecoder) return new EventSource(url);
+  const o = { h: {}, closed: false, onopen: null, onerror: null, ctrl: null };
+  o.addEventListener = (ev, fn) => { (o.h[ev] = o.h[ev] || []).push(fn); };
+  o.close = () => { o.closed = true; try { o.ctrl && o.ctrl.abort(); } catch (e) {} };
+  let lastData = 0, watch = 0;
+  const run = () => {
+    if (o.closed) return;
+    o.ctrl = window.AbortController ? new AbortController() : null;
+    fetch(url, { headers: { 'ngrok-skip-browser-warning': '1', Accept: 'text/event-stream' }, credentials: 'same-origin', cache: 'no-store', signal: o.ctrl ? o.ctrl.signal : undefined })
+      .then((r) => {
+        if (r.status === 401) { location.replace('/login'); throw new Error('auth'); }
+        if (!r.ok || !r.body) throw new Error('sse');
+        if (o.onopen) o.onopen();
+        lastData = Date.now();
+        // Server har 10 soniyada vaqt yuboradi; 30 soniya jimlik — aloqa uzilgan, qayta ulanamiz
+        clearInterval(watch);
+        watch = setInterval(() => { if (Date.now() - lastData > 30000) { clearInterval(watch); try { o.ctrl && o.ctrl.abort(); } catch (e) {} } }, 5000);
+        const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+        const pump = () => rd.read().then(({ done, value }) => {
+          if (done) throw new Error('end');
+          lastData = Date.now();
+          buf += dec.decode(value, { stream: true }).replace(/\r/g, '');
+          let i;
+          while ((i = buf.indexOf('\n\n')) >= 0) {
+            const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
+            let ev = 'message'; const data = [];
+            chunk.split('\n').forEach((l) => { if (l.startsWith('event:')) ev = l.slice(6).trim(); else if (l.startsWith('data:')) data.push(l.slice(5).replace(/^ /, '')); });
+            (o.h[ev] || []).forEach((fn) => { try { fn({ data: data.join('\n') }); } catch (e) { console.error(e); } });
+          }
+          return pump();
+        });
+        return pump();
+      })
+      .catch(() => { clearInterval(watch); if (o.closed) return; if (o.onerror) o.onerror(); setTimeout(run, 2000); });
+  };
+  run();
+  return o;
+};
+
 if (typeof window !== 'undefined') window.UNO = UNO;

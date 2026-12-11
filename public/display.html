@@ -1117,7 +1117,7 @@ function danceTick() {
 
 // ---------- Server bilan aloqa ----------
 function connect() {
-  const es = new EventSource('/events?role=' + (isPreview ? 'preview' : 'display'));
+  const es = UNO.events('/events?role=' + (isPreview ? 'preview' : 'display'));
   es.addEventListener('state', (e) => {
     const s = JSON.parse(e.data);
     if (window.__appv && s.appVersion && s.appVersion !== window.__appv) return location.reload(); // dastur yangilandi
