@@ -729,6 +729,8 @@ function toast(msg) {
 async function api(path, opts = {}) {
   opts.headers = Object.assign({ 'ngrok-skip-browser-warning': '1' }, opts.headers || {});
   const r = await fetch(path, opts);
+  // ngrok tunnel ochiq, lekin kompyuterdagi dastur javob bermayapti (o'chgan / uxlab qolgan)
+  if (r.headers.get('ngrok-error-code')) throw Object.assign(new Error('PC_OFFLINE'), { offline: 'pc', code: r.headers.get('ngrok-error-code') });
   if (r.status === 401) { location.replace('/login'); throw new Error('Avval tizimga kiring'); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || r.statusText);
@@ -1509,11 +1511,29 @@ es.addEventListener('photos', () => { if ($('[data-page=suratlar]').classList.co
 es.addEventListener('notice', (e) => { try { toast(JSON.parse(e.data).text); } catch (err) {} });
 es.addEventListener('quiz', (e) => { qzState = JSON.parse(e.data); renderQuizState(); });
 
+// Kompyuter bilan aloqa yo'q bo'lsa — sababini aniq yozamiz va o'zi qayta ulanadi
+function showOffline(e) {
+  let b = $('#offBar');
+  if (!e) { if (b) b.remove(); return; }
+  if (!b) {
+    b = document.createElement('div'); b.id = 'offBar';
+    b.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:9999;padding:14px 16px;border-radius:16px;background:#3a1714;border:1px solid #a4483d;color:#fff;font:500 14px/1.45 system-ui,-apple-system,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.6)';
+    document.body.append(b);
+  }
+  const why = !navigator.onLine ? 'Telefonda internet yo‘q. Wi‑Fi yoki mobil internetni yoqing.'
+    : e.offline === 'pc' ? 'Zaldagi kompyuter javob bermayapti: kompyuter yoqilganini, internetga ulanganini va UNO Monitor dasturi (qora oyna) ochiq turganini tekshiring.'
+    : 'Kompyuterga ulanib bo‘lmayapti: telefondagi internetni yoki kompyuterni tekshiring.';
+  b.innerHTML = '<b style="display:block;font-size:15px;margin-bottom:4px">⚠️ Kompyuter bilan aloqa yo‘q</b>' + why + '<div style="opacity:.7;margin-top:6px;font-size:12.5px">Qayta ulanmoqda… (ulangan zahoti pult o‘zi ishlaydi)</div>';
+}
 (async () => {
   try {
-    // Mobil internetda birinchi so'rov uzilib qolishi mumkin — bir necha marta qayta urinamiz
+    // Aloqa bo'lmasa — to'xtamay qayta urinamiz; ulangan zahoti pult ishga tushadi
     for (let i = 0; ; i++) {
-      try { S = await api('/api/state'); break; } catch (e) { if (i >= 4 || /tizimga/.test(e.message)) throw e; await new Promise((r) => setTimeout(r, 700 * (i + 1))); }
+      try { S = await api('/api/state'); showOffline(null); break; } catch (e) {
+        if (/tizimga/.test(e.message)) throw e;
+        if (i >= 1) showOffline(e);
+        await new Promise((r) => setTimeout(r, Math.min(700 * (i + 1), 4000)));
+      }
     }
     timeOffset = S.now - Date.now();
     Object.assign(tDraft, pickText(S.text));
