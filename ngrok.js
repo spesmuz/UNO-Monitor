@@ -23,6 +23,11 @@ function createNgrok({ root, port, onChange }) {
   let child = null;
   let retry = 0;
   let retryTimer = null;
+  let needFresh = false;
+  // Dastur yopilganda (yangilanish, qayta ishga tushish) ngrok ham yopilsin — aks holda Windows'da
+  // eski ngrok orqa fonda qolib, yangisini "bu manzil allaqachon band" deb ulamaydi
+  process.on('exit', () => { try { if (child) child.kill(); } catch (e) {} });
+  let firstRun = true;
 
   const set = (patch) => {
     Object.assign(status, patch);
@@ -56,7 +61,10 @@ function createNgrok({ root, port, onChange }) {
       console.log(`  Pult internet orqali: ${j.url}/control`);
     } else if ((j.lvl === 'eror' || j.lvl === 'crit') && j.err) {
       let err = String(j.err);
-      if (/authtoken|ERR_NGROK_10[57]|ERR_NGROK_4018/i.test(err)) err = 'ngrok tokeni noto‘g‘ri';
+      // ngrok eski versiyani qabul qilmay qo'ysa — dasturni o'chirib, yangisini yuklab olamiz
+      if (/ERR_NGROK_12[01]|too old|update your agent|minimum supported/i.test(err)) { needFresh = true; err = 'ngrok dasturi eskirgan — yangisi yuklab olinmoqda…'; }
+      else if (/ERR_NGROK_334|already online/i.test(err)) { firstRun = true; err = 'Eski ngrok jarayoni manzilni band qilgan — yopilib, qayta ulanmoqda…'; }
+      else if (/authtoken|ERR_NGROK_10[57]|ERR_NGROK_4018/i.test(err)) err = 'ngrok tokeni noto‘g‘ri';
       else if (/ERR_NGROK_3200|not found|reserved|domain/i.test(err) && !/session/i.test(err)) err = 'Manzil (domen) noto‘g‘ri yoki sizning ngrok hisobingizga tegishli emas';
       else if (/ERR_NGROK_108|simultaneous|session/i.test(err)) err = 'Bu ngrok hisobi boshqa kompyuterda ham ishlayapti';
       set({ state: 'error', url: '', error: err.split('\n')[0].slice(0, 200) });
@@ -68,6 +76,13 @@ function createNgrok({ root, port, onChange }) {
     clearTimeout(retryTimer);
     let bin;
     try {
+      if (needFresh) { needFresh = false; try { fs.rmSync(binaryInfo(binDir).file, { force: true }); } catch (e) {} }
+      if (firstRun) {
+        firstRun = false;
+        // oldingi ishga tushirishdan qolib ketgan ngrok jarayonini yopamiz
+        if (process.platform === 'win32') spawnSync('taskkill', ['/f', '/im', 'ngrok.exe'], { windowsHide: true });
+        else spawnSync('pkill', ['-f', path.join(binDir, 'ngrok')], {});
+      }
       bin = await ensureBinary();
     } catch (e) {
       set({ state: 'error', url: '', error: 'Internet yo‘q yoki yuklab bo‘lmadi: ' + e.message });
