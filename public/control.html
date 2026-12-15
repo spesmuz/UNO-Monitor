@@ -1529,9 +1529,11 @@ function showOffline(e) {
   try {
     // Aloqa bo'lmasa — to'xtamay qayta urinamiz; ulangan zahoti pult ishga tushadi
     for (let i = 0; ; i++) {
-      try { S = await api('/api/state'); showOffline(null); break; } catch (e) {
+      const ac = window.AbortController ? new AbortController() : null, to = ac && setTimeout(() => ac.abort(), 8000); // javobsiz osilib qolmasin
+      try { S = await api('/api/state', ac ? { signal: ac.signal } : {}); clearTimeout(to); showOffline(null); break; } catch (e) {
+        clearTimeout(to);
         if (/tizimga/.test(e.message)) throw e;
-        if (i >= 1) showOffline(e);
+        if (i >= 1 || e.name === 'AbortError') showOffline(e);
         await new Promise((r) => setTimeout(r, Math.min(700 * (i + 1), 4000)));
       }
     }
