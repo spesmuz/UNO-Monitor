@@ -91,6 +91,16 @@ const qs = new URLSearchParams(location.search);
 const key = qs.get('k') || '';
 const withKey = (u) => (key ? u + (u.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(key) : u);
 const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] };
+// Mobil internet uchun TURN (video ko'prigi) — server sozlangan bo'lsa vaqtinchalik login beradi
+let iceP = null;
+function iceCfg() {
+  if (!iceP) iceP = fetch(withKey('/api/live/ice'), { cache: 'no-store' }).then((r) => r.json())
+    .then((j) => (j && Array.isArray(j.iceServers) && j.iceServers.length ? { iceServers: j.iceServers } : ICE))
+    .catch(() => ICE);
+  const p = iceP;
+  setTimeout(() => { if (iceP === p) iceP = null; }, 6 * 3600 * 1000);
+  return p;
+}
 
 let stream = null, facing = 'environment', audio = false, live = false;
 let deviceId = '';      // tanlangan orqa kamera (0.5× / 1× / 2–3×)
@@ -173,7 +183,9 @@ function preferH264(pc) {
 const diag = { ready: false, answer: false };
 async function createPeer(screenId) {
   if (peers.has(screenId)) { peers.get(screenId).close(); peers.delete(screenId); }
-  const pc = new RTCPeerConnection(ICE);
+  const cfg = await iceCfg();
+  if (peers.has(screenId)) { peers.get(screenId).close(); peers.delete(screenId); }
+  const pc = new RTCPeerConnection(cfg);
   peers.set(screenId, pc);
   const out = new MediaStream(outTracks());
   out.getTracks().forEach((t) => {
@@ -443,6 +455,7 @@ $('#stab').onclick = () => setStab(!stabOn);
 async function begin() {
   askMotion(); // iPhone harakat sensoriga ruxsatni faqat tugma bosilganda so'rash mumkin
   if (!stream && !(await startCamera())) return;
+  iceCfg();
   try {
     live = true;
     stabStart();
@@ -455,7 +468,7 @@ async function begin() {
       if (!live || [...peers.values()].some((p) => p.connectionState === 'connected')) return;
       if (!diag.ready) setMsg('Ekran javob bermayapti. Zaldagi ekran sahifasi ochiqligini tekshiring.', true);
       else if (!diag.answer) setMsg('Ekran so‘rovni oldi, lekin javobi telefonga yetib kelmadi. Efirni to‘xtatib, qayta boshlang.', true);
-      else setMsg('Video yo‘li ochilmadi: telefon va zaldagi kompyuter turli internetda (masalan, mobil internet). Telefonni restoran Wi‑Fi’siga ulab, qayta boshlang.', true);
+      else setMsg('Video yo‘li ochilmadi: telefon va zaldagi kompyuter turli internetda (masalan, mobil internet). Telefonni restoran Wi‑Fi’siga ulang yoki pult Sozlamalarida «Video ko‘prigi (TURN)»ni sozlang.', true);
     }, 12000);
   } catch (e) { live = false; $('#rec').classList.remove('on'); setState('Tayyor'); setMsg(e.message, true); }
 }

@@ -639,6 +639,15 @@ if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) {
     <div class="row"><button class="btn gold grow" id="cfSave">Saqlash</button><button class="btn danger hidden" id="cfOff">Uzish</button></div>
   </div>
 
+  <div class="group"><div class="gt">Jonli efir mobil internetdan — Video ko‘prigi (TURN)</div>
+    <div class="row"><div class="status" id="turnStatus"></div></div>
+    <div class="row col"><p class="hint">Telefon Wi‑Fi’da bo‘lmasa (mobil internet), jonli efir videosi kompyuterga shu ko‘prik orqali yetib boradi. Cloudflare’da bepul (oyiga 1000 GB).</p>
+      <ol class="steps"><li><b>dash.cloudflare.com</b> → chap menyu <b>Realtime</b> → <b>TURN Server</b>.</li><li><b>Create</b> → nom: <b>uno-efir</b> → <b>Create</b>.</li><li><b>Turn Token ID</b> va <b>API Token</b>ni nusxalab, pastga joylang.</li></ol></div>
+    <div class="row col"><span class="lbl">Turn Token ID</span><input type="text" id="turnId" placeholder="32 belgili ID" autocomplete="off" autocapitalize="off"></div>
+    <div class="row col"><span class="lbl">API Token</span><input type="password" id="turnToken" placeholder="API token" autocomplete="off"></div>
+    <div class="row"><button class="btn gold grow" id="turnSave">Saqlash</button><button class="btn danger hidden" id="turnOff">O‘chirish</button></div>
+  </div>
+
   <div class="group"><div class="gt">Pultga istalgan joydan kirish (ngrok)</div>
     <div class="row"><div class="status" id="remoteStatus"></div></div>
     <div class="row col"><p class="hint">Pult doimiy manzil oladi va iPhone'dan Wi‑Fi'siz, mobil internet orqali ham ochiladi. Bepul ngrok xizmati ishlatiladi.</p>
@@ -1287,6 +1296,7 @@ function renderSettings() {
   $('#publicUpload').checked = settings.publicUpload;
   renderTunnel(settings.tunnel);
   renderCf(settings.cf || {});
+  renderTurn(settings.turn || {});
   renderRemote(settings.remote);
   const urls = settings.addresses.map((a) => `http://${a}:${settings.port}/control`);
   $('#addrs').replaceChildren(...urls.map((u) => el('div', '', { innerHTML: `<code>${u}</code>` })));
@@ -1310,6 +1320,24 @@ function remoteWarn(r) {
     b.innerHTML = '<b>📱 Telefon pulti internet orqali ishlamayapti</b><br>' + (r.state === 'error' ? 'Sabab: ' + String(r.error || 'noma’lum').replace(/[<>&]/g, '') : 'Ulanmoqda…') + '<div style="opacity:.75;font-size:12.5px;margin-top:4px">Shu yozuvni suratga olib yuboring. Hozircha telefonni shu Wi‑Fi’ga ulab, pultni Wi‑Fi manzili orqali ochish mumkin.</div>';
   }, r.state === 'error' ? 0 : 60000);
 }
+function renderTurn(c) {
+  const st = $('#turnStatus');
+  $('#turnOff').classList.toggle('hidden', !c.configured);
+  $('#turnToken').placeholder = c.configured ? 'saqlangan (o‘zgartirish uchun yangisini joylang)' : 'API token';
+  if (!c.configured) { st.className = 'status'; st.textContent = 'Sozlanmagan — jonli efir faqat bir xil Wi‑Fi’da ishlaydi'; }
+  else if (c.state === 'error') { st.className = 'status bad'; st.textContent = c.error || 'Xato'; }
+  else { st.className = 'status ok'; st.textContent = 'Yoqilgan — jonli efir mobil internetdan ham ishlaydi'; }
+}
+$('#turnSave').onclick = async () => {
+  const id = $('#turnId').value.trim(), token = $('#turnToken').value.trim();
+  if (!id && !token) return toast('ID va tokenni joylang');
+  try { settings = await post('/api/settings', { turn: { id, token } }); $('#turnId').value = ''; $('#turnToken').value = ''; renderSettings(); toast('Saqlandi — video ko‘prigi ishlayapti'); }
+  catch (e) { toast(e.message); }
+};
+$('#turnOff').onclick = async () => {
+  if (!confirm('Video ko‘prigi o‘chirilsinmi?')) return;
+  try { settings = await post('/api/settings', { turn: { off: true } }); renderSettings(); } catch (e) { toast(e.message); }
+};
 function renderCf(c) {
   const st = $('#cfStatus');
   const configured = c.hasToken && c.domain;
@@ -1554,6 +1582,7 @@ es.addEventListener('screens', (e) => {
   $('#liveText').textContent = n ? 'Ekran ulangan' : 'Ekran ulanmagan';
 });
 es.addEventListener('ngrok', (e) => { if (settings) { Object.assign(settings.remote, JSON.parse(e.data)); renderRemote(settings.remote); } });
+es.addEventListener('turn', (e) => { if (settings) { settings.turn = { ...(settings.turn || {}), ...JSON.parse(e.data) }; renderTurn(settings.turn); } });
 es.addEventListener('cf', (e) => { if (settings) { settings.cf = { ...(settings.cf || {}), ...JSON.parse(e.data) }; renderRemote(settings.remote); renderCf(settings.cf); } });
 es.addEventListener('tunnel', (e) => { if (settings) { settings.tunnel = JSON.parse(e.data); renderTunnel(settings.tunnel); } });
 let lastPending = null;

@@ -11,11 +11,12 @@ const crypto = require('crypto');
 const { createTunnel } = require('./tunnel');
 const { createNgrok } = require('./ngrok');
 const { createCfTunnel, extractToken } = require('./cftunnel');
+const { createTurn, parseTurn } = require('./turn');
 const { createUpdater } = require('./updater');
 const { createQuiz } = require('./quiz');
 const { launchWindows } = require('./launcher');
 
-const VERSION = '2026.12.16-6'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.16-7'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -326,6 +327,7 @@ const ngrok = createNgrok({
   onChange: (st) => broadcast('ngrok', st),
 });
 const cftunnel = createCfTunnel({ root: ROOT, onChange: (st) => broadcast('cf', st) });
+const turn = createTurn({ getKey: () => (config.turnKeyId && config.turnToken ? { id: config.turnKeyId, token: config.turnToken } : null), onChange: (st) => broadcast('turn', st) });
 // Cloudflare (o'z domeni) sozlangan bo'lsa — asosiy manzil shu, aks holda ngrok
 const remotePanelUrl = () => (config.cfDomain ? `https://${config.cfDomain}/control` : config.ngrokDomain ? `https://${config.ngrokDomain}/control` : '');
 
@@ -372,7 +374,7 @@ const guestRateOk = (gid, ip) => rateOk('g:' + gid, 20) && rateOk('ip:' + ip, 60
 
 // Internetdan faqat shu manzillar ochiladi
 const PUBLIC_PATHS = new Set(['/guest', '/api/guest/info', '/api/guest/mine', '/api/guest/upload', '/icon-192.png', '/apple-touch-icon.png', '/favicon.ico',
-  '/live', '/api/live/events', '/api/live/begin', '/api/live/end', '/api/live/signal', '/api/live/fit',
+  '/live', '/api/live/events', '/api/live/begin', '/api/live/end', '/api/live/signal', '/api/live/fit', '/api/live/ice',
   '/quiz', '/api/quiz/events', '/api/quiz/state', '/api/quiz/join', '/api/quiz/answer']); // jonli efir yo'llari kalit bilan tekshiriladi
 const allowedFromInternet = (p, req) => viaRemotePanel(req) || PUBLIC_PATHS.has(p) || p.startsWith('/uploads/guests/');
 
@@ -565,6 +567,7 @@ function settingsPublic() {
     tunnel: { ...tunnel.status },
     remote: { ...ngrok.status, hasToken: !!config.ngrokToken, domain: config.ngrokDomain || '', url: remotePanelUrl() },
     cf: { ...cftunnel.status, hasToken: !!config.cfToken, domain: config.cfDomain || '' },
+    turn: { ...turn.status, configured: !!(config.turnKeyId && config.turnToken) },
     addresses: localAddresses(),
     port: PORT,
   };
@@ -634,6 +637,10 @@ const server = http.createServer(async (req, res) => {
         if (tunnel.status.state === 'on' && tunnel.status.url) return send(res, 200, { url: `${tunnel.status.url}/live?k=${config.liveKey}` });
         if (isLocal(req)) return send(res, 200, { url: '/live' });
         return send(res, 200, { url: '', error: 'Internet tunneli ulanmagan. Suratlar → QR va ulanish bo‘limida «Mobil internet orqali»ni yoqing.' });
+      }
+      if (p === '/api/live/ice') {
+        if (!camOk && fromInternet(req)) return send(res, 401, { error: 'Kalit noto‘g‘ri' });
+        return send(res, 200, { iceServers: await turn.iceServers() });
       }
       if (p === '/api/live/events') {
         if (!camOk) return send(res, 401, { error: 'Kalit noto‘g‘ri' });
@@ -922,6 +929,21 @@ const server = http.createServer(async (req, res) => {
           config.cfToken = token;
           saveConfig();
           cftunnel.start(token, domain);
+        }
+      }
+      if ('turn' in b) {
+        const n = b.turn || {};
+        if (n.off) {
+          delete config.turnKeyId; delete config.turnToken;
+          saveConfig(); turn.reset();
+        } else {
+          const k = parseTurn(n.id, n.token);
+          if (!k.id) return send(res, 400, { error: 'Turn Token ID topilmadi (32 belgili harf-raqam)' });
+          if (!k.token) return send(res, 400, { error: 'API Token topilmadi' });
+          config.turnKeyId = k.id; config.turnToken = k.token;
+          saveConfig();
+          const st = await turn.test();
+          if (st.state === 'error') return send(res, 400, { error: st.error });
         }
       }
       if ('publicUpload' in b) {

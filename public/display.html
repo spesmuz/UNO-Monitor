@@ -863,6 +863,15 @@ function nextSlide() {
 // ---------- Jonli efir: telefondan kelgan videoni qabul qilish (WebRTC) ----------
 const live = { id: Math.random().toString(36).slice(2, 10), pc: null, video: null };
 const LIVE_ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] };
+let liveIceP = null;
+function liveIce() {
+  if (!liveIceP) liveIceP = fetch('/api/live/ice', { cache: 'no-store' }).then((r) => r.json())
+    .then((j) => (j && Array.isArray(j.iceServers) && j.iceServers.length ? { iceServers: j.iceServers } : LIVE_ICE))
+    .catch(() => LIVE_ICE);
+  const p = liveIceP;
+  setTimeout(() => { if (liveIceP === p) liveIceP = null; }, 6 * 3600 * 1000);
+  return p;
+}
 const liveSignal = (data) => fetch('/api/live/signal', { method: 'POST', headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ to: 'cam', from: live.id, ...data }) }).catch(() => {});
 
@@ -878,6 +887,7 @@ function applyLiveRotate(v, blur) {
 
 function liveClose() {
   if (live.pc) { live.pc.close(); live.pc = null; }
+  live.queue = null;
   clearInterval(live.blurT); clearInterval(live.watchT); live.blurT = live.watchT = 0;
 }
 
@@ -928,6 +938,7 @@ function sceneLive() {
   sceneEl.append(v, wait, Object.assign(makeLogo(10, 0), { className: 'corner-logo beat-logo' }));
   const badge = el('div', 'live-badge'); badge.append(el('i'), document.createTextNode(S.lang === 'ru' ? 'ПРЯМОЙ ЭФИР' : 'JONLI EFIR'));
   sceneEl.append(badge);
+  if (!isPreview) liveIce(); // TURN loginini oldindan olib qo'yamiz
   if (!isPreview) liveSignal({ type: 'ready' }); // telefonga "men tayyorman" deymiz, u video yuboradi
 }
 
@@ -938,7 +949,11 @@ async function onLive(m) {
   if (m.to !== live.id) return;
   if (m.type === 'offer') {
     liveClose();
-    const pc = new RTCPeerConnection(LIVE_ICE);
+    const q = live.queue = []; // ICE sozlamasi kelguncha kelgan nomzodlar
+    const cfg = await liveIce();
+    if (live.queue !== q) return; // shu orada yangi taklif keldi
+    live.queue = null;
+    const pc = new RTCPeerConnection(cfg);
     live.pc = pc;
     pc.onicecandidate = (e) => e.candidate && liveSignal({ type: 'candidate', candidate: e.candidate });
     pc.ontrack = (e) => {
@@ -955,9 +970,12 @@ async function onLive(m) {
       if (pc.connectionState === 'failed') liveReconnect('failed');
     };
     await pc.setRemoteDescription(m.sdp);
+    for (const c of q) pc.addIceCandidate(c).catch(() => {});
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
     liveSignal({ type: 'answer', sdp: pc.localDescription });
+  } else if (m.type === 'candidate' && live.queue) {
+    live.queue.push(m.candidate);
   } else if (m.type === 'candidate' && live.pc) {
     await live.pc.addIceCandidate(m.candidate).catch(() => {});
   }
