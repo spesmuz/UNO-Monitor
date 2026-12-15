@@ -57,7 +57,9 @@ function createNgrok({ root, port, onChange }) {
     try { j = JSON.parse(line); } catch { return; }
     if (j.msg === 'started tunnel' && j.url) {
       retry = 0;
-      set({ state: 'on', url: j.url.replace(/\/$/, ''), error: '' });
+      lastUrl = j.url.replace(/\/$/, '');
+      set({ state: 'on', url: lastUrl, error: '' });
+      setTimeout(selfCheck, 20000);
       console.log(`  Pult internet orqali: ${j.url}/control`);
     } else if ((j.lvl === 'eror' || j.lvl === 'crit') && j.err) {
       let err = String(j.err);
@@ -113,6 +115,29 @@ function createNgrok({ root, port, onChange }) {
       scheduleRetry();
     });
   }
+
+  // ngrok "ulandi" desa ham, hisob chegarasi tugagan bo'lishi mumkin (ERR_NGROK_725 va h.k.) —
+  // har 5 daqiqada o'z manzilimizni internet orqali tekshiramiz
+  let checkErr = '';
+  async function selfCheck() {
+    const url = status.state === 'on' || checkErr ? (lastUrl || status.url) : '';
+    if (!url || !opts) return;
+    try {
+      const r = await fetch(url + '/api/auth/status', { headers: { 'ngrok-skip-browser-warning': '1' }, signal: AbortSignal.timeout(15000) });
+      const code = r.headers.get('ngrok-error-code') || '';
+      if (code) {
+        checkErr = /725/.test(code) ? 'ngrok bepul tarifining oylik trafik chegarasi tugagan (' + code + '). Telefon pulti chegara yangilanguncha faqat Wi‑Fi orqali ishlaydi'
+          : /734|735|720|702/.test(code) ? 'ngrok bepul tarifining oylik chegarasi tugagan (' + code + ')'
+          : 'ngrok xatosi: ' + code;
+        set({ state: 'error', url: '', error: checkErr });
+      } else if (checkErr) {
+        checkErr = '';
+        set({ state: 'on', url: lastUrl, error: '' });
+      }
+    } catch (e) {}
+  }
+  let lastUrl = '';
+  setInterval(selfCheck, 5 * 60 * 1000).unref();
 
   function scheduleRetry() {
     if (!opts) return;

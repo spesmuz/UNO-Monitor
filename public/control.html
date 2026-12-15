@@ -1539,6 +1539,7 @@ function showOffline(e) {
     document.body.append(b);
   }
   const why = !navigator.onLine ? 'Telefonda internet yo‘q. Wi‑Fi yoki mobil internetni yoqing.'
+    : e.offline === 'pc' && /725|734|735/.test(e.code || '') ? 'Internet orqali kirish xizmatining (ngrok) bepul oylik chegarasi tugagan. Hozircha telefonni restorandagi Wi‑Fi’ga ulab, pultni Wi‑Fi manzili orqali oching.'
     : e.offline === 'pc' ? 'Zaldagi kompyuter javob bermayapti: kompyuter yoqilganini, internetga ulanganini va UNO Monitor dasturi (qora oyna) ochiq turganini tekshiring.'
     : 'Kompyuterga ulanib bo‘lmayapti: telefondagi internetni yoki kompyuterni tekshiring.';
   b.innerHTML = '<b style="display:block;font-size:15px;margin-bottom:4px">⚠️ Kompyuter bilan aloqa yo‘q</b>' + why + '<div style="opacity:.7;margin-top:6px;font-size:12.5px">Qayta ulanmoqda… (ulangan zahoti pult o‘zi ishlaydi)</div>';
