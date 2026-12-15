@@ -11,6 +11,7 @@
     if (!d) {
       d = document.createElement('div'); d.id = 'uno-diag';
       d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b00020;color:#fff;font:14px/1.4 Arial,sans-serif;padding:10px 14px;white-space:pre-wrap;word-break:break-word';
+      d.onclick = function () { d.remove(); };
       (document.body || document.documentElement).appendChild(d);
     }
     d.textContent += msg + '\n';
@@ -19,7 +20,7 @@
     var s = String(src || '');
     // Begona (Cloudflare va h.k.) skriptlarning tafsilotsiz xatolari — pultga aloqasi yo'q
     if (/^Script error\.?$/i.test(String(m)) || !s || /cdn-cgi|cloudflareinsights|beacon/i.test(s) || s.indexOf(location.origin) !== 0) return;
-    show('XATO: ' + m + ' (' + String(src || '').split('/').pop() + ':' + line + ':' + col + ')\nBrauzer: ' + navigator.userAgent);
+    show('XATO (yopish uchun bosing): ' + m + ' (' + String(src || '').split('/').pop() + ':' + line + ':' + col + ')\nBrauzer: ' + navigator.userAgent);
   };
 })();
 </script>
