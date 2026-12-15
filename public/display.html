@@ -16,6 +16,9 @@
     d.textContent += msg + '\n';
   }
   window.onerror = function (m, src, line, col) {
+    var s = String(src || '');
+    // Begona (Cloudflare va h.k.) skriptlarning tafsilotsiz xatolari — pultga aloqasi yo'q
+    if (/^Script error\.?$/i.test(String(m)) || !s || /cdn-cgi|cloudflareinsights|beacon/i.test(s) || s.indexOf(location.origin) !== 0) return;
     show('XATO: ' + m + ' (' + String(src || '').split('/').pop() + ':' + line + ':' + col + ')\nBrauzer: ' + navigator.userAgent);
   };
 })();
