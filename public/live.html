@@ -170,6 +170,7 @@ function preferH264(pc) {
   } catch (e) {}
 }
 
+const diag = { ready: false, answer: false };
 async function createPeer(screenId) {
   if (peers.has(screenId)) { peers.get(screenId).close(); peers.delete(screenId); }
   const pc = new RTCPeerConnection(ICE);
@@ -194,10 +195,10 @@ function connectEvents() {
   const es = new EventSource(withKey('/api/live/events'));
   es.addEventListener('live', async (e) => {
     const m = JSON.parse(e.data);
-    if (m.type === 'ready' && live && stream) return createPeer(m.from);
+    if (m.type === 'ready' && live && stream) { diag.ready = true; return createPeer(m.from); }
     const pc = peers.get(m.from);
     if (!pc) return;
-    if (m.type === 'answer') await pc.setRemoteDescription(m.sdp).catch(() => {});
+    if (m.type === 'answer') { diag.answer = true; await pc.setRemoteDescription(m.sdp).catch(() => {}); }
     if (m.type === 'candidate') await pc.addIceCandidate(m.candidate).catch(() => {});
   });
   es.onerror = () => { if (live) setMsg('Server bilan aloqa uzildi, qayta ulanmoqda…', true); };
@@ -449,7 +450,13 @@ async function begin() {
     setState('Ulanmoqda…');
     setMsg('Zaldagi ekran ulanmoqda…');
     await post('/api/live/begin', { audio, rotate });
-    setTimeout(() => { if (live && ![...peers.values()].some((p) => p.connectionState === 'connected')) setMsg('Ekran javob bermayapti. Zaldagi ekran sahifasi ochiqligini tekshiring.', true); }, 12000);
+    diag.ready = diag.answer = false;
+    setTimeout(() => {
+      if (!live || [...peers.values()].some((p) => p.connectionState === 'connected')) return;
+      if (!diag.ready) setMsg('Ekran javob bermayapti. Zaldagi ekran sahifasi ochiqligini tekshiring.', true);
+      else if (!diag.answer) setMsg('Ekran so‘rovni oldi, lekin javobi telefonga yetib kelmadi. Efirni to‘xtatib, qayta boshlang.', true);
+      else setMsg('Video yo‘li ochilmadi: telefon va zaldagi kompyuter turli internetda (masalan, mobil internet). Telefonni restoran Wi‑Fi’siga ulab, qayta boshlang.', true);
+    }, 12000);
   } catch (e) { live = false; $('#rec').classList.remove('on'); setState('Tayyor'); setMsg(e.message, true); }
 }
 
