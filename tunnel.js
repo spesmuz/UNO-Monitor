@@ -130,4 +130,4 @@ function createTunnel({ root, port, onChange }) {
   };
 }
 
-module.exports = { createTunnel };
+module.exports = { createTunnel, binaryInfo };

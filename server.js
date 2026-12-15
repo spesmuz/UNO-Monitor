@@ -10,11 +10,12 @@ const os = require('os');
 const crypto = require('crypto');
 const { createTunnel } = require('./tunnel');
 const { createNgrok } = require('./ngrok');
+const { createCfTunnel, extractToken } = require('./cftunnel');
 const { createUpdater } = require('./updater');
 const { createQuiz } = require('./quiz');
 const { launchWindows } = require('./launcher');
 
-const VERSION = '2026.12.16-2'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.16-3'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -215,7 +216,7 @@ function clearCookie(res) {
 
 const hostOf = (req) => (req.headers.host || '').split(':')[0].toLowerCase();
 // Pultning doimiy internet manzili (ngrok) orqali kelgan so'rov
-const viaRemotePanel = (req) => !!config.ngrokDomain && hostOf(req) === config.ngrokDomain;
+const viaRemotePanel = (req) => { const h = hostOf(req); return (!!config.ngrokDomain && h === config.ngrokDomain) || (!!config.cfDomain && h === config.cfDomain); };
 
 // Tunnel orqali internetdan kelgan so'rov (tunnellar ham 127.0.0.1 dan ulanadi!)
 function fromInternet(req) {
@@ -324,7 +325,9 @@ const ngrok = createNgrok({
   port: PORT,
   onChange: (st) => broadcast('ngrok', st),
 });
-const remotePanelUrl = () => (config.ngrokDomain ? `https://${config.ngrokDomain}/control` : '');
+const cftunnel = createCfTunnel({ root: ROOT, onChange: (st) => broadcast('cf', st) });
+// Cloudflare (o'z domeni) sozlangan bo'lsa — asosiy manzil shu, aks holda ngrok
+const remotePanelUrl = () => (config.cfDomain ? `https://${config.cfDomain}/control` : config.ngrokDomain ? `https://${config.ngrokDomain}/control` : '');
 
 const tunnel = createTunnel({
   root: ROOT,
@@ -561,6 +564,7 @@ function settingsPublic() {
     publicUpload: !!config.publicUpload,
     tunnel: { ...tunnel.status },
     remote: { ...ngrok.status, hasToken: !!config.ngrokToken, domain: config.ngrokDomain || '', url: remotePanelUrl() },
+    cf: { ...cftunnel.status, hasToken: !!config.cfToken, domain: config.cfDomain || '' },
     addresses: localAddresses(),
     port: PORT,
   };
@@ -803,7 +807,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/auth/change' && M === 'POST') {
       const { current, next } = await readJson(req);
       if (!checkPassword(current)) return send(res, 400, { error: 'Joriy parol noto‘g‘ri' });
-      const minLen = config.ngrokDomain ? 8 : MIN_PASSWORD; // pult internetdan ochiq bo'lsa, kuchliroq parol
+      const minLen = (config.ngrokDomain || config.cfDomain) ? 8 : MIN_PASSWORD; // pult internetdan ochiq bo'lsa, kuchliroq parol
       if (!next || String(next).length < minLen) return send(res, 400, { error: `Yangi parol kamida ${minLen} ta belgidan iborat bo‘lsin` });
       setPassword(next);
       config.sessions = { [sid]: config.sessions[sid] };
@@ -902,6 +906,24 @@ const server = http.createServer(async (req, res) => {
           ngrok.start(token, domain);
         }
       }
+      if ('cloudflare' in b) {
+        const n = b.cloudflare || {};
+        if (n.off) {
+          delete config.cfToken;
+          delete config.cfDomain;
+          saveConfig();
+          cftunnel.stop();
+        } else {
+          const domain = String(n.domain || config.cfDomain || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+          const token = extractToken(n.token) || config.cfToken;
+          if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return send(res, 400, { error: 'Manzil noto‘g‘ri (masalan: pult.sizningdomen.uz)' });
+          if (!token) return send(res, 400, { error: 'Token topilmadi. Cloudflare sahifasidagi «eyJ…» bilan boshlanadigan uzun yozuvni nusxalang' });
+          config.cfDomain = domain;
+          config.cfToken = token;
+          saveConfig();
+          cftunnel.start(token, domain);
+        }
+      }
       if ('publicUpload' in b) {
         config.publicUpload = !!b.publicUpload;
         saveConfig();
@@ -997,6 +1019,7 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`  Mehmonlar sahifasi (Wi-Fi): ${lanGuestUrl()}`);
   if (config.publicUpload) tunnel.start();
   if (config.ngrokToken && config.ngrokDomain) ngrok.start(config.ngrokToken, config.ngrokDomain);
+  if (config.cfToken && config.cfDomain) cftunnel.start(config.cfToken, config.cfDomain);
   // ngrok-sozlash.bat yozgan faylni kuzatamiz (brauzersiz sozlash uchun)
   setInterval(applyNgrokFile, 3000);
   applyNgrokFile();

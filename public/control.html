@@ -627,7 +627,15 @@ if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) {
 <section class="page" data-page="settings">
   <div class="hero"><div><h2>Sozlamalar</h2><p>Pultga kirish, xavfsizlik va ekranni sozlash.</p></div></div>
 
-  <div class="group"><div class="gt">Pultga istalgan joydan kirish</div>
+  <div class="group"><div class="gt">Internetdan kirish — Cloudflare (cheklovsiz)</div>
+    <div class="row"><div class="status" id="cfStatus"></div></div>
+    <div class="row col"><p class="hint">ngrok'ning bepul oylik chegarasi tugab qoladi. Cloudflare bepul va trafik chegarasi yo‘q — faqat o‘z domeningiz kerak. Sozlangandan keyin pult shu manzil orqali ochiladi.</p></div>
+    <div class="row col"><span class="lbl">Tunnel tokeni</span><input type="password" id="cfToken" placeholder="eyJ… (yoki Cloudflare ko‘rsatgan butun buyruqni joylang)" autocomplete="off"></div>
+    <div class="row col"><span class="lbl">Manzil</span><input type="text" id="cfDomain" placeholder="pult.sizningdomen.uz" autocomplete="off" autocapitalize="off"></div>
+    <div class="row"><button class="btn gold grow" id="cfSave">Saqlash</button><button class="btn danger hidden" id="cfOff">Uzish</button></div>
+  </div>
+
+  <div class="group"><div class="gt">Pultga istalgan joydan kirish (ngrok)</div>
     <div class="row"><div class="status" id="remoteStatus"></div></div>
     <div class="row col"><p class="hint">Pult doimiy manzil oladi va iPhone'dan Wi‑Fi'siz, mobil internet orqali ham ochiladi. Bepul ngrok xizmati ishlatiladi.</p>
       <ol class="steps"><li><b>ngrok.com</b> → <b>Sign up</b> (Google bilan) — bepul.</li><li><b>Your Authtoken</b> → tokenni nusxalang.</li><li><b>Domains</b> → bepul manzilni (…ngrok-free.app) nusxalang.</li></ol></div>
@@ -1274,6 +1282,7 @@ function renderSettings() {
   $('#guestUrl').value = settings.guestUrl;
   $('#publicUpload').checked = settings.publicUpload;
   renderTunnel(settings.tunnel);
+  renderCf(settings.cf || {});
   renderRemote(settings.remote);
   const urls = settings.addresses.map((a) => `http://${a}:${settings.port}/control`);
   $('#addrs').replaceChildren(...urls.map((u) => el('div', '', { innerHTML: `<code>${u}</code>` })));
@@ -1297,27 +1306,51 @@ function remoteWarn(r) {
     b.innerHTML = '<b>📱 Telefon pulti internet orqali ishlamayapti</b><br>' + (r.state === 'error' ? 'Sabab: ' + String(r.error || 'noma’lum').replace(/[<>&]/g, '') : 'Ulanmoqda…') + '<div style="opacity:.75;font-size:12.5px;margin-top:4px">Shu yozuvni suratga olib yuboring. Hozircha telefonni shu Wi‑Fi’ga ulab, pultni Wi‑Fi manzili orqali ochish mumkin.</div>';
   }, r.state === 'error' ? 0 : 60000);
 }
+function renderCf(c) {
+  const st = $('#cfStatus');
+  const configured = c.hasToken && c.domain;
+  $('#cfOff').classList.toggle('hidden', !configured);
+  if (document.activeElement !== $('#cfDomain')) $('#cfDomain').value = c.domain || '';
+  $('#cfToken').placeholder = c.hasToken ? 'saqlangan (o‘zgartirish uchun yangisini joylang)' : 'eyJ… (yoki Cloudflare ko‘rsatgan butun buyruqni joylang)';
+  if (!configured) { st.className = 'status'; st.textContent = 'Sozlanmagan'; }
+  else if (c.state === 'on') { st.className = 'status ok'; st.textContent = 'Pult internet orqali ochiladi: https://' + c.domain + '/control'; }
+  else if (c.state === 'error') { st.className = 'status bad'; st.textContent = c.error || 'Ulanmadi'; }
+  else { st.className = 'status wait'; st.textContent = 'Ulanmoqda… (birinchi marta 1–2 daqiqa)'; }
+}
+$('#cfSave').onclick = async () => {
+  const token = $('#cfToken').value.trim(), domain = $('#cfDomain').value.trim();
+  if (!domain) return toast('Manzilni kiriting');
+  if (!token && !(settings && settings.cf && settings.cf.hasToken)) return toast('Tokenni joylang');
+  try { settings = await post('/api/settings', { cloudflare: { token, domain } }); $('#cfToken').value = ''; renderSettings(); toast('Saqlandi, ulanmoqda…'); }
+  catch (e) { toast(e.message); }
+};
+$('#cfOff').onclick = async () => {
+  if (!confirm('Cloudflare ulanishi o‘chirilsinmi?')) return;
+  try { settings = await post('/api/settings', { cloudflare: { off: true } }); renderSettings(); } catch (e) { toast(e.message); }
+};
 function renderRemote(r) {
   const st = $('#remoteStatus');
-  const configured = r.hasToken && r.domain;
+  const cf = settings && settings.cf && settings.cf.hasToken && settings.cf.domain ? settings.cf : null;
+  if (cf) renderCf(cf);
+  const configured = (r.hasToken && r.domain) || !!cf;
   $('#ngOff').classList.toggle('hidden', !configured);
   if (document.activeElement !== $('#ngDomain')) $('#ngDomain').value = r.domain || '';
   $('#ngToken').placeholder = r.hasToken ? 'saqlangan (o‘zgartirish uchun yangisini kiriting)' : '2abc…';
   $('#remoteBox').classList.toggle('hidden', !configured);
   if (configured) {
-    const url = `https://${r.domain}/control`;
+    const url = `https://${cf ? cf.domain : r.domain}/control`;
     $('#remoteUrl').value = url;
     $('#openRemote').href = url;
     const q = qrcode(0, 'M'); q.addData(url); q.make();
     $('#remoteQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
   }
-  if (!configured) { st.className = 'status'; st.textContent = 'Sozlanmagan — pult faqat Wi‑Fi orqali'; }
+  if (!(r.hasToken && r.domain)) { st.className = 'status'; st.textContent = cf ? 'Ishlatilmayapti (Cloudflare ishlatiladi)' : 'Sozlanmagan — pult faqat Wi‑Fi orqali'; }
   else if (r.state === 'on') { st.className = 'status ok'; st.textContent = 'Pult internet orqali ochiladi'; }
   else if (r.state === 'error') { st.className = 'status bad'; st.textContent = r.error || 'Ulanmadi'; }
   else { st.className = 'status wait'; st.textContent = 'Ulanmoqda… (birinchi marta 1–2 daqiqa)'; }
-  remoteWarn(configured ? r : null);
+  remoteWarn(cf || (configured ? r : null));
   // Internet manzili ishlayotganda chalkashmaslik uchun Wi-Fi (192.168…) QR-kodini yashiramiz
-  $('#phoneCard').classList.toggle('hidden', !!(configured && r.state === 'on'));
+  $('#phoneCard').classList.toggle('hidden', !!(configured && (cf || r).state === 'on'));
 }
 $('#ngSave').onclick = async () => {
   const token = $('#ngToken').value.trim(), domain = $('#ngDomain').value.trim();
@@ -1517,6 +1550,7 @@ es.addEventListener('screens', (e) => {
   $('#liveText').textContent = n ? 'Ekran ulangan' : 'Ekran ulanmagan';
 });
 es.addEventListener('ngrok', (e) => { if (settings) { Object.assign(settings.remote, JSON.parse(e.data)); renderRemote(settings.remote); } });
+es.addEventListener('cf', (e) => { if (settings) { settings.cf = { ...(settings.cf || {}), ...JSON.parse(e.data) }; renderRemote(settings.remote); renderCf(settings.cf); } });
 es.addEventListener('tunnel', (e) => { if (settings) { settings.tunnel = JSON.parse(e.data); renderTunnel(settings.tunnel); } });
 let lastPending = null;
 es.addEventListener('admin', (e) => {
