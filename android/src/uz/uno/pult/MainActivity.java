@@ -27,7 +27,7 @@ import java.util.Map;
 
 /** UNO pulti — zaldagi ekranni boshqarish ilovasi (pult sahifasini to'liq ekranda ochadi). */
 public class MainActivity extends Activity {
-    static final String HOST = "shrimp-veneering-luxury.ngrok-free.dev";
+    static final String HOST = "pult.unoairways.com";
     static final String START = "https://" + HOST + "/control";
     static final int REQ_FILE = 1, REQ_PERM = 2;
 
