@@ -58,17 +58,49 @@ var savedName = ''; try { savedName = localStorage.getItem('unoRaceName') || loc
 // UNO samolyotchasi (yon tomondan), rangi o'yinchiniki
 var planeSeq = 0;
 function planeSvg(color) {
+  // Biznes-jet (yon tomondan): uchli tumshuq, dum yonidagi dvigatel, T-dum, orqaga qayrilgan qanot
   var logo = S && S.logo, id = 'pl' + (++planeSeq);
-  return '<svg viewBox="0 0 100 44" xmlns="http://www.w3.org/2000/svg">' +
-    '<path d="M13 19 L5 3 Q4 1 7 1 L13 1 Q15 1 17 3 L29 17 Z" fill="' + color + '"/>' +
-    '<path d="M8 19.5 C8 15.5 12 14 19 14 L76 14 C89 14 98 17.5 98 21.5 C98 25.5 91 28.5 78 28.5 L19 28.5 C12 28.5 8 26 8 22 Z" fill="#f6f3ec"/>' +
-    '<path d="M8 22 C8 25.5 12 28.5 19 28.5 L78 28.5 C88 28.5 95 26.5 97.4 23.5 L8.2 23.5 Z" fill="' + color + '"/>' +
-    '<path d="M45 22 L62 22 L44 42 Q43 43 41 43 L35 43 Z" fill="' + color + '" stroke="rgba(0,0,0,.18)" stroke-width=".6"/>' +
-    '<path d="M11 21 L3 26 Q2 27 4 27 L14 27 L21 22.5 Z" fill="' + color + '"/>' +
-    '<path d="M85 16.2 C90.5 16.8 94.5 18.6 96 20.6 L86.5 20.6 Z" fill="#22344d"/>' +
-    [30, 36, 42, 48, 54, 60, 66, 72].map(function (x) { return '<rect x="' + x + '" y="17.2" width="3" height="3" rx="1.3" fill="#22344d" opacity=".8"/>'; }).join('') +
-    (logo ? '<clipPath id="' + id + '"><circle cx="52" cy="21.2" r="6.6"/></clipPath><circle cx="52" cy="21.2" r="7.4" fill="#e2c98a"/><image href="' + esc(logo) + '" x="45.4" y="14.6" width="13.2" height="13.2" clip-path="url(#' + id + ')" preserveAspectRatio="xMidYMid slice"/>'
-      : '<text x="52" y="27.6" font-size="4.2" font-weight="800" font-family="Arial" fill="#fff" text-anchor="middle" letter-spacing=".6">UNO</text>') +
+  var shade = function (d) { return '<path d="' + d + '" fill="' + color + '"/><path d="' + d + '" fill="url(#' + id + 's)"/>'; };
+  var FUS = 'M9 18.2 C9 16.4 12 15.6 19 15.4 L72 15.2 C84 15.2 92 16.9 99.2 20.4 C93 23.6 85 25.2 73 25.2 L22 25.2 C14.5 25.2 9 23.4 9 21.4 Z';
+  var win = '';
+  for (var x = 40; x <= 76; x += 4.4) win += '<ellipse cx="' + x.toFixed(1) + '" cy="18.9" rx="1.15" ry="1.5" fill="#1d2c44"/><ellipse cx="' + (x - .35).toFixed(1) + '" cy="18.4" rx=".45" ry=".55" fill="#fff" opacity=".35"/>';
+  return '<svg viewBox="0 0 100 44" xmlns="http://www.w3.org/2000/svg"><defs>' +
+    '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".42" stop-color="#f1f2f4"/><stop offset=".8" stop-color="#c9ced6"/><stop offset="1" stop-color="#9aa2ae"/></linearGradient>' +
+    '<linearGradient id="' + id + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>' +
+    '<linearGradient id="' + id + 'e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfcfd"/><stop offset=".5" stop-color="#d3d8df"/><stop offset="1" stop-color="#8a92a0"/></linearGradient>' +
+    '<linearGradient id="' + id + 'w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9ecf0"/><stop offset="1" stop-color="#a7aeb9"/></linearGradient>' +
+    '</defs>' +
+    // uzoqdagi qanot
+    '<path d="M50 16 L63 16 L53.5 9.2 Q52.8 8.7 51.8 8.7 L49.4 8.7 Z" fill="#8f98a6"/>' +
+    // T-dum: vertikal va gorizontal stabilizator
+    shade('M11.5 17.4 L4.6 3.2 Q4.2 2.2 5.4 2.2 L9.8 2.2 Q11.2 2.2 12.2 3.4 L25 16 Z') +
+    '<path d="M2.2 3.1 L13.4 2.5 Q15.6 2.6 15.6 3.4 Q15.4 4.1 13.4 4.2 L2.6 4.2 Q1.6 3.7 2.2 3.1 Z" fill="url(#' + id + 'w)"/>' +
+    // korpus
+    '<path d="' + FUS + '" fill="url(#' + id + 'b)"/>' +
+    '<path d="M18 16.2 L74 16" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".95"/>' +
+    // rangli chiziq (livreya)
+    '<path d="M9.3 21.6 C24 20.8 40 22.4 58 21.8 C72 21.3 86 20.6 98 20.4 L98.9 21.2 C86 22.9 72 24.2 58 24.6 C40 25.1 24 24.2 9.8 24.4 Z" fill="' + color + '"/>' +
+    '<path d="M9.3 21.6 C24 20.8 40 22.4 58 21.8 C72 21.3 86 20.6 98 20.4" fill="none" stroke="#e2c98a" stroke-width=".35"/>' +
+    win +
+    // eshik
+    '<path d="M80.6 17 h2.4 a.8 .8 0 0 1 .8 .8 v4.4 a.8 .8 0 0 1 -.8 .8 h-2.4 a.8 .8 0 0 1 -.8 -.8 v-4.4 a.8 .8 0 0 1 .8 -.8 Z" fill="none" stroke="#a3abb8" stroke-width=".3"/>' +
+    // kabina oynasi
+    '<path d="M87 17.6 C90.6 17.9 94 18.9 96.4 20.1 L88.4 20.3 Q87.2 20.3 87 19.4 Z" fill="#14233a"/>' +
+    '<path d="M89.4 18.1 L92.6 18.8 L90.2 19.8 Z" fill="#cfe3ff" opacity=".45"/>' +
+    '<text x="28.6" y="20.4" font-size="2" font-weight="800" font-family="Arial" fill="#1c2a44" text-anchor="middle" letter-spacing=".45">UNO AIRWAYS</text>' +
+    // dum yonidagi dvigatel
+    '<path d="M24 16.6 L28 15.6 L29 17.2 L25 18.2 Z" fill="#8d95a2"/>' +
+    '<path d="M17.4 11.6 L31.4 11.6 Q34.6 11.6 34.6 14.3 Q34.6 17 31.4 17 L17.4 17 Q15.6 17 15.2 14.3 Q15.6 11.6 17.4 11.6 Z" fill="url(#' + id + 'e)"/>' +
+    '<path d="M18 12.1 L31 12.1" stroke="#fff" stroke-width=".45" opacity=".8"/>' +
+    '<ellipse cx="34.3" cy="14.3" rx=".75" ry="2.5" fill="#1a2230"/>' +
+    '<path d="M15.3 13.3 L13.6 13.7 L13.6 14.9 L15.3 15.3 Z" fill="#59616e"/>' +
+    // yaqin qanot + winglet
+    '<path d="M47 23.2 L63.5 23.2 L48.6 37.8 Q47.9 38.4 46.8 38.4 L42.6 38.4 Z" fill="url(#' + id + 'w)"/>' +
+    '<path d="M47 23.2 L63.5 23.2 L62 24.6 L46.6 24.6 Z" fill="#000" opacity=".12"/>' +
+    shade('M42.6 38.4 L46.8 38.4 L44.2 42.8 Q43.8 43.4 43.2 43.2 Z') +
+    // dumdagi logotip
+    (logo ? '<clipPath id="' + id + 'c"><circle cx="11.4" cy="9.2" r="3"/></clipPath><circle cx="11.4" cy="9.2" r="3.45" fill="#e2c98a"/><image href="' + esc(logo) + '" x="8.4" y="6.2" width="6" height="6" clip-path="url(#' + id + 'c)" preserveAspectRatio="xMidYMid slice"/>'
+      : '<text x="11.8" y="11" font-size="4" font-weight="900" font-family="Arial" fill="#fff" text-anchor="middle">U</text>') +
     '</svg>';
 }
 function colorHex(id) { var c = (S && S.colors || []).filter(function (x) { return x.id === id; })[0]; return c ? c.hex : '#e2c98a'; }
