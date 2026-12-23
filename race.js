@@ -28,8 +28,18 @@ function createRace({ onChange, onTick }) {
   let players = {}; // gid -> { name, color, progress, level, lastAt, finishedAt, out }
   let timer = null;
   let results = [];
+  let joinSeq = 0;
   let rankCache = null; // poyga paytida har tick'da yangilanadi (100 ta telefon so'rovi uchun qayta saralamaymiz)
 
+  // Bir xil ismlar: qo'shilish tartibida raqamlanadi — Nodir 1, Nodir 2, Nodir 3 (bitta bo'lsa raqamsiz)
+  function renumber() {
+    const groups = {};
+    for (const p of Object.values(players)) (groups[p.base.toLowerCase()] = groups[p.base.toLowerCase()] || []).push(p);
+    for (const g of Object.values(groups)) {
+      g.sort((a, b) => a.joinedAt - b.joinedAt);
+      g.forEach((p, i) => { p.name = g.length > 1 ? `${g[0].base} ${i + 1}` : p.base; });
+    }
+  }
   const active = () => Object.entries(players).filter(([, p]) => !p.out);
   const ranking = () => active().map(([id, p]) => ({ id, ...p })).sort((a, b) =>
     (a.finishedAt && b.finishedAt ? a.finishedAt - b.finishedAt : 0) || b.progress - a.progress);
@@ -124,15 +134,16 @@ function createRace({ onChange, onTick }) {
         if (Object.keys(players).length >= MAX_PLAYERS) throw new Error(`Poyga to‘ldi (${MAX_PLAYERS} kishi). Keyingi poygada qatnashing`);
         if (st.phase !== 'lobby' && st.phase !== 'finish') throw new Error('Poyga ketyapti — keyingisiga qo‘shiling');
         rankCache = null;
-        players[gid] = { name, color: c.id, progress: 0, level: 0, shown: 0, lastAt: 0, finishedAt: 0, out: st.round === 2 };
+        players[gid] = { name, base: name, joinedAt: ++joinSeq, color: c.id, progress: 0, level: 0, shown: 0, lastAt: 0, finishedAt: 0, out: st.round === 2 };
       } else {
-        players[gid].name = name;
+        if (players[gid].base !== name) { players[gid].base = name; players[gid].joinedAt = ++joinSeq; }
         if (st.phase === 'lobby' || st.phase === 'finish') players[gid].color = c.id;
       }
+      renumber();
       onChange();
     },
     leave(gid) {
-      if (players[gid] && (st.phase === 'lobby' || st.phase === 'finish')) { delete players[gid]; rankCache = null; onChange(); }
+      if (players[gid] && (st.phase === 'lobby' || st.phase === 'finish')) { delete players[gid]; renumber(); rankCache = null; onChange(); }
     },
     level(gid, v) {
       const p = players[gid];
