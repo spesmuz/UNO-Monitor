@@ -132,6 +132,18 @@
   .rc-cnt-logo { width:16vh; height:16vh; border-radius:50%; object-fit:cover; margin-bottom:3vh; box-shadow:0 0 0 .4vh #e2c98a, 0 0 5vh rgba(226,201,138,.5); }
   .rc-win-logo { position:absolute; left:50%; top:50%; width:80vh; height:80vh; margin:-40vh 0 0 -40vh; border-radius:50%; object-fit:cover; opacity:.09; filter:saturate(.6); pointer-events:none; }
   .rc-lanes { overflow:visible; }
+  .rc-sky { position:absolute; left:3vw; right:26vw; top:15vh; bottom:5vh; z-index:1; border-top:.25vh dashed rgba(201,212,236,.2); border-bottom:.25vh dashed rgba(201,212,236,.2); }
+  .rc-sp { top:auto; transition:transform .14s linear; }
+  .rc-tag { position:absolute; left:0; padding:.3vh 1.2vh; border-radius:999px; background:rgba(4,10,26,.82); border:.25vh solid #fff; font:800 2vh "Montserrat", Arial, sans-serif; color:#fff; white-space:nowrap; z-index:3; transition:transform .14s linear; display:none; }
+  .rc-board { position:absolute; right:2vw; width:22vw; top:15vh; bottom:5vh; z-index:2; padding:2vh 1.6vw; border-radius:2vh; background:rgba(4,10,26,.55); border:1px solid rgba(226,201,138,.35); display:flex; flex-direction:column; }
+  .rc-bt { font:800 3vh "Montserrat", Arial, sans-serif; color:var(--gold2); letter-spacing:.15em; margin-bottom:1.5vh; }
+  .rc-bl { flex:1; display:flex; flex-direction:column; gap:.9vh; }
+  .rc-br { position:relative; display:flex; align-items:center; gap:1vh; padding:.8vh 1vh; border-radius:1vh; background:rgba(255,255,255,.06); overflow:hidden; font:700 2.3vh "Montserrat", Arial, sans-serif; color:#fff; }
+  .rc-br b { width:3vh; color:var(--gold2); } .rc-br i { width:1.6vh; height:1.6vh; border-radius:50%; flex:0 0 auto; }
+  .rc-br span { flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; } .rc-br em { font-style:normal; color:#c9d4ec; font-size:2vh; }
+  .rc-br u { position:absolute; left:0; bottom:0; height:.4vh; opacity:.9; transition:width .2s linear; }
+  .rc-bn { margin-top:1.5vh; font:600 2.2vh "Montserrat", Arial, sans-serif; color:#c9d4ec; }
+  .rc-total { background:rgba(226,201,138,.2); border-color:rgba(226,201,138,.6); color:var(--gold2); }
   /* Suratlar */
   .slide { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
   .slide .blurbg { position:absolute; inset:-6%; width:112%; height:112%; object-fit:cover; filter:blur(4vh) brightness(.45); }
@@ -1053,6 +1065,68 @@ function planeSvg(color) {
     (logo ? '<clipPath id="' + id + '"><circle cx="52" cy="21.2" r="6.6"/></clipPath><circle cx="52" cy="21.2" r="7.4" fill="#e2c98a"/><image href="' + logo + '" x="45.4" y="14.6" width="13.2" height="13.2" clip-path="url(#' + id + ')" preserveAspectRatio="xMidYMid slice"/>'
       : '<text x="52" y="27.6" font-size="4.2" font-weight="800" font-family="Arial" fill="#fff" text-anchor="middle" letter-spacing=".6">UNO</text>') + '</svg>';
 }
+// 12 dan ortiq uchuvchi (100+ gacha): hamma samolyot bitta osmonda, yonda top-10 jadvali
+function buildSwarm(root, R) {
+  const n = R.players.length;
+  const rows = Math.min(n, 24);
+  const sky = el('div', 'rc-sky', { id: 'rcSky' });
+  sky.append(el('div', 'rc-finish'));
+  if (S.brand.logo) sky.append(Object.assign(el('img', 'rc-goal', { src: S.brand.logo })));
+  const ph = Math.max(2.6, Math.min(5.5, (76 / rows) * 1.05)); // samolyot balandligi, vh
+  R.players.forEach((p, i) => {
+    const row = i % rows, col = Math.floor(i / rows);
+    const pl = el('div', 'rc-plane rc-sp', { id: 'rcPl' + i });
+    pl.style.height = ph + 'vh'; pl.style.width = (ph * 100 / 44) + 'vh';
+    // Bir qatordagi samolyotlar biroz pastroq-balandroq — ustma-ust tushmasin
+    pl.style.top = `calc(${((row + 0.5) / rows) * 100}% + ${(col % 2 ? 1 : -1) * Math.min(col, 3) * 0.35}vh)`;
+    pl.style.marginTop = (-ph / 2) + 'vh';
+    pl.innerHTML = planeSvg(p.color);
+    sky.append(pl);
+  });
+  for (let k = 0; k < 5; k++) sky.append(el('div', 'rc-tag', { id: 'rcTag' + k }));
+  const board = el('div', 'rc-board');
+  board.append(el('div', 'rc-bt', { textContent: 'TOP-10' }), el('div', 'rc-bl', { id: 'rcBoard' }), el('div', 'rc-bn', { textContent: (S.lang === 'ru' ? 'Пилотов: ' : 'Uchuvchilar: ') + n }));
+  root.append(sky, board);
+}
+function updateSwarm(R) {
+  const sky = document.getElementById('rcSky'); if (!sky) return;
+  const W = sky.clientWidth;
+  const order = R.players.map((p, i) => [p, i]).sort((a, b) => b[0].progress - a[0].progress);
+  const pw = (document.getElementById('rcPl0') || {}).offsetWidth || 40;
+  R.players.forEach((p, i) => {
+    const pl = document.getElementById('rcPl' + i); if (!pl) return;
+    pl.style.transform = `translateX(${Math.max(0, (W - pw - 6) * p.progress / 100)}px)`;
+  });
+  // Eng oldingi 5 ta samolyot yonida ism
+  for (let k = 0; k < 5; k++) {
+    const tag = document.getElementById('rcTag' + k); const it = order[k];
+    if (!tag) continue;
+    if (!it || R.phase !== 'race' || it[0].progress < 1) { tag.style.display = 'none'; continue; }
+    const pl = document.getElementById('rcPl' + it[1]);
+    tag.style.display = 'block';
+    tag.textContent = (k + 1) + '. ' + it[0].name;
+    tag.style.borderColor = it[0].color;
+    tag.style.top = pl.style.top;
+    // Ism samolyot burnining oldida (oldinda bo'sh osmon) — marraga yaqinlashganda chap tomonga o'tadi
+    const x = Math.max(0, (W - pw - 6) * it[0].progress / 100);
+    tag.style.transform = x + pw + 160 < W ? `translateX(${x + pw + 6}px) translateY(-50%)` : `translateX(${x - 6}px) translate(-100%, -50%)`;
+  }
+  const b = document.getElementById('rcBoard');
+  if (b) b.replaceChildren(...order.slice(0, 10).map(([p], k) => {
+    const r = el('div', 'rc-br'); const dot = el('i'); dot.style.background = p.color;
+    const bar = el('u'); bar.style.width = p.progress + '%'; bar.style.background = p.color;
+    r.append(el('b', '', { textContent: k + 1 }), dot, el('span', '', { textContent: p.name }), el('em', '', { textContent: Math.round(p.progress) + '%' }), bar);
+    return r;
+  }));
+  const lead = document.getElementById('rcLead'); const best = order[0] && order[0][0];
+  if (lead) {
+    if (R.phase === 'race' && best && best.progress > 1) {
+      const dot = el('i'); dot.style.background = best.color;
+      lead.replaceChildren(dot, document.createTextNode(best.name + (S.lang === 'ru' ? ' впереди!' : ' oldinda!')));
+      lead.style.display = '';
+    } else lead.style.display = 'none';
+  }
+}
 function sceneRace() {
   bgEl.innerHTML = ''; dimEl.style.opacity = 0;
   fxStart('');
@@ -1070,7 +1144,7 @@ function raceHead(R, lead) {
   const h = el('div', 'rc-head');
   const ti = el('div', 'rc-title');
   ti.append(Object.assign(makeLogo(7, 0), { className: '' }));
-  const tx = el('div'); tx.append(document.createTextNode(S.lang === 'ru' ? 'Гонка самолётов' : 'Samolyot poygasi'), el('small', '', { textContent: R.round === 2 ? (S.lang === 'ru' ? 'ФИНАЛ · ТОП-3' : 'FINAL · TOP-3') : 'UNO AIRWAYS' }));
+  const tx = el('div'); tx.append(document.createTextNode(S.lang === 'ru' ? 'Гонка самолётов' : 'Samolyot poygasi'), el('small', '', { textContent: R.round === 2 ? (S.lang === 'ru' ? 'ФИНАЛ · ТОП-' : 'FINAL · TOP-') + (R.finalN || 3) : 'UNO AIRWAYS' }));
   ti.append(tx);
   h.append(ti);
   if (lead) h.append(lead);
@@ -1100,7 +1174,9 @@ function renderRace() {
         .forEach((s, i) => { const li = el('li'); li.append(el('b', '', { textContent: (i + 1) + '.' }), document.createTextNode(s)); ol.append(li); });
       t.append(ol);
       const chips = el('div', 'rc-chips');
-      R.players.forEach((p) => { const c = el('div', 'rc-chip'); c.innerHTML = planeSvg(p.color); c.append(document.createTextNode(p.name)); chips.append(c); });
+      const many = R.players.length > 24;
+      R.players.slice(many ? -23 : 0).forEach((p) => { const c = el('div', 'rc-chip'); c.innerHTML = planeSvg(p.color); c.append(document.createTextNode(p.name)); chips.append(c); });
+      if (many) chips.prepend(el('div', 'rc-chip rc-total', { textContent: (ru ? 'Пилотов: ' : 'Uchuvchilar: ') + R.players.length }));
       if (!R.players.length) chips.append(el('div', 'rc-chip', { textContent: ru ? 'Ждём пилотов…' : 'Uchuvchilar kutilmoqda…' }));
       t.append(chips);
       w.append(card, t);
@@ -1111,11 +1187,13 @@ function renderRace() {
     if (R.phase === 'countdown' || R.phase === 'race') {
       const lead = el('div', 'rc-lead', { id: 'rcLead' });
       root.append(raceHead(R, lead));
-      const lanes = el('div', 'rc-lanes');
+      const swarm = R.players.length > 12;
+      if (swarm) buildSwarm(root, R);
+      const lanes = swarm ? null : el('div', 'rc-lanes');
       const n = Math.max(1, R.players.length);
       const laneH = Math.min(14, 78 / n);
       const planeH = Math.min(8.5, laneH * 0.78);
-      R.players.forEach((p, i) => {
+      if (!swarm) R.players.forEach((p, i) => {
         const lane = el('div', 'rc-lane'); lane.style.height = laneH + 'vh';
         const nm = el('div', 'rc-name'); const dot = el('i'); dot.style.background = p.color;
         nm.append(dot, el('span', '', { textContent: p.name }), el('b', '', { id: 'rcPct' + i }));
@@ -1130,7 +1208,7 @@ function renderRace() {
         lane.append(nm, tr);
         lanes.append(lane);
       });
-      root.append(lanes);
+      if (lanes) root.append(lanes);
       const cnt = el('div', 'rc-count', { id: 'rcCount' });
       root.append(cnt);
       const upd = () => {
@@ -1152,13 +1230,14 @@ function renderRace() {
       if (S.brand.logo) w.append(Object.assign(el('img', 'rc-win-logo', { src: S.brand.logo })));
       w.append(pl, el('h1', '', { textContent: R.round === 2 ? (ru ? 'Чемпион' : 'Chempion') : (ru ? 'Победитель' : 'G‘olib') }), el('div', 'nm beat-text', { textContent: R.winner || '—' }));
       const res = el('div', 'rc-res');
-      R.results.slice(0, 8).forEach((r, i) => { const d = el('div'); const dot = el('i'); dot.style.background = r.color; d.append(document.createTextNode((i + 1) + '.'), dot, document.createTextNode(r.name)); res.append(d); });
+      R.results.slice(0, 10).forEach((r, i) => { const d = el('div'); const dot = el('i'); dot.style.background = r.color; d.append(document.createTextNode((i + 1) + '.'), dot, document.createTextNode(r.name)); res.append(d); });
       w.append(res);
       root.append(raceHead(R), w);
       return;
     }
   }
   // Har kadr emas, server xabari kelganda (10/s) — samolyotlarni suramiz
+  if ((R.phase === 'countdown' || R.phase === 'race') && document.getElementById('rcSky')) { updateSwarm(R); return; }
   if (R.phase === 'countdown' || R.phase === 'race') {
     let best = null;
     R.players.forEach((p, i) => {

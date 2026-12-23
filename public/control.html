@@ -637,9 +637,9 @@ if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) {
   <div class="group"><div class="gt">Qanday o‘tkaziladi</div>
     <div class="row col"><ol class="steps">
       <li><b>Poygani ochish</b> — zaldagi ekranda QR-kod chiqadi.</li>
-      <li>Mehmonlar skaner qiladi, ism va samolyot rangini tanlaydi (12 kishigacha).</li>
+      <li>Mehmonlar skaner qiladi, ism va samolyot rangini tanlaydi (150 kishigacha).</li>
       <li><b>Start</b> — 3-2-1 dan keyin hamma telefoniga qichqiradi.</li>
-      <li>Birinchi marraga yetgan — g‘olib. Xohlasangiz <b>Final</b>: eng yaxshi uchtasi yana uchadi.</li>
+      <li>Birinchi marraga yetgan — g‘olib. Xohlasangiz <b>Final</b>: eng yaxshilari (top-3, ko‘p o‘yinchida top-10) yana uchadi.</li>
     </ol></div>
   </div>
 </section>
@@ -1562,7 +1562,7 @@ function renderRaceCtl() {
   const st = $('#rcStatus'); st.textContent = RC_PHASE[R.phase] || R.phase; st.className = 'status ' + (R.phase === 'idle' ? '' : R.phase === 'race' || R.phase === 'countdown' ? 'wait' : 'ok');
   $('#rcWarnRow').classList.toggle('hidden', rcInfo.secure !== false);
   $('#rcWarn').textContent = 'Mehmonlar telefonida mikrofon ishlamaydi: poyga sahifasi https emas. Sozlamalar → «Internetdan kirish — Cloudflare» ulangan bo‘lishi kerak.';
-  $('#rcPlayers').textContent = R.players.length;
+  $('#rcPlayers').textContent = R.total != null ? R.total : R.players.length;
   $('#rcRound').textContent = R.phase === 'idle' ? '–' : R.round === 2 ? 'Final' : '1';
   const best = R.phase === 'finish' ? (R.results[0] || null) : R.players.slice().sort((a, b) => b.progress - a.progress)[0];
   $('#rcLeader').textContent = best && (R.phase === 'finish' || best.progress > 0) ? best.name : '–';
@@ -1573,7 +1573,7 @@ function renderRaceCtl() {
   if (R.phase === 'lobby') btns.push(B('🚀 Start!', 'start', 'gold'));
   if (R.phase === 'countdown' || R.phase === 'race') btns.push(B('⏹ Poygani to‘xtatish', 'stop'));
   if (R.phase === 'finish') {
-    if (R.canFinal) btns.push(B('🏆 Final — eng yaxshi uchtasi', 'final', 'gold'));
+    if (R.canFinal) btns.push(B('🏆 Final — eng yaxshi ' + (R.finalN || 3) + ' tasi', 'final', 'gold'));
     btns.push(B('↻ Yana bir poyga (shu uchuvchilar)', 'again', R.canFinal ? '' : 'gold'));
     btns.push(B('＋ Yangi uchuvchilar qo‘shilsin (QR-kod)', 'lobby'));
   }
