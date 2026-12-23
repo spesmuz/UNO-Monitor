@@ -532,13 +532,15 @@ addEventListener('resize', fxResize); fxResize();
 function fxStart(mode) {
   if (isPreview) mode = ''; // pultdagi kichik ekranda zarrachalar yo'q — telefon qotmasin
   if (fx.mode === mode) return;
-  fx.mode = mode; fx.parts = [];
+  fx.mode = mode; fx.parts = []; if (mode !== 'fireworks') fx.big = false;
+  fx.canvas.style.zIndex = fx.big ? 5 : ''; // poyga g'olibi: mushaklar samolyot va osmon USTIDA
   if (!mode) { fx.ctx.clearRect(0, 0, fx.canvas.width, fx.canvas.height); return; }
   const W = fx.canvas.width, H = fx.canvas.height;
   const n = { dust: 90, confetti: 140, sparkle: 110, balloons: 16, fireworks: 0 }[mode];
   for (let i = 0; i < n; i++) fx.parts.push(newPart(mode, W, H, true));
 }
 const CONF = ['#ffd166', '#ffffff', '#ff5d8f', '#4fc3f7', '#7bd88f', '#ffb347', '#c792ea'];
+const FW = ['#ffd23f', '#ff2d55', '#ff7a00', '#ffffff', '#b14cff', '#00e07a', '#ff4fd8', '#fff200'];
 const BAL = ['#ff5d8f', '#ffd166', '#4fc3f7', '#c792ea', '#7bd88f', '#ff8a5c', '#f5f5f5'];
 function newPart(mode, W, H, initial) {
   const r = Math.random;
@@ -553,17 +555,35 @@ function fxLoop() {
     c.clearRect(0, 0, W, H);
     if (fx.mode === 'fireworks') {
       // Mushaklar: tasodifiy joyda portlash, uchqunlar og'irlik bilan tushadi va so'nadi
-      if (Math.random() < 0.035 && fx.parts.length < 900) {
-        const cx = W * (0.15 + Math.random() * 0.7), cy = H * (0.12 + Math.random() * 0.4), col = CONF[(Math.random() * CONF.length) | 0];
-        for (let k = 0; k < 70; k++) { const a = (k / 70) * 6.283, sp = 2 + Math.random() * 3.5; fx.parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, c: col }); }
+      // Pastdan raketa ko'tariladi, tepada portlaydi; ba'zan ikkitasi birdan
+      const k0 = H / 1080;
+      if (Math.random() < (fx.big ? 0.07 : 0.035) && fx.parts.length < 2400) {
+        const n = fx.big && Math.random() < 0.35 ? 2 : 1;
+        for (let j = 0; j < n; j++) fx.parts.push({ rocket: 1, x: W * (0.1 + Math.random() * 0.8), y: H + 10, vx: (Math.random() - 0.5) * 1.5, vy: -(11 + Math.random() * 4) * k0, ty: H * (0.12 + Math.random() * 0.38), life: 1, c: (fx.big ? FW : CONF)[(Math.random() * (fx.big ? FW : CONF).length) | 0] });
       }
-      c.globalCompositeOperation = 'lighter';
+      c.globalCompositeOperation = fx.big ? 'source-over' : 'lighter'; // yorug' osmonda ranglar oqarib ketmasin
+      const born = [];
       fx.parts = fx.parts.filter((p) => {
-        p.vy += 0.045; p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx; p.y += p.vy; p.life -= 0.012;
+        if (p.rocket) {
+          p.x += p.vx; p.y += p.vy; p.vy *= 0.992;
+          c.globalAlpha = 0.9; c.fillStyle = '#fff3c4'; c.beginPath(); c.arc(p.x, p.y, 2.6 * k0 + 1, 0, 6.283); c.fill();
+          c.globalAlpha = 0.35; c.fillRect(p.x - 1, p.y, 2, 28 * k0);
+          if (p.y > p.ty) return true;
+          // Portlash: 2 xil rang, katta halqa
+          const c2 = (fx.big ? FW : CONF)[(Math.random() * (fx.big ? FW : CONF).length) | 0], m = fx.big ? 110 : 70, pw = (fx.big ? 5 : 3.5) * k0;
+          for (let q = 0; q < m; q++) { const a = (q / m) * 6.283, sp = (1.5 + Math.random() * pw); born.push({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, c: q % 3 ? p.c : c2, s: (fx.big ? 3.6 + Math.random() * 2.6 : 2 + Math.random() * 1.6) * k0 + 0.6 }); }
+          born.push({ flash: 1, x: p.x, y: p.y, life: 1 });
+          return false;
+        }
+        if (p.flash) { p.life -= 0.08; if (p.life <= 0) return false;
+          const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, 160 * k0); g.addColorStop(0, `rgba(255,240,200,${p.life * 0.55})`); g.addColorStop(1, 'rgba(255,240,200,0)');
+          c.globalAlpha = 1; c.fillStyle = g; c.fillRect(p.x - 160 * k0, p.y - 160 * k0, 320 * k0, 320 * k0); return true; }
+        p.vy += 0.045 * k0; p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx; p.y += p.vy; p.life -= 0.011;
         if (p.life <= 0) return false;
-        c.globalAlpha = p.life; c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, 2.2, 0, 6.283); c.fill();
+        c.globalAlpha = p.life * (0.75 + Math.random() * 0.25); c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, p.s || 2.2, 0, 6.283); c.fill();
         return true;
       });
+      fx.parts.push(...born);
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
     for (let i = 0; i < (fx.mode === 'fireworks' ? 0 : fx.parts.length); i++) {
@@ -1246,7 +1266,7 @@ function renderRace() {
     raceKey = key;
     clearInterval(raceTick);
     [...root.querySelectorAll(':scope > :not(.rc-cloud):not(.rc-bgl)')].forEach((n) => n.remove());
-    fxStart(R.phase === 'finish' ? 'confetti' : '');
+    fx.big = R.phase === 'finish'; fxStart(R.phase === 'finish' ? 'fireworks' : '');
 
     if (R.phase === 'lobby' || R.phase === 'idle') {
       const w = el('div', 'rc-lobby fade-in');
