@@ -132,9 +132,22 @@
   .rc-cnt-logo { width:16vh; height:16vh; border-radius:50%; object-fit:cover; margin-bottom:3vh; box-shadow:0 0 0 .4vh #e2c98a, 0 0 5vh rgba(226,201,138,.5); }
   .rc-win-logo { position:absolute; left:50%; top:50%; width:80vh; height:80vh; margin:-40vh 0 0 -40vh; border-radius:50%; object-fit:cover; opacity:.09; filter:saturate(.6); pointer-events:none; }
   .rc-lanes { overflow:visible; }
-  .rc-sky { position:absolute; left:3vw; right:26vw; top:15vh; bottom:5vh; z-index:1; border-top:.25vh dashed rgba(201,212,236,.2); border-bottom:.25vh dashed rgba(201,212,236,.2); }
-  .rc-sp { top:auto; transition:transform .14s linear; }
-  .rc-tag { position:absolute; left:0; padding:.3vh 1.2vh; border-radius:999px; background:rgba(4,10,26,.82); border:.25vh solid #fff; font:800 2vh "Montserrat", Arial, sans-serif; color:#fff; white-space:nowrap; z-index:3; transition:transform .14s linear; display:none; }
+  .rc-grid { position:absolute; left:3vw; right:26vw; top:15vh; bottom:5vh; z-index:1; display:grid; column-gap:2.2vw; align-content:center; }
+  .rc-grid.wide { right:3vw; }
+  .rc-col { display:flex; flex-direction:column; justify-content:flex-start; }
+  .rc-gl { position:relative; display:flex; align-items:center; border-bottom:1px dashed rgba(201,212,236,.16); }
+  .rc-gn { flex:0 0 auto; display:flex; align-items:center; gap:.7vh; padding-right:.8vh; font-weight:700; font-family:"Montserrat", Arial, sans-serif; color:#fff; overflow:hidden; white-space:nowrap; }
+  .rc-gn i { flex:0 0 auto; border-radius:50%; } .rc-gn span { overflow:hidden; text-overflow:ellipsis; }
+  .rc-gl .rc-finish { width:.8vh; background:repeating-linear-gradient(180deg, #f7e6b4 0 .8vh, #1b140a .8vh 1.6vh); }
+  .rc-lead .rc-lk { color:var(--gold2); margin-right:.8vh; }
+  .rc-brand { display:flex; align-items:center; gap:1.6vh; }
+  .rc-brand-logo { width:7vh; height:7vh; border-radius:50%; object-fit:cover; box-shadow:0 0 0 .3vh rgba(226,201,138,.8), 0 0 3vh rgba(226,201,138,.35); }
+  .rc-brand-tx b { display:block; font:600 4.6vh/1 "Cormorant Garamond", Georgia, serif; letter-spacing:.12em; color:var(--gold2); }
+  .rc-brand-tx small { display:block; margin-top:.6vh; font:600 1.3vh "Montserrat", Arial, sans-serif; letter-spacing:.32em; color:var(--gold); }
+  .rc-brand.big .rc-brand-logo { width:10vh; height:10vh; } .rc-brand.big .rc-brand-tx b { font-size:6vh; } .rc-brand.big .rc-brand-tx small { font-size:1.6vh; }
+  .rc-corner { position:absolute; left:4vw; top:4vh; z-index:3; }
+  .rc-title { white-space:nowrap; }
+  .rc-sep { width:1px; height:7vh; background:rgba(226,201,138,.35); margin:0 1vh; }
   .rc-board { position:absolute; right:2vw; width:22vw; top:15vh; bottom:5vh; z-index:2; padding:2vh 1.6vw; border-radius:2vh; background:rgba(4,10,26,.55); border:1px solid rgba(226,201,138,.35); display:flex; flex-direction:column; }
   .rc-bt { font:800 3vh "Montserrat", Arial, sans-serif; color:var(--gold2); letter-spacing:.15em; margin-bottom:1.5vh; }
   .rc-bl { flex:1; display:flex; flex-direction:column; gap:.9vh; }
@@ -1065,52 +1078,57 @@ function planeSvg(color) {
     (logo ? '<clipPath id="' + id + '"><circle cx="52" cy="21.2" r="6.6"/></clipPath><circle cx="52" cy="21.2" r="7.4" fill="#e2c98a"/><image href="' + logo + '" x="45.4" y="14.6" width="13.2" height="13.2" clip-path="url(#' + id + ')" preserveAspectRatio="xMidYMid slice"/>'
       : '<text x="52" y="27.6" font-size="4.2" font-weight="800" font-family="Arial" fill="#fff" text-anchor="middle" letter-spacing=".6">UNO</text>') + '</svg>';
 }
-// 12 dan ortiq uchuvchi (100+ gacha): hamma samolyot bitta osmonda, yonda top-10 jadvali
+// 12 dan ortiq uchuvchi: har biriga o'z yo'lagi va o'z samolyoti. Yo'laklar soni = o'yinchilar soni;
+// sig'masa ustunlarga bo'linadi (25 tadan): 18 → 1 ustun, 50 → 2, 100 → 4, 150 → 6
+function raceGrid(n) {
+  const cols = Math.max(1, Math.ceil(n / 25));
+  const rows = Math.ceil(n / cols);
+  return { cols, rows, board: cols <= 2 };
+}
 function buildSwarm(root, R) {
   const n = R.players.length;
-  const rows = Math.min(n, 24);
-  const sky = el('div', 'rc-sky', { id: 'rcSky' });
-  sky.append(el('div', 'rc-finish'));
-  if (S.brand.logo) sky.append(Object.assign(el('img', 'rc-goal', { src: S.brand.logo })));
-  const ph = Math.max(2.6, Math.min(5.5, (76 / rows) * 1.05)); // samolyot balandligi, vh
-  R.players.forEach((p, i) => {
-    const row = i % rows, col = Math.floor(i / rows);
-    const pl = el('div', 'rc-plane rc-sp', { id: 'rcPl' + i });
-    pl.style.height = ph + 'vh'; pl.style.width = (ph * 100 / 44) + 'vh';
-    // Bir qatordagi samolyotlar biroz pastroq-balandroq — ustma-ust tushmasin
-    pl.style.top = `calc(${((row + 0.5) / rows) * 100}% + ${(col % 2 ? 1 : -1) * Math.min(col, 3) * 0.35}vh)`;
-    pl.style.marginTop = (-ph / 2) + 'vh';
-    pl.innerHTML = planeSvg(p.color);
-    sky.append(pl);
-  });
-  for (let k = 0; k < 5; k++) sky.append(el('div', 'rc-tag', { id: 'rcTag' + k }));
-  const board = el('div', 'rc-board');
-  board.append(el('div', 'rc-bt', { textContent: 'TOP-10' }), el('div', 'rc-bl', { id: 'rcBoard' }), el('div', 'rc-bn', { textContent: (S.lang === 'ru' ? 'Пилотов: ' : 'Uchuvchilar: ') + n }));
-  root.append(sky, board);
+  const g = raceGrid(n);
+  const grid = el('div', 'rc-grid' + (g.board ? '' : ' wide'), { id: 'rcSky' });
+  grid.style.gridTemplateColumns = `repeat(${g.cols}, 1fr)`;
+  const laneH = 78 / g.rows;                                   // vh
+  const ph = Math.min(5.2, laneH * 0.86);                       // samolyot balandligi
+  const fs = Math.max(1.25, Math.min(2.4, laneH * 0.5));        // ism shrifti
+  const nameW = g.cols >= 3 ? 10 : g.cols === 2 ? 13 : 18;      // ism ustuni kengligi, vh
+  for (let c = 0; c < g.cols; c++) {
+    const col = el('div', 'rc-col');
+    for (let r = 0; r < g.rows; r++) {
+      const i = c * g.rows + r;
+      const p = R.players[i];
+      const lane = el('div', 'rc-gl'); lane.style.height = laneH + 'vh';
+      if (p) {
+        const nm = el('div', 'rc-gn'); nm.style.flexBasis = nameW + 'vh'; nm.style.fontSize = fs + 'vh';
+        const dot = el('i'); dot.style.background = p.color; dot.style.width = dot.style.height = Math.min(1.6, fs * 0.7) + 'vh';
+        nm.append(dot, el('span', '', { textContent: p.name }));
+        const tr = el('div', 'rc-track'); tr.append(el('div', 'rc-finish'));
+        const pl = el('div', 'rc-plane', { id: 'rcPl' + i });
+        pl.style.height = ph + 'vh'; pl.style.width = (ph * 100 / 44) + 'vh'; pl.style.marginTop = (-ph / 2) + 'vh';
+        pl.innerHTML = planeSvg(p.color);
+        tr.append(pl);
+        lane.append(nm, tr);
+      }
+      col.append(lane);
+    }
+    grid.append(col);
+  }
+  root.append(grid);
+  if (g.board) {
+    const board = el('div', 'rc-board');
+    board.append(el('div', 'rc-bt', { textContent: 'TOP-10' }), el('div', 'rc-bl', { id: 'rcBoard' }), el('div', 'rc-bn', { textContent: (S.lang === 'ru' ? 'Пилотов: ' : 'Uchuvchilar: ') + n }));
+    root.append(board);
+  }
 }
 function updateSwarm(R) {
-  const sky = document.getElementById('rcSky'); if (!sky) return;
-  const W = sky.clientWidth;
   const order = R.players.map((p, i) => [p, i]).sort((a, b) => b[0].progress - a[0].progress);
-  const pw = (document.getElementById('rcPl0') || {}).offsetWidth || 40;
   R.players.forEach((p, i) => {
     const pl = document.getElementById('rcPl' + i); if (!pl) return;
-    pl.style.transform = `translateX(${Math.max(0, (W - pw - 6) * p.progress / 100)}px)`;
+    const max = pl.parentNode.clientWidth - pl.offsetWidth - 4;
+    pl.style.transform = `translateX(${Math.max(0, max * p.progress / 100)}px)`;
   });
-  // Eng oldingi 5 ta samolyot yonida ism
-  for (let k = 0; k < 5; k++) {
-    const tag = document.getElementById('rcTag' + k); const it = order[k];
-    if (!tag) continue;
-    if (!it || R.phase !== 'race' || it[0].progress < 1) { tag.style.display = 'none'; continue; }
-    const pl = document.getElementById('rcPl' + it[1]);
-    tag.style.display = 'block';
-    tag.textContent = (k + 1) + '. ' + it[0].name;
-    tag.style.borderColor = it[0].color;
-    tag.style.top = pl.style.top;
-    // Ism samolyot burnining oldida (oldinda bo'sh osmon) — marraga yaqinlashganda chap tomonga o'tadi
-    const x = Math.max(0, (W - pw - 6) * it[0].progress / 100);
-    tag.style.transform = x + pw + 160 < W ? `translateX(${x + pw + 6}px) translateY(-50%)` : `translateX(${x - 6}px) translate(-100%, -50%)`;
-  }
   const b = document.getElementById('rcBoard');
   if (b) b.replaceChildren(...order.slice(0, 10).map(([p], k) => {
     const r = el('div', 'rc-br'); const dot = el('i'); dot.style.background = p.color;
@@ -1118,14 +1136,24 @@ function updateSwarm(R) {
     r.append(el('b', '', { textContent: k + 1 }), dot, el('span', '', { textContent: p.name }), el('em', '', { textContent: Math.round(p.progress) + '%' }), bar);
     return r;
   }));
-  const lead = document.getElementById('rcLead'); const best = order[0] && order[0][0];
-  if (lead) {
-    if (R.phase === 'race' && best && best.progress > 1) {
-      const dot = el('i'); dot.style.background = best.color;
-      lead.replaceChildren(dot, document.createTextNode(best.name + (S.lang === 'ru' ? ' впереди!' : ' oldinda!')));
-      lead.style.display = '';
-    } else lead.style.display = 'none';
-  }
+  // Yuqorida: TOP-10 jadvali bo'lmasa (ko'p o'yinchi) — oldingi uchtasi, bo'lsa — yetakchi
+  const lead = document.getElementById('rcLead');
+  if (!lead) return;
+  const best = order[0] && order[0][0];
+  if (R.phase !== 'race' || !best || best.progress <= 1) { lead.style.display = 'none'; return; }
+  lead.style.display = '';
+  const dot = el('i'); dot.style.background = best.color;
+  lead.replaceChildren(dot, document.createTextNode(best.name + (S.lang === 'ru' ? ' впереди!' : ' oldinda!')));
+}
+
+// Yuqori chap burchak: UNO logotipi + UNO yozuvi
+function raceBrand(big) {
+  const w = el('div', 'rc-brand' + (big ? ' big' : ''));
+  if (S.brand.logo) w.append(Object.assign(el('img', 'rc-brand-logo', { src: S.brand.logo })));
+  const tx = el('div', 'rc-brand-tx');
+  tx.append(el('b', '', { textContent: S.brand.name || 'UNO' }), el('small', '', { textContent: S.brand.subtitle || 'AIRWAYS RESTAURANT' }));
+  w.append(tx);
+  return w;
 }
 function sceneRace() {
   bgEl.innerHTML = ''; dimEl.style.opacity = 0;
@@ -1143,7 +1171,7 @@ function sceneRace() {
 function raceHead(R, lead) {
   const h = el('div', 'rc-head');
   const ti = el('div', 'rc-title');
-  ti.append(Object.assign(makeLogo(7, 0), { className: '' }));
+  ti.append(raceBrand(false), el('div', 'rc-sep'));
   const tx = el('div'); tx.append(document.createTextNode(S.lang === 'ru' ? 'Гонка самолётов' : 'Samolyot poygasi'), el('small', '', { textContent: R.round === 2 ? (S.lang === 'ru' ? 'ФИНАЛ · ТОП-' : 'FINAL · TOP-') + (R.finalN || 3) : 'UNO AIRWAYS' }));
   ti.append(tx);
   h.append(ti);
@@ -1174,13 +1202,14 @@ function renderRace() {
         .forEach((s, i) => { const li = el('li'); li.append(el('b', '', { textContent: (i + 1) + '.' }), document.createTextNode(s)); ol.append(li); });
       t.append(ol);
       const chips = el('div', 'rc-chips');
-      const many = R.players.length > 24;
-      R.players.slice(many ? -23 : 0).forEach((p) => { const c = el('div', 'rc-chip'); c.innerHTML = planeSvg(p.color); c.append(document.createTextNode(p.name)); chips.append(c); });
+      const many = R.players.length > 16;
+      R.players.slice(many ? -15 : 0).forEach((p) => { const c = el('div', 'rc-chip'); c.innerHTML = planeSvg(p.color); c.append(document.createTextNode(p.name)); chips.append(c); });
       if (many) chips.prepend(el('div', 'rc-chip rc-total', { textContent: (ru ? 'Пилотов: ' : 'Uchuvchilar: ') + R.players.length }));
       if (!R.players.length) chips.append(el('div', 'rc-chip', { textContent: ru ? 'Ждём пилотов…' : 'Uchuvchilar kutilmoqda…' }));
       t.append(chips);
       w.append(card, t);
-      root.append(Object.assign(makeLogo(10, 0), { className: 'corner-logo beat-logo' }), w);
+      const corner = raceBrand(true); corner.classList.add('rc-corner');
+      root.append(corner, w);
       return;
     }
 
