@@ -20,11 +20,11 @@ const MAX_PLAYERS = 150; // ranglar takrorlanishi mumkin — ekranda ism bilan a
 const finalSize = (n) => (n > 12 ? 10 : 3); // finalga: ko'p o'yinchi bo'lsa top-10, oz bo'lsa top-3
 const TICK = 100;            // ms
 const COUNTDOWN = 3500;      // 3-2-1 + "Qichqiring!"
-const MAX_RACE = 180 * 1000; // hech kim yetib bormasa ham 3 daqiqada tugaydi
+const MAX_RACE = 360 * 1000; // hech kim yetib bormasa ham 6 daqiqada tugaydi
 const STALE = 1200;          // telefondan shuncha vaqt xabar kelmasa — ovoz 0
 
 function createRace({ onChange, onTick }) {
-  const st = { phase: 'idle', mode: 'plane', round: 1, game: 0, seconds: 40, startAt: 0, endedAt: 0, winner: '' };
+  const st = { phase: 'idle', mode: 'plane', round: 1, game: 0, seconds: 80, startAt: 0, endedAt: 0, winner: '' };
   let players = {}; // gid -> { name, color, progress, level, lastAt, finishedAt, out }
   let timer = null;
   let results = [];
@@ -83,7 +83,7 @@ function createRace({ onChange, onTick }) {
     COLORS,
     get phase() { return st.phase; },
     control(action, opts = {}) {
-            if (opts.seconds) st.seconds = Math.max(10, Math.min(90, Number(opts.seconds) || 40));
+            if (opts.seconds) st.seconds = Math.max(10, Math.min(180, Number(opts.seconds) || 80));
       if (action === 'open') {
         clearInterval(timer); timer = null;
         players = {}; results = [];
