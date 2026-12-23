@@ -97,6 +97,21 @@ function setState(j) {
   S = j; render();
 }
 
+// ---------- Fonarik ruxsati: o'yin OLDIDAN so'raladi (g'olib bo'lganda qayta so'ralmasin) ----------
+// iPhone brauzerida fonarikni boshqarib bo'lmaydi — u yerda kamera umuman so'ralmaydi.
+var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+var torchOk = false;
+function torchPrep() {
+  if (IOS || torchOk || !navigator.mediaDevices) return;
+  try { if (localStorage.getItem('unoTorch') === 'no') return; } catch (e) {}
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } }).then(function (st) {
+    var tr = st.getVideoTracks()[0], caps = tr && tr.getCapabilities ? tr.getCapabilities() : {};
+    torchOk = !!caps.torch;
+    st.getTracks().forEach(function (x) { x.stop(); });          // kamerani darhol o'chiramiz — faqat ruxsat kerak edi
+    if (!torchOk) try { localStorage.setItem('unoTorch', 'no'); } catch (e) {}
+  }).catch(function () { try { localStorage.setItem('unoTorch', 'no'); } catch (e) {} });
+}
+
 // ---------- Mikrofon: ovoz balandligi (0..1) ----------
 var mic = { ctx: null, an: null, buf: null, stream: null, hist: [], floor: -60, frozen: false, level: 0, acc: 0, n: 0, err: '' };
 function micStart() {
@@ -109,6 +124,7 @@ function micStart() {
   return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
     .then(function (stream) {
       mic.stream = stream;
+      setTimeout(torchPrep, 400);
       var src = mic.ctx.createMediaStreamSource(stream);
       mic.an = mic.ctx.createAnalyser(); mic.an.fftSize = 1024;
       mic.buf = new Float32Array(mic.an.fftSize);
@@ -181,7 +197,7 @@ function render() {
       '<input id="name" maxlength="16" placeholder="Ismingiz" autocomplete="given-name" value="' + esc(savedName) + '">' +
       '<div class="lbl">Samolyotingiz rangini tanlang</div><div class="colors" id="colors"></div>' +
       '<button class="btn" id="join">🎤 Mikrofonni yoqib, qo‘shilish</button><div class="err" id="err"></div>' +
-      '<p class="hint">Telefon mikrofonga ruxsat so‘raydi — «Ruxsat berish»ni bosing.</p>';
+      '<p class="hint">' + (IOS ? 'Telefon mikrofonga ruxsat so‘raydi — «Ruxsat berish»ni bosing.' : 'Telefon mikrofon va kameraga (g‘olib fonarigi uchun) ruxsat so‘raydi — ikkalasiga ham «Ruxsat berish»ni bosing.') + '</p>';
     var box = $('#colors');
     S.colors.forEach(function (c) {
       var b = document.createElement('button');
@@ -277,7 +293,7 @@ function celebrate(name) {
   function buzz() { try { navigator.vibrate && navigator.vibrate([400, 120, 400, 120, 800, 200, 200, 100, 200, 100, 200]); } catch (e) {} }
   buzz(); timers.push(setInterval(buzz, 3200));
   // Fonarik (orqa kamera chirog'i; Android Chrome'da ishlaydi)
-  try {
+  if (torchOk) try {
     navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } }).then(function (st) {
       var tr = st.getVideoTracks()[0]; torch = st;
       var caps = tr.getCapabilities ? tr.getCapabilities() : {};
