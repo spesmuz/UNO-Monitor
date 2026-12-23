@@ -3,6 +3,7 @@
 'use strict';
 
 const COLORS = [
+  { id: 'black', name: 'Qora', hex: '#454b57' },
   { id: 'red', name: 'Qizil', hex: '#e5484d' },
   { id: 'blue', name: 'Ko‘k', hex: '#3e8bf5' },
   { id: 'yellow', name: 'Sariq', hex: '#f5c531' },

@@ -58,52 +58,13 @@ var savedName = ''; try { savedName = localStorage.getItem('unoRaceName') || loc
 // UNO samolyotchasi (yon tomondan), rangi o'yinchiniki
 var planeSeq = 0;
 function planeSvg(color) {
-  // Qora yaltiroq biznes-jet (yon tomondan), oltin chiziq, dumda UNO logotipi. O'yinchi rangi: qanot uchi, dum va korpus chizig'i
+  // Haqiqiy biznes-jet (rasm) o'yinchi rangida + dumda UNO logotipi
   var logo = S && S.logo, id = 'pl' + (++planeSeq);
-  var G = 'url(#' + id + 'k)', GOLD = '#e2c98a';
-  var win = '';
-  for (var x = 57; x <= 75; x += 4.4) win += '<ellipse cx="' + x.toFixed(1) + '" cy="18.7" rx="1.05" ry="1.3" fill="url(#' + id + 'g)" stroke="#c9d0d9" stroke-width=".28"/>';
-  return '<svg viewBox="0 0 100 44" xmlns="http://www.w3.org/2000/svg"><defs>' +
-    '<linearGradient id="' + id + 'k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6472"/><stop offset=".14" stop-color="#1d222b"/><stop offset=".4" stop-color="#07090d"/><stop offset=".66" stop-color="#0d1117"/><stop offset=".86" stop-color="#36414f"/><stop offset="1" stop-color="#141820"/></linearGradient>' +
-    '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3f8"/><stop offset="1" stop-color="#7d8898"/></linearGradient>' +
-    '<linearGradient id="' + id + 'c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a828e"/><stop offset=".5" stop-color="#f4f6f8"/><stop offset="1" stop-color="#8a929e"/></linearGradient>' +
-    '<linearGradient id="' + id + 'v" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3a52"/><stop offset=".55" stop-color="#0b1422"/><stop offset="1" stop-color="#3b5272"/></linearGradient>' +
-    '</defs>' +
-    // uzoqdagi qanot va uning yuqoriga qayrilgan uchi (winglet)
-    '<path d="M51.5 16 L60.5 16 L55 11.6 Z" fill="#1a1f27"/>' +
-    '<path d="M55 11.6 L52.6 5.2 Q52.4 4.6 53 4.9 L57.2 11.4 Z" fill="' + G + '" stroke="rgba(200,210,225,.35)" stroke-width=".2"/>' +
-    // T-dum
-    '<path d="M13 17 L6.4 4 Q5.9 3 7.1 3 L11.2 3 Q12.6 3 13.6 4.2 L26 16.2 Z" fill="' + G + '" stroke="rgba(200,210,225,.4)" stroke-width=".22"/>' +
-    '<clipPath id="' + id + 't"><path d="M13 17 L6.4 4 Q5.9 3 7.1 3 L11.2 3 Q12.6 3 13.6 4.2 L26 16.2 Z"/></clipPath>' +
-    '<g clip-path="url(#' + id + 't)"><path d="M6 9 L24 15.4 L23 16.6 L6 10.9 Z" fill="' + GOLD + '"/><path d="M6 11.6 L21.6 16.6 L20 17.6 L6 13.6 Z" fill="' + color + '"/></g>' +
-    '<path d="M3.2 3.6 L14.6 2.5 Q16.6 2.5 16.1 3.3 L13.8 4.3 L4 4.6 Q2.6 4.3 3.2 3.6 Z" fill="' + G + '" stroke="rgba(200,210,225,.45)" stroke-width=".2"/>' +
-    // korpus
-    '<path d="M8 19.6 C8.5 17 12 15.8 20 15.4 L70 15.2 C82 15.3 90 17 96 19.4 Q99.6 20.8 99.4 21.4 Q98.6 22.2 95 22.8 C88 24.4 80 25.4 70 25.4 L24 25.4 C15 25.2 9.5 23.6 8.4 21.8 Z" fill="' + G + '" stroke="rgba(200,210,225,.45)" stroke-width=".22"/>' +
-    '<path d="M21 15.95 L80 16" stroke="#fff" stroke-width=".55" stroke-linecap="round" opacity=".55"/>' +
-    '<path d="M30 24.2 L78 24" stroke="#9fb6d4" stroke-width=".5" stroke-linecap="round" opacity=".35"/>' +
-    // oltin va rangli chiziqlar
-    '<path d="M8.6 21.3 C30 21.6 60 21.4 84 20.6 C89 20.4 93.5 20.3 97.6 20.6" fill="none" stroke="' + GOLD + '" stroke-width=".42"/>' +
-    '<path d="M8.9 22.4 C30 22.8 60 22.6 84 21.8 C88.5 21.6 92.5 21.6 96 21.9" fill="none" stroke="' + color + '" stroke-width=".9"/>' +
-    win +
-    // kabina oynasi (kumush ramka)
-    '<path d="M84 17.4 L91.6 17.9 Q94 18.6 95 19.6 L86 19.9 Q84.4 19.9 84 18.8 Z" fill="url(#' + id + 'v)" stroke="#c9d0d9" stroke-width=".35"/>' +
-    '<path d="M88.6 17.8 L88.2 19.8" stroke="#c9d0d9" stroke-width=".3"/>' +
-    '<path d="M85.2 18 L87.6 18.1 L85.6 19.4 Z" fill="#fff" opacity=".28"/>' +
-    '<text x="44" y="20.2" font-size="1.9" font-weight="700" font-family="Arial" fill="' + GOLD + '" text-anchor="middle" letter-spacing=".5">UNO AIRWAYS</text>' +
-    // dum yonidagi dvigatel, xrom halqa
-    '<path d="M24 16.8 L30 16.8 L28.6 18.6 L25 18.6 Z" fill="#0d1016"/>' +
-    '<path d="M15.4 13.7 L13.4 14 L13.4 14.9 L15.4 15.2 Z" fill="#59616e"/>' +
-    '<path d="M18 11.8 L31.5 11.6 Q35 11.8 35 14.4 Q35 17 31.5 17.2 L18 17 Q15.6 16.8 15.4 14.4 Q15.6 12 18 11.8 Z" fill="' + G + '" stroke="rgba(200,210,225,.45)" stroke-width=".22"/>' +
-    '<path d="M18.4 12.3 L31.4 12.1" stroke="#fff" stroke-width=".4" opacity=".55"/>' +
-    '<ellipse cx="34.5" cy="14.4" rx=".95" ry="2.75" fill="#05070a" stroke="url(#' + id + 'c)" stroke-width=".7"/>' +
-    '<text x="23.8" y="15.3" font-size="2.3" font-weight="800" font-family="Arial" fill="' + GOLD + '" text-anchor="middle" letter-spacing=".3">UNO</text>' +
-    // yaqin qanot: kumush oldingi qirra, rangli uch
-    '<path d="M44 23.4 L60.5 23.4 L42 37.6 Q41 38.4 39.6 38.4 L36.4 38.4 Z" fill="' + G + '" stroke="rgba(200,210,225,.4)" stroke-width=".22"/>' +
-    '<path d="M60.5 23.4 L40.2 38.3" stroke="#b9c2ce" stroke-width=".45" opacity=".85"/>' +
-    '<path d="M36.4 38.4 L39.6 38.4 L35.2 42.6 Q34.6 43.2 34.2 42.6 Z" fill="' + color + '"/>' +
-    // dumdagi logotip
-    (logo ? '<clipPath id="' + id + 'l"><circle cx="13.2" cy="7.6" r="2.45"/></clipPath><circle cx="13.2" cy="7.6" r="2.85" fill="' + GOLD + '"/><image href="' + esc(logo) + '" x="10.75" y="5.15" width="4.9" height="4.9" clip-path="url(#' + id + 'l)" preserveAspectRatio="xMidYMid slice"/>'
-      : '<text x="13.4" y="9" font-size="3.4" font-weight="900" font-family="Arial" fill="' + GOLD + '" text-anchor="middle">U</text>') +
+  return '<svg viewBox="0 0 1400 333" xmlns="http://www.w3.org/2000/svg">' +
+    '<image href="/race-jet-' + String(color || '#454b57').replace('#', '').toLowerCase() + '.webp" x="0" y="0" width="1400" height="333"/>' +
+    '<circle cx="254" cy="104" r="42" fill="#0b0d12" stroke="#e2c98a" stroke-width="7"/>' +
+    (logo ? '<clipPath id="' + id + 'l"><circle cx="254" cy="104" r="35"/></clipPath><image href="' + esc(logo) + '" x="219" y="69" width="70" height="70" clip-path="url(#' + id + 'l)" preserveAspectRatio="xMidYMid slice"/>'
+      : '<text x="254" y="122" font-size="52" font-weight="900" font-family="Arial" fill="#e2c98a" text-anchor="middle">U</text>') +
     '</svg>';
 }
 function colorHex(id) { var c = (S && S.colors || []).filter(function (x) { return x.id === id; })[0]; return c ? c.hex : '#e2c98a'; }

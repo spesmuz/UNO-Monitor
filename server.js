@@ -17,7 +17,7 @@ const { createQuiz } = require('./quiz');
 const { createRace } = require('./race');
 const { launchWindows } = require('./launcher');
 
-const VERSION = '2026.12.23-9'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.23-10'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -391,7 +391,7 @@ const PUBLIC_PATHS = new Set(['/guest', '/api/guest/info', '/api/guest/mine', '/
   '/live', '/api/live/events', '/api/live/begin', '/api/live/end', '/api/live/signal', '/api/live/fit', '/api/live/ice',
   '/quiz', '/api/quiz/events', '/api/quiz/state', '/api/quiz/join', '/api/quiz/answer',
   '/race', '/api/race/state', '/api/race/join', '/api/race/level', '/api/race/leave']); // jonli efir yo'llari kalit bilan tekshiriladi
-const allowedFromInternet = (p, req) => viaRemotePanel(req) || PUBLIC_PATHS.has(p) || p.startsWith('/uploads/guests/') || (!!state.brand.logo && p === state.brand.logo); // logotip — poyga sahifasi uchun
+const allowedFromInternet = (p, req) => viaRemotePanel(req) || PUBLIC_PATHS.has(p) || p.startsWith('/uploads/guests/') || /^\/race-jet-[0-9a-f]{6}\.webp$/.test(p) || (!!state.brand.logo && p === state.brand.logo); // logotip — poyga sahifasi uchun
 
 // ---- ngrok'ni kompyuterning o'zida, brauzersiz sozlash (ngrok-sozlash.bat → ngrok.txt) ----
 const NGROK_FILE = path.join(ROOT, 'ngrok.txt');

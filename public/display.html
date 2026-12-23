@@ -85,7 +85,10 @@
   .mini-qr span { font:600 2.4vh "Montserrat", Arial, sans-serif; color:var(--gold2); max-width:20vh; line-height:1.3; }
 
   /* UNO Samolyot poygasi */
-  .rc { position:absolute; inset:0; overflow:hidden; background:linear-gradient(180deg, #072056 0%, #0f3f8f 22%, #2b74c9 48%, #6aaee8 70%, #b9dcf6 86%, #eaf5fd 100%); }
+  .rc { position:absolute; inset:0; overflow:hidden; background:#4f8fd4; }
+  .rc-pano { position:absolute; left:0; top:0; height:100%; width:711.2vh; background:url(/race-sky.jpg) repeat-x 0 0 / 355.6vh 100%; animation:rcPano 200s linear infinite; will-change:transform; pointer-events:none; z-index:0; }
+  .rc-pano.fg { background-image:url(/race-clouds.webp); animation-duration:70s; z-index:0; opacity:.95; }
+  @keyframes rcPano { from { transform:translateX(0); } to { transform:translateX(-355.6vh); } }
   .rc-sun { position:absolute; right:12vw; top:-14vh; width:62vh; height:62vh; border-radius:50%; background:radial-gradient(closest-side, rgba(255,252,236,.95), rgba(255,241,200,.55) 22%, rgba(255,230,170,.18) 50%, rgba(255,230,170,0) 100%); pointer-events:none; }
   .rc-sea { position:absolute; left:0; bottom:-4vh; width:200vw; height:24vh; opacity:.92; background-repeat:repeat-x; background-size:100vw 100%; animation:rcSea 90s linear infinite; will-change:transform; pointer-events:none; }
   .rc-sea.b2 { bottom:4vh; height:18vh; opacity:.45; animation-duration:150s; }
@@ -93,15 +96,16 @@
   .rc-puff { position:absolute; background-size:100% 100%; animation:rcCloud linear infinite; will-change:transform; pointer-events:none; }
   .rc-far { position:absolute; left:0; width:9vh; animation:rcFar linear infinite; will-change:transform; pointer-events:none; opacity:.75; }
   .rc-far svg { width:100%; display:block; filter:blur(.04vh); }
-  .rc-far i { position:absolute; right:86%; top:32%; height:.45vh; width:60vh; border-radius:999px; background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.9)); }
+  .rc-far i { position:absolute; right:79%; top:55%; height:.35vh; width:60vh; border-radius:999px; background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.9)); }
   @keyframes rcFar { from { transform:translateX(-80vh) rotate(var(--rot, -3deg)); } to { transform:translateX(130vw) rotate(var(--rot, -3deg)); } }
   .rc-name, .rc-gn, .rc-count small { text-shadow:0 .2vh .8vh rgba(5,20,50,.75); }
   .rc-name, .rc-gn { background:rgba(6,24,58,.62); border-radius:999px; padding:.4vh 1.4vh .4vh 1vh; margin-right:1vh; backdrop-filter:blur(2px); }
   .rc-gn { padding:.2vh .9vh .2vh .6vh; }
+  .rc-name i, .rc-gn i, .rc-br i, .rc-lead i { box-shadow:0 0 0 .2vh rgba(255,255,255,.7); }
   .rc-sun, .rc-sea, .rc-far, .rc-puff { z-index:0; }
   .rc-lane, .rc-gl { border-bottom-color:rgba(255,255,255,.28) !important; }
   .rc.rc-dark { background:#000; }
-  .rc.rc-dark .rc-cloud, .rc.rc-dark .rc-sun, .rc.rc-dark .rc-sea, .rc.rc-dark .rc-puff, .rc.rc-dark .rc-far { display:none; }
+  .rc.rc-dark .rc-cloud, .rc.rc-dark .rc-sun, .rc.rc-dark .rc-sea, .rc.rc-dark .rc-puff, .rc.rc-dark .rc-far, .rc.rc-dark .rc-pano { display:none; }
   .rc-cloud { position:absolute; border-radius:50%; background:radial-gradient(closest-side, rgba(255,255,255,.16), rgba(255,255,255,0)); animation:rcCloud linear infinite; will-change:transform; }
   @keyframes rcCloud { from { transform:translateX(110vw); } to { transform:translateX(-60vw); } }
   .rc-head { position:absolute; left:4vw; right:4vw; top:3.5vh; height:9vh; display:flex; align-items:center; justify-content:space-between; z-index:2; }
@@ -124,7 +128,7 @@
   .rc-wisp { position:absolute; height:.35vh; border-radius:999px; background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.35), rgba(255,255,255,0)); animation:rcWisp linear infinite; display:none; z-index:0; }
   .rc.rc-flying .rc-wisp { display:block; }
   @keyframes rcWisp { from { transform:translateX(105vw); } to { transform:translateX(-30vw); } }
-  .rc-trail { position:absolute; right:85%; top:28%; height:7%; border-radius:999px; background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.85)); transition:width .2s linear; filter:blur(.15vh); }
+  .rc-trail { position:absolute; right:78.5%; top:53%; height:7%; border-radius:999px; background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.85)); transition:width .2s linear; filter:blur(.15vh); }
   .rc-count { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:3; pointer-events:none;
               font:900 30vh/1 "Montserrat", Arial, sans-serif; color:#f7e6b4; text-shadow:0 0 8vh rgba(247,230,180,.55); background:rgba(4,8,20,.45); }
   .rc-count small { font:800 6vh "Montserrat", Arial, sans-serif; color:#fff; letter-spacing:.08em; margin-top:2vh; }
@@ -136,7 +140,7 @@
   .rc-chips { display:flex; flex-wrap:wrap; gap:1.2vh; max-width:52vw; }
   .rc-chip { display:flex; align-items:center; gap:1vh; padding:.6vh 2vh .6vh 1vh; border-radius:999px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18);
              font:700 2.6vh "Montserrat", Arial, sans-serif; color:#fff; animation:fadein .5s both; }
-  .rc-chip svg { width:7vh; height:3vh; }
+  .rc-chip svg { width:9vh; height:2.2vh; }
   .rc-win { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:2; padding:12vh 8vw 4vh; }
   .rc-win .pl { width:46vh; animation:rcFly 3s ease-in-out infinite alternate; } .rc-win .pl svg { width:100%; display:block; filter:drop-shadow(0 2vh 3vh rgba(0,0,0,.5)); }
   @keyframes rcFly { from { transform:translateY(-1.5vh) rotate(-2deg); } to { transform:translateY(1.5vh) rotate(1deg); } }
@@ -1086,52 +1090,13 @@ let raceState = null, raceKey = '', raceTick = 0;
 let planeSeq = 0;
 // Korpusda UNO Airways logotipi (yumaloq medal), logotip bo'lmasa — UNO yozuvi
 function planeSvg(color) {
-  // Qora yaltiroq biznes-jet (yon tomondan), oltin chiziq, dumda UNO logotipi. O'yinchi rangi: qanot uchi, dum va korpus chizig'i
+  // Haqiqiy biznes-jet (rasm) o'yinchi rangida + dumda UNO logotipi
   var logo = S && S.brand && S.brand.logo, id = 'pl' + (++planeSeq);
-  var G = 'url(#' + id + 'k)', GOLD = '#e2c98a';
-  var win = '';
-  for (var x = 57; x <= 75; x += 4.4) win += '<ellipse cx="' + x.toFixed(1) + '" cy="18.7" rx="1.05" ry="1.3" fill="url(#' + id + 'g)" stroke="#c9d0d9" stroke-width=".28"/>';
-  return '<svg viewBox="0 0 100 44" xmlns="http://www.w3.org/2000/svg"><defs>' +
-    '<linearGradient id="' + id + 'k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6472"/><stop offset=".14" stop-color="#1d222b"/><stop offset=".4" stop-color="#07090d"/><stop offset=".66" stop-color="#0d1117"/><stop offset=".86" stop-color="#36414f"/><stop offset="1" stop-color="#141820"/></linearGradient>' +
-    '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3f8"/><stop offset="1" stop-color="#7d8898"/></linearGradient>' +
-    '<linearGradient id="' + id + 'c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a828e"/><stop offset=".5" stop-color="#f4f6f8"/><stop offset="1" stop-color="#8a929e"/></linearGradient>' +
-    '<linearGradient id="' + id + 'v" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3a52"/><stop offset=".55" stop-color="#0b1422"/><stop offset="1" stop-color="#3b5272"/></linearGradient>' +
-    '</defs>' +
-    // uzoqdagi qanot va uning yuqoriga qayrilgan uchi (winglet)
-    '<path d="M51.5 16 L60.5 16 L55 11.6 Z" fill="#1a1f27"/>' +
-    '<path d="M55 11.6 L52.6 5.2 Q52.4 4.6 53 4.9 L57.2 11.4 Z" fill="' + G + '" stroke="rgba(200,210,225,.35)" stroke-width=".2"/>' +
-    // T-dum
-    '<path d="M13 17 L6.4 4 Q5.9 3 7.1 3 L11.2 3 Q12.6 3 13.6 4.2 L26 16.2 Z" fill="' + G + '" stroke="rgba(200,210,225,.4)" stroke-width=".22"/>' +
-    '<clipPath id="' + id + 't"><path d="M13 17 L6.4 4 Q5.9 3 7.1 3 L11.2 3 Q12.6 3 13.6 4.2 L26 16.2 Z"/></clipPath>' +
-    '<g clip-path="url(#' + id + 't)"><path d="M6 9 L24 15.4 L23 16.6 L6 10.9 Z" fill="' + GOLD + '"/><path d="M6 11.6 L21.6 16.6 L20 17.6 L6 13.6 Z" fill="' + color + '"/></g>' +
-    '<path d="M3.2 3.6 L14.6 2.5 Q16.6 2.5 16.1 3.3 L13.8 4.3 L4 4.6 Q2.6 4.3 3.2 3.6 Z" fill="' + G + '" stroke="rgba(200,210,225,.45)" stroke-width=".2"/>' +
-    // korpus
-    '<path d="M8 19.6 C8.5 17 12 15.8 20 15.4 L70 15.2 C82 15.3 90 17 96 19.4 Q99.6 20.8 99.4 21.4 Q98.6 22.2 95 22.8 C88 24.4 80 25.4 70 25.4 L24 25.4 C15 25.2 9.5 23.6 8.4 21.8 Z" fill="' + G + '" stroke="rgba(200,210,225,.45)" stroke-width=".22"/>' +
-    '<path d="M21 15.95 L80 16" stroke="#fff" stroke-width=".55" stroke-linecap="round" opacity=".55"/>' +
-    '<path d="M30 24.2 L78 24" stroke="#9fb6d4" stroke-width=".5" stroke-linecap="round" opacity=".35"/>' +
-    // oltin va rangli chiziqlar
-    '<path d="M8.6 21.3 C30 21.6 60 21.4 84 20.6 C89 20.4 93.5 20.3 97.6 20.6" fill="none" stroke="' + GOLD + '" stroke-width=".42"/>' +
-    '<path d="M8.9 22.4 C30 22.8 60 22.6 84 21.8 C88.5 21.6 92.5 21.6 96 21.9" fill="none" stroke="' + color + '" stroke-width=".9"/>' +
-    win +
-    // kabina oynasi (kumush ramka)
-    '<path d="M84 17.4 L91.6 17.9 Q94 18.6 95 19.6 L86 19.9 Q84.4 19.9 84 18.8 Z" fill="url(#' + id + 'v)" stroke="#c9d0d9" stroke-width=".35"/>' +
-    '<path d="M88.6 17.8 L88.2 19.8" stroke="#c9d0d9" stroke-width=".3"/>' +
-    '<path d="M85.2 18 L87.6 18.1 L85.6 19.4 Z" fill="#fff" opacity=".28"/>' +
-    '<text x="44" y="20.2" font-size="1.9" font-weight="700" font-family="Arial" fill="' + GOLD + '" text-anchor="middle" letter-spacing=".5">UNO AIRWAYS</text>' +
-    // dum yonidagi dvigatel, xrom halqa
-    '<path d="M24 16.8 L30 16.8 L28.6 18.6 L25 18.6 Z" fill="#0d1016"/>' +
-    '<path d="M15.4 13.7 L13.4 14 L13.4 14.9 L15.4 15.2 Z" fill="#59616e"/>' +
-    '<path d="M18 11.8 L31.5 11.6 Q35 11.8 35 14.4 Q35 17 31.5 17.2 L18 17 Q15.6 16.8 15.4 14.4 Q15.6 12 18 11.8 Z" fill="' + G + '" stroke="rgba(200,210,225,.45)" stroke-width=".22"/>' +
-    '<path d="M18.4 12.3 L31.4 12.1" stroke="#fff" stroke-width=".4" opacity=".55"/>' +
-    '<ellipse cx="34.5" cy="14.4" rx=".95" ry="2.75" fill="#05070a" stroke="url(#' + id + 'c)" stroke-width=".7"/>' +
-    '<text x="23.8" y="15.3" font-size="2.3" font-weight="800" font-family="Arial" fill="' + GOLD + '" text-anchor="middle" letter-spacing=".3">UNO</text>' +
-    // yaqin qanot: kumush oldingi qirra, rangli uch
-    '<path d="M44 23.4 L60.5 23.4 L42 37.6 Q41 38.4 39.6 38.4 L36.4 38.4 Z" fill="' + G + '" stroke="rgba(200,210,225,.4)" stroke-width=".22"/>' +
-    '<path d="M60.5 23.4 L40.2 38.3" stroke="#b9c2ce" stroke-width=".45" opacity=".85"/>' +
-    '<path d="M36.4 38.4 L39.6 38.4 L35.2 42.6 Q34.6 43.2 34.2 42.6 Z" fill="' + color + '"/>' +
-    // dumdagi logotip
-    (logo ? '<clipPath id="' + id + 'l"><circle cx="13.2" cy="7.6" r="2.45"/></clipPath><circle cx="13.2" cy="7.6" r="2.85" fill="' + GOLD + '"/><image href="' + logo + '" x="10.75" y="5.15" width="4.9" height="4.9" clip-path="url(#' + id + 'l)" preserveAspectRatio="xMidYMid slice"/>'
-      : '<text x="13.4" y="9" font-size="3.4" font-weight="900" font-family="Arial" fill="' + GOLD + '" text-anchor="middle">U</text>') +
+  return '<svg viewBox="0 0 1400 333" xmlns="http://www.w3.org/2000/svg">' +
+    '<image href="/race-jet-' + String(color || '#454b57').replace('#', '').toLowerCase() + '.webp" x="0" y="0" width="1400" height="333"/>' +
+    '<circle cx="254" cy="104" r="42" fill="#0b0d12" stroke="#e2c98a" stroke-width="7"/>' +
+    (logo ? '<clipPath id="' + id + 'l"><circle cx="254" cy="104" r="35"/></clipPath><image href="' + logo + '" x="219" y="69" width="70" height="70" clip-path="url(#' + id + 'l)" preserveAspectRatio="xMidYMid slice"/>'
+      : '<text x="254" y="122" font-size="52" font-weight="900" font-family="Arial" fill="#e2c98a" text-anchor="middle">U</text>') +
     '</svg>';
 }
 // 12 dan ortiq uchuvchi: har biriga o'z yo'lagi va o'z samolyoti. Yo'laklar soni = o'yinchilar soni;
@@ -1162,7 +1127,7 @@ function buildSwarm(root, R) {
         nm.append(dot, el('span', '', { textContent: p.name }));
         const tr = el('div', 'rc-track'); tr.append(el('div', 'rc-finish'));
         const pl = el('div', 'rc-plane', { id: 'rcPl' + i });
-        pl.style.height = ph + 'vh'; pl.style.width = (ph * 100 / 44) + 'vh'; pl.style.marginTop = (-ph / 2) + 'vh';
+        pl.style.width = (ph * 3.6) + 'vh'; pl.style.height = (ph * 3.6 / 4.2) + 'vh'; pl.style.marginTop = (-ph * 3.6 / 8.4) + 'vh';
         pl.style.setProperty('--bd', (-(i * 0.73) % 2.8).toFixed(2) + 's');
         pl.innerHTML = planeSvg(p.color);
         tr.append(pl);
@@ -1213,50 +1178,20 @@ function raceBrand(big) {
   w.append(tx);
   return w;
 }
-// Bulut teksturalari — bir marta canvas'da chiziladi (keyin faqat siljitiladi, kompyuterga og'irlik yo'q)
-let cloudTex = null;
-function cloudTextures() {
-  if (cloudTex) return cloudTex;
-  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const blob = (ctx, x, y, r, col) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
-  const sea = (W, H, n, top) => {
-    const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d');
-    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) {
-      const x = rnd() * W, y = top * H + Math.pow(rnd(), 0.7) * H * (1 - top), r = (0.04 + rnd() * 0.09) * W * (0.5 + y / H);
-      for (const dx of [-W, 0, W]) blob(ctx, x + dx, y + (pass ? 0 : r * 0.25), r, pass ? 'rgba(255,255,255,0.55)' : 'rgba(150,180,215,0.35)');
-    }
-    ctx.globalCompositeOperation = 'destination-over'; const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.55, 'rgba(240,247,253,0.75)'); g.addColorStop(1, 'rgba(248,251,255,1)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    return c.toDataURL('image/png');
-  };
-  const puff = () => {
-    const W = 512, H = 215, c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d');
-    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 34; i++) {
-      const t = rnd(), x = W * (0.15 + t * 0.7), r = H * (0.16 + rnd() * 0.22) * (1 - Math.abs(t - 0.5)), y = H * 0.62 - rnd() * r * 0.8;
-      blob(ctx, x, y + (pass ? 0 : r * 0.3), r, pass ? 'rgba(255,255,255,0.8)' : 'rgba(140,170,210,0.35)');
-    }
-    return c.toDataURL('image/png');
-  };
-  cloudTex = { sea: sea(1600, 340, 260, 0.25), sea2: sea(1600, 220, 140, 0.35), puffs: [puff(), puff(), puff()] };
-  return cloudTex;
-}
 function sceneRace() {
   bgEl.innerHTML = ''; dimEl.style.opacity = 0;
   fxStart('');
   raceKey = '';
   const root = el('div', 'rc', { id: 'raceRoot' });
   // Kunduzgi baland osmon: quyosh, pastda bulutlar dengizi, suzib yurgan bulutlar, uzoqda uchayotgan jetlar
-  root.append(el('div', 'rc-sun rc-bgl'));
-  const tex = cloudTextures();
-  const sea2 = el('div', 'rc-sea b2 rc-bgl'); sea2.style.backgroundImage = `url(${tex.sea2})`; root.append(sea2);
+  // Bulutlar ustidagi osmon panoramasi — cheksiz orqaga oqadi
+  root.append(el('div', 'rc-pano rc-bgl'));
+  const fgClouds = el('div', 'rc-pano fg rc-bgl');
   [[9, 150, 240, -40, -2], [27, 210, 160, -110, 3], [58, 130, 200, -20, -4]].forEach(([top, delay, dur, d2, rot], k) => {
-    const f = el('div', 'rc-far rc-bgl'); f.style.cssText = `top:${top}vh;animation-duration:${dur / 4}s;animation-delay:${d2 / 4}s;--rot:${rot}deg;width:${[8, 6, 10][k]}vh`;
-    f.innerHTML = planeSvg(['#8d9bb0', '#a3b1c4', '#7f8ea6'][k]); f.prepend(el('i')); root.append(f);
+    const f = el('div', 'rc-far rc-bgl'); f.style.cssText = `top:${top}vh;animation-duration:${dur / 4}s;animation-delay:${d2 / 4}s;--rot:${rot}deg;width:${[14, 10, 18][k]}vh`;
+    f.innerHTML = planeSvg(['#454b57', '#f1f1f1', '#e5484d'][k]); f.prepend(el('i')); root.append(f);
   });
-  [[14, 46, 70, 0, 0], [36, 30, 95, -30, 1], [52, 56, 80, -55, 2], [70, 38, 110, -15, 0]].forEach(([top, w, dur, delay, k]) => {
-    const c = el('div', 'rc-puff rc-bgl'); c.style.cssText = `top:${top}vh;width:${w}vh;height:${w * 0.42}vh;animation-duration:${dur}s;animation-delay:${delay}s;background-image:url(${tex.puffs[k]})`;
-    root.append(c);
-  });
-  const sea = el('div', 'rc-sea rc-bgl'); sea.style.backgroundImage = `url(${tex.sea})`; root.append(sea);
+  root.append(fgClouds);
   // Poyga paytida tez o'tib ketadigan havo izlari — tezlik hissi
   for (let k = 0; k < 9; k++) {
     const w = el('div', 'rc-wisp rc-bgl'); w.style.cssText = `top:${12 + k * 9.5}vh;width:${14 + (k * 7) % 18}vw;animation-duration:${2.2 + (k * 0.37) % 1.4}s;animation-delay:${-(k * 0.53) % 2}s`;
@@ -1282,7 +1217,7 @@ function renderRace() {
   root.classList.toggle('rc-dark', R.phase === 'lobby' || R.phase === 'idle');
   root.classList.toggle('rc-flying', R.phase === 'race');
   const flying = R.phase === 'race';
-  if (root._fly !== flying) { root._fly = flying; root.querySelectorAll('.rc-sea, .rc-puff').forEach((e) => e.getAnimations().forEach((a) => { a.playbackRate = flying ? 4 : 1; })); } // QR skaner qilinayotganda — qora fon
+  if (root._fly !== flying) { root._fly = flying; root.querySelectorAll('.rc-pano').forEach((e) => e.getAnimations().forEach((a) => { a.playbackRate = flying ? 4 : 1; })); } // QR skaner qilinayotganda — qora fon
   const ru = S.lang === 'ru';
   const key = [R.phase === 'countdown' ? 'race' : R.phase, R.game, R.round, R.players.map((p) => p.name + p.color).join('|'), R.phase === 'finish' ? R.winner : ''].join('#');
   if (key !== raceKey) {
@@ -1331,7 +1266,7 @@ function renderRace() {
         tr.append(el('div', 'rc-finish'));
         if (S.brand.logo && i === 0) lanes.append(Object.assign(el('img', 'rc-goal', { src: S.brand.logo })));
         const pl = el('div', 'rc-plane', { id: 'rcPl' + i });
-        pl.style.height = planeH + 'vh'; pl.style.width = (planeH * 100 / 44) + 'vh'; pl.style.marginTop = (-planeH / 2) + 'vh';
+        pl.style.width = (planeH * 3.6) + 'vh'; pl.style.height = (planeH * 3.6 / 4.2) + 'vh'; pl.style.marginTop = (-planeH * 3.6 / 8.4) + 'vh';
         const trail = el('div', 'rc-trail', { id: 'rcTr' + i }); trail.style.width = '0';
         pl.style.setProperty('--bd', (-(i * 0.73) % 2.8).toFixed(2) + 's');
         pl.innerHTML = planeSvg(p.color); pl.prepend(trail);
