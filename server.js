@@ -17,7 +17,7 @@ const { createQuiz } = require('./quiz');
 const { createRace } = require('./race');
 const { launchWindows } = require('./launcher');
 
-const VERSION = '2026.12.23-13'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.23-14'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');

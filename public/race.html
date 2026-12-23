@@ -100,16 +100,33 @@ function setState(j) {
 // ---------- Fonarik ruxsati: o'yin OLDIDAN so'raladi (g'olib bo'lganda qayta so'ralmasin) ----------
 // iPhone brauzerida fonarikni boshqarib bo'lmaydi — u yerda kamera umuman so'ralmaydi.
 var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-var torchOk = false;
+var torchOk = false, torchDev = '';
+try { torchDev = localStorage.getItem('unoTorchDev') || ''; } catch (e) {}
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+// Kamera ochilgach bir oz kutib, chiroq bor-yo'qligini tekshiramiz (ko'p telefonlarda darhol bilinmaydi)
+function torchProbe(constraints) {
+  return navigator.mediaDevices.getUserMedia({ video: constraints }).then(function (st) {
+    var tr = st.getVideoTracks()[0];
+    return wait(500).then(function () {
+      var caps = tr && tr.getCapabilities ? tr.getCapabilities() : {}, s = tr && tr.getSettings ? tr.getSettings() : {};
+      st.getTracks().forEach(function (x) { x.stop(); });
+      return caps.torch ? (s.deviceId || 'any') : '';
+    });
+  });
+}
 function torchPrep() {
   if (IOS || torchOk || !navigator.mediaDevices) return;
-  try { if (localStorage.getItem('unoTorch') === 'no') return; } catch (e) {}
-  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } }).then(function (st) {
-    var tr = st.getVideoTracks()[0], caps = tr && tr.getCapabilities ? tr.getCapabilities() : {};
-    torchOk = !!caps.torch;
-    st.getTracks().forEach(function (x) { x.stop(); });          // kamerani darhol o'chiramiz — faqat ruxsat kerak edi
-    if (!torchOk) try { localStorage.setItem('unoTorch', 'no'); } catch (e) {}
-  }).catch(function () { try { localStorage.setItem('unoTorch', 'no'); } catch (e) {} });
+  torchProbe({ facingMode: { ideal: 'environment' } }).then(function (id) {
+    torchOk = true;                                                // ruxsat olindi — g'olib bo'lganda qayta so'ralmaydi
+    if (id) { torchDev = id === 'any' ? '' : id; return; }
+    // Orqa kameralar bir nechta bo'lsa — chirog'i bor bittasini qidiramiz
+    return navigator.mediaDevices.enumerateDevices().then(function (ds) {
+      var cams = ds.filter(function (d) { return d.kind === 'videoinput'; });
+      var chain = Promise.resolve('');
+      cams.forEach(function (d) { chain = chain.then(function (found) { return found || torchProbe({ deviceId: { exact: d.deviceId } }).catch(function () { return ''; }); }); });
+      return chain.then(function (found) { if (found && found !== 'any') torchDev = found; });
+    });
+  }).then(function () { try { if (torchDev) localStorage.setItem('unoTorchDev', torchDev); } catch (e) {} }).catch(function () {});
 }
 
 // ---------- Mikrofon: ovoz balandligi (0..1) ----------
@@ -293,13 +310,19 @@ function celebrate(name) {
   function buzz() { try { navigator.vibrate && navigator.vibrate([400, 120, 400, 120, 800, 200, 200, 100, 200, 100, 200]); } catch (e) {} }
   buzz(); timers.push(setInterval(buzz, 3200));
   // Fonarik (orqa kamera chirog'i; Android Chrome'da ishlaydi)
-  if (torchOk) try {
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } }).then(function (st) {
+  if (!IOS && navigator.mediaDevices) try {
+    navigator.mediaDevices.getUserMedia({ video: torchDev ? { deviceId: { exact: torchDev } } : { facingMode: { ideal: 'environment' } } }).then(function (st) {
       var tr = st.getVideoTracks()[0]; torch = st;
-      var caps = tr.getCapabilities ? tr.getCapabilities() : {};
-      if (!caps.torch) return;
-      var on = false;
-      timers.push(setInterval(function () { on = !on; tr.applyConstraints({ advanced: [{ torch: on }] }).catch(function () {}); }, 220));
+      // Ba'zi telefonlarda chiroq faqat kamera "ishlayotgan" bo'lsa yonadi — ko'rinmas video ichida ishga tushiramiz
+      var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', '');
+      v.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none'; v.srcObject = st; ov.appendChild(v); v.play().catch(function () {});
+      var on = false, busy = false;
+      setTimeout(function () {
+        timers.push(setInterval(function () {
+          if (busy) return; busy = true; on = !on;
+          tr.applyConstraints({ advanced: [{ torch: on }] }).catch(function () {}).then(function () { busy = false; });
+        }, 260));
+      }, 450);
     }).catch(function () {});
   } catch (e) {}
   function stop() {
