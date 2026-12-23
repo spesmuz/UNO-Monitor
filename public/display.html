@@ -86,6 +86,8 @@
 
   /* UNO Samolyot poygasi */
   .rc { position:absolute; inset:0; overflow:hidden; background:linear-gradient(180deg, #071029 0%, #0f2149 55%, #1b3868 100%); }
+  .rc.rc-dark { background:#000; }
+  .rc.rc-dark .rc-cloud { display:none; }
   .rc-cloud { position:absolute; border-radius:50%; background:radial-gradient(closest-side, rgba(255,255,255,.16), rgba(255,255,255,0)); animation:rcCloud linear infinite; will-change:transform; }
   @keyframes rcCloud { from { transform:translateX(110vw); } to { transform:translateX(-60vw); } }
   .rc-head { position:absolute; left:4vw; right:4vw; top:3.5vh; height:9vh; display:flex; align-items:center; justify-content:space-between; z-index:2; }
@@ -1182,6 +1184,7 @@ function renderRace() {
   const root = document.getElementById('raceRoot');
   const R = raceState;
   if (!root || !R) return;
+  root.classList.toggle('rc-dark', R.phase === 'lobby' || R.phase === 'idle'); // QR skaner qilinayotganda — qora fon
   const ru = S.lang === 'ru';
   const key = [R.phase === 'countdown' ? 'race' : R.phase, R.game, R.round, R.players.map((p) => p.name + p.color).join('|'), R.phase === 'finish' ? R.winner : ''].join('#');
   if (key !== raceKey) {
