@@ -126,6 +126,12 @@
   .rc-res div { display:flex; align-items:center; gap:1.2vh; padding:1vh 2.4vh; border-radius:1.4vh; background:rgba(255,255,255,.07); font:700 2.8vh "Montserrat", Arial, sans-serif; color:#fff; }
   .rc-res i { width:1.8vh; height:1.8vh; border-radius:50%; }
 
+  .rc-emblem { display:block; width:20vh; height:20vh; border-radius:50%; object-fit:cover; margin-bottom:2.5vh; box-shadow:0 0 0 .5vh rgba(226,201,138,.7), 0 0 6vh rgba(226,201,138,.35); }
+  .rc-goal { position:absolute; right:-4.2vh; top:50%; margin-top:-5vh; width:10vh; height:10vh; border-radius:50%; object-fit:cover; box-shadow:0 0 0 .35vh #e2c98a, 0 0 3vh rgba(226,201,138,.5); z-index:0; }
+  .rc-lane { z-index:1; }
+  .rc-cnt-logo { width:16vh; height:16vh; border-radius:50%; object-fit:cover; margin-bottom:3vh; box-shadow:0 0 0 .4vh #e2c98a, 0 0 5vh rgba(226,201,138,.5); }
+  .rc-win-logo { position:absolute; left:50%; top:50%; width:80vh; height:80vh; margin:-40vh 0 0 -40vh; border-radius:50%; object-fit:cover; opacity:.09; filter:saturate(.6); pointer-events:none; }
+  .rc-lanes { overflow:visible; }
   /* Suratlar */
   .slide { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
   .slide .blurbg { position:absolute; inset:-6%; width:112%; height:112%; object-fit:cover; filter:blur(4vh) brightness(.45); }
@@ -1032,7 +1038,10 @@ async function onLive(m) {
 
 // ---------- UNO Samolyot poygasi (katta ekran) ----------
 let raceState = null, raceKey = '', raceTick = 0;
+let planeSeq = 0;
+// Korpusda UNO Airways logotipi (yumaloq medal), logotip bo'lmasa — UNO yozuvi
 function planeSvg(color) {
+  const logo = S && S.brand && S.brand.logo, id = 'pl' + (++planeSeq);
   return '<svg viewBox="0 0 100 44" xmlns="http://www.w3.org/2000/svg">' +
     '<path d="M13 19 L5 3 Q4 1 7 1 L13 1 Q15 1 17 3 L29 17 Z" fill="' + color + '"/>' +
     '<path d="M8 19.5 C8 15.5 12 14 19 14 L76 14 C89 14 98 17.5 98 21.5 C98 25.5 91 28.5 78 28.5 L19 28.5 C12 28.5 8 26 8 22 Z" fill="#f6f3ec"/>' +
@@ -1041,7 +1050,8 @@ function planeSvg(color) {
     '<path d="M11 21 L3 26 Q2 27 4 27 L14 27 L21 22.5 Z" fill="' + color + '"/>' +
     '<path d="M85 16.2 C90.5 16.8 94.5 18.6 96 20.6 L86.5 20.6 Z" fill="#22344d"/>' +
     [30, 36, 42, 48, 54, 60, 66, 72].map((x) => '<rect x="' + x + '" y="17.2" width="3" height="3" rx="1.3" fill="#22344d" opacity=".8"/>').join('') +
-    '<text x="52" y="27.6" font-size="4.2" font-weight="800" font-family="Arial" fill="#fff" text-anchor="middle" letter-spacing=".6">UNO</text></svg>';
+    (logo ? '<clipPath id="' + id + '"><circle cx="52" cy="21.2" r="6.6"/></clipPath><circle cx="52" cy="21.2" r="7.4" fill="#e2c98a"/><image href="' + logo + '" x="45.4" y="14.6" width="13.2" height="13.2" clip-path="url(#' + id + ')" preserveAspectRatio="xMidYMid slice"/>'
+      : '<text x="52" y="27.6" font-size="4.2" font-weight="800" font-family="Arial" fill="#fff" text-anchor="middle" letter-spacing=".6">UNO</text>') + '</svg>';
 }
 function sceneRace() {
   bgEl.innerHTML = ''; dimEl.style.opacity = 0;
@@ -1083,6 +1093,7 @@ function renderRace() {
       const card = el('div', 'qr-card'); card.innerHTML = qrSvg(S.raceUrl || '');
       card.querySelector('svg').style.cssText = 'width:44vh;height:44vh;display:block';
       const t = el('div');
+      if (S.brand.logo) t.append(Object.assign(el('img', 'rc-emblem', { src: S.brand.logo })));
       t.append(el('h1', 'beat-text', { textContent: ru ? 'Гонка самолётов' : 'Samolyot poygasi' }), el('h2', '', { textContent: 'UNO Airways' }));
       const ol = el('ul', 'rc-steps');
       (ru ? ['Сканируйте QR-код', 'Имя и цвет самолёта', 'Кричите в телефон — кто громче, тот быстрее!'] : ['QR-kodni skaner qiling', 'Ismingiz va samolyot rangini tanlang', 'Telefonga qichqiring — kim baland, o‘sha tez uchadi!'])
@@ -1110,6 +1121,7 @@ function renderRace() {
         nm.append(dot, el('span', '', { textContent: p.name }), el('b', '', { id: 'rcPct' + i }));
         const tr = el('div', 'rc-track');
         tr.append(el('div', 'rc-finish'));
+        if (S.brand.logo && i === 0) lanes.append(Object.assign(el('img', 'rc-goal', { src: S.brand.logo })));
         const pl = el('div', 'rc-plane', { id: 'rcPl' + i });
         pl.style.height = planeH + 'vh'; pl.style.width = (planeH * 100 / 44) + 'vh'; pl.style.marginTop = (-planeH / 2) + 'vh';
         const trail = el('div', 'rc-trail', { id: 'rcTr' + i }); trail.style.width = '0';
@@ -1127,7 +1139,7 @@ function renderRace() {
         if (R2.phase === 'race' || left <= -900) { cnt.style.display = 'none'; return; }
         cnt.style.display = '';
         const num = Math.ceil(left / 1000);
-        cnt.replaceChildren(document.createTextNode(left <= 0 ? '🚀' : num > 3 ? '✈' : String(num)),
+        cnt.replaceChildren(...(S.brand.logo ? [Object.assign(el('img', 'rc-cnt-logo', { src: S.brand.logo }))] : []), document.createTextNode(left <= 0 ? '🚀' : num > 3 ? '✈' : String(num)),
           el('small', '', { textContent: left <= 0 ? (ru ? 'КРИЧИТЕ!' : 'QICHQIRING!') : R2.round === 2 && num > 3 ? (ru ? 'ФИНАЛ' : 'FINAL') : (ru ? 'Приготовьтесь' : 'Tayyorlaning') }));
       };
       upd(); raceTick = setInterval(upd, 100);
@@ -1137,6 +1149,7 @@ function renderRace() {
       const w = el('div', 'rc-win fade-in');
       const top = R.results[0];
       const pl = el('div', 'pl'); pl.innerHTML = planeSvg(top ? top.color : '#e2c98a');
+      if (S.brand.logo) w.append(Object.assign(el('img', 'rc-win-logo', { src: S.brand.logo })));
       w.append(pl, el('h1', '', { textContent: R.round === 2 ? (ru ? 'Чемпион' : 'Chempion') : (ru ? 'Победитель' : 'G‘olib') }), el('div', 'nm beat-text', { textContent: R.winner || '—' }));
       const res = el('div', 'rc-res');
       R.results.slice(0, 8).forEach((r, i) => { const d = el('div'); const dot = el('i'); dot.style.background = r.color; d.append(document.createTextNode((i + 1) + '.'), dot, document.createTextNode(r.name)); res.append(d); });
