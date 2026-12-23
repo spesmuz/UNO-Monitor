@@ -366,7 +366,7 @@ if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) {
     <button class="tab" data-tab="video"><span data-icon="film"></span>Video</button>
     <button class="tab" data-tab="raqs"><span data-icon="music"></span>Raqs</button>
     <button class="tab" data-tab="oyin"><span data-icon="game"></span>O‘yin</button>
-    <button class="tab" data-tab="poyga"><span data-icon="flag"></span>Poyga</button>
+    <button class="tab" data-tab="poyga"><span data-icon="flag"></span>UNO Shou</button>
   </nav>
 </header>
 
@@ -388,7 +388,7 @@ if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) {
     <button class="tile" data-scene="video"><span class="ic" data-icon="film"></span><b>Video</b><small>Rolik</small></button>
     <button class="tile" data-scene="black"><span class="ic" data-icon="off"></span><b>Qora ekran</b><small>Ekranni o‘chirish</small></button>
     <button class="tile" data-scene="quiz"><span class="ic" data-icon="game"></span><b>Viktorina</b><small>O‘yin</small></button>
-    <button class="tile" data-scene="race"><span class="ic" data-icon="flag"></span><b>Samolyot poygasi</b><small>Konkurs</small></button>
+    <button class="tile" data-scene="race"><span class="ic" data-icon="flag"></span><b>UNO Shou</b><small>Samolyot poygasi</small></button>
     <button class="tile live-tile" data-scene="live"><span class="ic" data-icon="camera"></span><b>Jonli efir</b><small>Telefon kamerasidan</small></button>
   </div>
 
@@ -618,7 +618,7 @@ if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) {
 </section>
 
 <section class="page" data-page="poyga">
-  <div class="hero"><div><h2>UNO Samolyot poygasi</h2><p>Mehmonlar QR-kodni skaner qiladi, samolyot rangini tanlaydi va telefonga qichqiradi — kim balandroq bo‘lsa, o‘sha samolyot tezroq uchadi.</p></div></div>
+  <div class="hero"><div><h2>UNO Shou</h2><p>Mehmonlar QR-kodni skaner qiladi, samolyot rangini tanlaydi va telefonga qichqiradi — kim balandroq bo‘lsa, o‘sha samolyot tezroq uchadi.</p></div></div>
 
   <div class="group"><div class="gt">Poygani boshqarish</div>
     <div class="row"><div class="status" id="rcStatus">Poyga yopiq</div></div>
@@ -1569,7 +1569,7 @@ function renderRaceCtl() {
   if (document.activeElement !== $('#rcSeconds')) $('#rcSeconds').value = String([50, 80, 120, 180].includes(R.seconds) ? R.seconds : 80);
   const B = (label, action, cls, msg) => Object.assign(el('button', 'btn ' + (cls || '') + ' full'), { textContent: label, onclick: () => raceCmd(action, msg) });
   const btns = [];
-  if (R.phase === 'idle') btns.push(B('✈ Poygani ochish (ekranda QR-kod)', 'open', 'gold', 'Ekranda Samolyot poygasi'));
+  if (R.phase === 'idle') btns.push(B('✈ Poygani ochish (ekranda QR-kod)', 'open', 'gold', 'Ekranda UNO Shou'));
   if (R.phase === 'lobby') btns.push(B('🚀 Start!', 'start', 'gold'));
   if (R.phase === 'countdown' || R.phase === 'race') btns.push(B('⏹ Poygani to‘xtatish', 'stop'));
   if (R.phase === 'finish') {

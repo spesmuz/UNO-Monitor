@@ -1226,7 +1226,7 @@ function raceHead(R, lead) {
   const h = el('div', 'rc-head');
   const ti = el('div', 'rc-title');
   ti.append(raceBrand(false), el('div', 'rc-sep'));
-  const tx = el('div'); tx.append(document.createTextNode(S.lang === 'ru' ? 'Гонка самолётов' : 'Samolyot poygasi'), el('small', '', { textContent: R.round === 2 ? (S.lang === 'ru' ? 'ФИНАЛ · ТОП-' : 'FINAL · TOP-') + (R.finalN || 3) : 'UNO AIRWAYS' }));
+  const tx = el('div'); tx.append(document.createTextNode('UNO Shou'), el('small', '', { textContent: R.round === 2 ? (S.lang === 'ru' ? 'ФИНАЛ · ТОП-' : 'FINAL · TOP-') + (R.finalN || 3) : 'UNO AIRWAYS' }));
   ti.append(tx);
   h.append(ti);
   if (lead) h.append(lead);
@@ -1254,7 +1254,7 @@ function renderRace() {
       card.querySelector('svg').style.cssText = 'width:44vh;height:44vh;display:block';
       const t = el('div');
       if (S.brand.logo) t.append(Object.assign(el('img', 'rc-emblem', { src: S.brand.logo })));
-      t.append(el('h1', 'beat-text', { textContent: ru ? 'Гонка самолётов' : 'Samolyot poygasi' }), el('h2', '', { textContent: 'UNO Airways' }));
+      t.append(el('h1', 'beat-text', { textContent: 'UNO Shou' }), el('h2', '', { textContent: 'UNO Airways' }));
       const ol = el('ul', 'rc-steps');
       (ru ? ['Сканируйте QR-код', 'Имя и цвет самолёта', 'Кричите в телефон — кто громче, тот быстрее!'] : ['QR-kodni skaner qiling', 'Ismingiz va samolyot rangini tanlang', 'Telefonga qichqiring — kim baland, o‘sha tez uchadi!'])
         .forEach((s, i) => { const li = el('li'); li.append(el('b', '', { textContent: (i + 1) + '.' }), document.createTextNode(s)); ol.append(li); });

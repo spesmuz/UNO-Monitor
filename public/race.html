@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#070b16">
 <link rel="icon" href="/icon-192.png">
-<title>UNO Samolyot poygasi</title>
+<title>UNO Shou</title>
 <style>
   :root { --bg:#070b16; --text:#f4ecdb; --muted:#9aa3b8; --gold:#e2c98a; --gold-hi:#f7e6b4; --gold-lo:#9c7633; --bad:#f2786d; --ok:#5fd38a; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -47,7 +47,7 @@
 </style>
 </head>
 <body>
-<header><b id="brand">UNO</b><span>✈ Samolyot poygasi</span></header>
+<header><b id="brand">UNO</b><span>✈ UNO Shou</span></header>
 <main id="main"><div class="center muted">Yuklanmoqda…</div></main>
 <script>
 'use strict';
@@ -153,12 +153,12 @@ function render() {
   clearInterval(tick);
 
   if (!S || S.phase === 'idle') {
-    m.innerHTML = '<div class="plane">' + planeSvg('#e2c98a') + '</div><h1>Samolyot poygasi</h1><p class="sub">Hozircha poyga boshlanmagan. Ekranda «Samolyot poygasi» chiqqanda shu sahifa o‘zi yangilanadi.</p>';
+    m.innerHTML = '<div class="plane">' + planeSvg('#e2c98a') + '</div><h1>UNO Shou</h1><p class="sub">Hozircha o‘yin boshlanmagan. Ekranda «UNO Shou» chiqqanda shu sahifa o‘zi yangilanadi.</p>';
     return;
   }
   if (!me) {
     if (!pick) { var free = S.colors.filter(function (c) { return !c.taken; })[0]; pick = free ? free.id : ''; }
-    m.innerHTML = '<h1>Samolyot poygasi</h1><p class="sub">Kim balandroq qichqirsa, o‘sha samolyot tezroq uchadi!</p>' +
+    m.innerHTML = '<h1>UNO Shou</h1><p class="sub">Kim balandroq qichqirsa, o‘sha samolyot tezroq uchadi!</p>' +
       '<input id="name" maxlength="16" placeholder="Ismingiz" autocomplete="given-name" value="' + esc(savedName) + '">' +
       '<div class="lbl">Samolyotingiz rangini tanlang</div><div class="colors" id="colors"></div>' +
       '<button class="btn" id="join">🎤 Mikrofonni yoqib, qo‘shilish</button><div class="err" id="err"></div>' +
