@@ -14,9 +14,10 @@ const { createCfTunnel, extractToken } = require('./cftunnel');
 const { createTurn, parseTurn } = require('./turn');
 const { createUpdater } = require('./updater');
 const { createQuiz } = require('./quiz');
+const { createRace } = require('./race');
 const { launchWindows } = require('./launcher');
 
-const VERSION = '2026.12.22-1'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.23-1'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -80,6 +81,7 @@ function writeJsonFile(file, data) {
 const DEFAULT_STATE = {
   scene: 'logo', // logo | qr | photos | text | birthday | video | black | live | quiz
   quizPrev: '', // viktorinadan oldingi sahna
+  racePrev: '', // ovoz poygasidan oldingi sahna
   lang: 'uz', // uz | ru
   aspect: 1, // ekran proporsiyasini to'g'rilash (gorizontal cho'zish)
   brand: { name: 'UNO', subtitle: 'AIRWAYS RESTAURANT', logo: '' },
@@ -114,6 +116,9 @@ function mergeState(base, saved) {
 
 let state = mergeState(DEFAULT_STATE, readJsonFile(STATE_FILE, {}));
 const saveState = () => writeJsonFile(STATE_FILE, state);
+// Dastur qayta ishga tushganda poyga/viktorina xotirada yo'q — ekran oldingi sahnaga qaytadi
+if (state.scene === 'race') state.scene = state.racePrev && state.racePrev !== 'race' ? state.racePrev : 'logo';
+if (state.scene === 'quiz') state.scene = state.quizPrev && state.quizPrev !== 'quiz' ? state.quizPrev : 'logo';
 
 // ---- Mehmonlar suratlari, foydalanuvchilar, shablonlar ----
 let photos = readJsonFile(PHOTOS_FILE, []); // {id,url,type,from,caption,status,layout,time}
@@ -279,6 +284,11 @@ function quizChanged() {
   for (const [res, gid] of quizClients) res.write(`event: quiz\ndata: ${JSON.stringify({ ...quiz.guestState(gid), now: Date.now() })}\n\n`);
 }
 const quiz = createQuiz({ file: path.join(DATA_DIR, 'quiz.json'), onChange: () => quizChanged() });
+const race = createRace({
+  onChange: () => broadcast('race', race.displayState()),
+  // Poyga paytida sekundiga 10 marta — faqat zaldagi ekranlarga (pultga internet orqali ortiqcha trafik yubormaymiz)
+  onTick: () => { const d = `event: race\ndata: ${JSON.stringify(race.displayState())}\n\n`; for (const r of displays) r.write(d); },
+});
 setInterval(() => { for (const res of quizClients.keys()) res.write(': ping\n\n'); }, 15000); // ngrok/Cloudflare jim ulanishni uzmasligi uchun tez-tez signal
 
 // ---- Jonli efir: telefon kamerasi -> zaldagi ekran (WebRTC, server faqat signal uzatadi) ----
@@ -318,7 +328,11 @@ const publicActive = () => !!(config.publicUpload && tunnel.status.state === 'on
 const guestUrl = () => (publicActive() ? `${tunnel.status.url}/guest` : lanGuestUrl());
 const appVersion = () => `${VERSION}:${(updater.localVersion().sha || '').slice(0, 7)}`;
 const quizUrl = () => guestUrl().replace(/\/guest$/, '/quiz');
-const statePayload = () => ({ ...state, now: Date.now(), guestUrl: guestUrl(), quizUrl: quizUrl(), publicActive: publicActive(), appVersion: appVersion() });
+// Ovoz poygasi mikrofon ishlatadi — telefon faqat https sahifada mikrofonga ruxsat beradi
+const raceUrl = () => (config.cfDomain && cftunnel.status.state === 'on' ? `https://${config.cfDomain}/race`
+  : publicActive() ? `${tunnel.status.url}/race` : guestUrl().replace(/\/guest$/, '/race'));
+const raceSecure = () => /^https:/.test(raceUrl());
+const statePayload = () => ({ ...state, now: Date.now(), guestUrl: guestUrl(), quizUrl: quizUrl(), raceUrl: raceUrl(), publicActive: publicActive(), appVersion: appVersion() });
 const updater = createUpdater({ root: ROOT, getConfig: () => config, saveConfig });
 
 const ngrok = createNgrok({
@@ -375,7 +389,8 @@ const guestRateOk = (gid, ip) => rateOk('g:' + gid, 20) && rateOk('ip:' + ip, 60
 // Internetdan faqat shu manzillar ochiladi
 const PUBLIC_PATHS = new Set(['/guest', '/api/guest/info', '/api/guest/mine', '/api/guest/upload', '/icon-192.png', '/apple-touch-icon.png', '/favicon.ico',
   '/live', '/api/live/events', '/api/live/begin', '/api/live/end', '/api/live/signal', '/api/live/fit', '/api/live/ice',
-  '/quiz', '/api/quiz/events', '/api/quiz/state', '/api/quiz/join', '/api/quiz/answer']); // jonli efir yo'llari kalit bilan tekshiriladi
+  '/quiz', '/api/quiz/events', '/api/quiz/state', '/api/quiz/join', '/api/quiz/answer',
+  '/race', '/api/race/state', '/api/race/join', '/api/race/level', '/api/race/leave']); // jonli efir yo'llari kalit bilan tekshiriladi
 const allowedFromInternet = (p, req) => viaRemotePanel(req) || PUBLIC_PATHS.has(p) || p.startsWith('/uploads/guests/');
 
 // ---- ngrok'ni kompyuterning o'zida, brauzersiz sozlash (ngrok-sozlash.bat → ngrok.txt) ----
@@ -407,6 +422,7 @@ async function autoUpdateTick() {
   if (!config.autoUpdate || autoBusy) return;
   if (state.scene === 'live') return; // jonli efir paytida yangilamaymiz — keyingi tekshiruvda
   if (quiz.phase !== 'idle') return; // viktorina o'tayotganda ham
+  if (race.phase !== 'idle') return; // ovoz poygasi paytida ham
   autoBusy = true;
   try {
     const r = await updater.check();
@@ -610,6 +626,7 @@ const server = http.createServer(async (req, res) => {
       res.write(`event: state\ndata: ${JSON.stringify(statePayload())}\n\n`);
       res.write(`event: photos\ndata: ${JSON.stringify(shownPhotos())}\n\n`);
       res.write(`event: quiz\ndata: ${JSON.stringify(quiz.displayState())}\n\n`);
+      res.write(`event: race\ndata: ${JSON.stringify(race.displayState())}\n\n`);
       clients.add(res);
       if (role === 'display') displays.add(res);
       // Pult ochilganda ham yangilanishni tekshiramiz (ko'pi bilan 3 daqiqada bir marta)
@@ -694,6 +711,29 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: true });
       }
       if (p.startsWith('/api/live/')) return send(res, 401, { error: 'Avval tizimga kiring' });
+    }
+
+    // ---- Ovoz poygasi: mehmonlar telefoni (parolsiz) ----
+    if (p === '/race') return serveFile(req, res, path.join(PUBLIC_DIR, 'race.html'));
+    if (p === '/api/race/state') return send(res, 200, race.guestState(guestId(req, res)));
+    if (p === '/api/race/level' && M === 'POST') {
+      // Telefon sekundiga ~5 marta ovoz balandligini yuboradi, javobida o'z holatini oladi
+      const gid = guestId(req, res);
+      const b = await readJson(req);
+      race.level(gid, b.v);
+      return send(res, 200, race.guestState(gid));
+    }
+    if ((p === '/api/race/join' || p === '/api/race/leave') && M === 'POST') {
+      const gid = guestId(req, res);
+      if (!rateOk('r:' + gid, 60)) return send(res, 429, { error: 'Juda ko‘p so‘rov' });
+      const b = await readJson(req);
+      try {
+        if (p === '/api/race/join') { race.join(gid, b.name, b.color); trackGuest(gid, { name: b.name }); }
+        else race.leave(gid);
+        return send(res, 200, race.guestState(gid));
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
     }
 
     // ---- Viktorina: mehmonlar telefoni (parolsiz) ----
@@ -957,6 +997,24 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/users' && M === 'GET') return send(res, 200, usersSummary());
+
+    // ---- Ovoz poygasi: boshqaruv (pult) ----
+    if (p === '/api/race' && M === 'GET') return send(res, 200, { state: race.displayState(), raceUrl: raceUrl(), secure: raceSecure() });
+    if (p === '/api/race/control' && M === 'POST') {
+      const b = await readJson(req);
+      try {
+        race.control(b.action, b);
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
+      if (b.action === 'open' && state.scene !== 'race') { state.racePrev = state.scene; state.scene = 'race'; }
+      if (b.action === 'close' && state.scene === 'race') state.scene = state.racePrev && state.racePrev !== 'race' ? state.racePrev : 'logo';
+      if (b.action === 'open' && quiz.phase !== 'idle') quiz.control('close');
+      state.rev++;
+      saveState();
+      broadcast('state', statePayload());
+      return send(res, 200, { ok: true, state: race.displayState(), raceUrl: raceUrl(), secure: raceSecure() });
+    }
 
     // ---- Viktorina: boshqaruv (pult) ----
     if (p === '/api/quiz' && M === 'GET') return send(res, 200, { questions: quiz.questions(), state: quiz.displayState(), quizUrl: quizUrl() });

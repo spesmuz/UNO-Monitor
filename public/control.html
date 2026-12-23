@@ -366,6 +366,7 @@ if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) {
     <button class="tab" data-tab="video"><span data-icon="film"></span>Video</button>
     <button class="tab" data-tab="raqs"><span data-icon="music"></span>Raqs</button>
     <button class="tab" data-tab="oyin"><span data-icon="game"></span>O‘yin</button>
+    <button class="tab" data-tab="poyga"><span data-icon="flag"></span>Poyga</button>
   </nav>
 </header>
 
@@ -387,6 +388,7 @@ if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) {
     <button class="tile" data-scene="video"><span class="ic" data-icon="film"></span><b>Video</b><small>Rolik</small></button>
     <button class="tile" data-scene="black"><span class="ic" data-icon="off"></span><b>Qora ekran</b><small>Ekranni o‘chirish</small></button>
     <button class="tile" data-scene="quiz"><span class="ic" data-icon="game"></span><b>Viktorina</b><small>O‘yin</small></button>
+    <button class="tile" data-scene="race"><span class="ic" data-icon="flag"></span><b>Samolyot poygasi</b><small>Konkurs</small></button>
     <button class="tile live-tile" data-scene="live"><span class="ic" data-icon="camera"></span><b>Jonli efir</b><small>Telefon kamerasidan</small></button>
   </div>
 
@@ -615,6 +617,33 @@ if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) {
   </div>
 </section>
 
+<section class="page" data-page="poyga">
+  <div class="hero"><div><h2>UNO Samolyot poygasi</h2><p>Mehmonlar QR-kodni skaner qiladi, samolyot rangini tanlaydi va telefonga qichqiradi — kim balandroq bo‘lsa, o‘sha samolyot tezroq uchadi.</p></div></div>
+
+  <div class="group"><div class="gt">Poygani boshqarish</div>
+    <div class="row"><div class="status" id="rcStatus">Poyga yopiq</div></div>
+    <div class="row hidden" id="rcWarnRow"><div class="status bad" id="rcWarn"></div></div>
+    <div class="row"><div class="stats">
+      <div class="stat"><div class="n" id="rcPlayers">0</div><div class="k">uchuvchi</div></div>
+      <div class="stat"><div class="n" id="rcRound">–</div><div class="k">tur</div></div>
+      <div class="stat"><div class="n" id="rcLeader">–</div><div class="k">oldinda</div></div></div></div>
+    <div class="row"><span class="lbl" style="margin:0">Poyga davomiyligi</span>
+      <select id="rcSeconds"><option value="15">Qisqa (~15 s)</option><option value="25">O‘rtacha (~25 s)</option><option value="40">Uzun (~40 s)</option></select></div>
+    <div class="row col" id="rcButtons"></div>
+  </div>
+
+  <div class="group" id="rcListBox"><div class="gt">Uchuvchilar</div><div class="row col" id="rcList"></div></div>
+
+  <div class="group"><div class="gt">Qanday o‘tkaziladi</div>
+    <div class="row col"><ol class="steps">
+      <li><b>Poygani ochish</b> — zaldagi ekranda QR-kod chiqadi.</li>
+      <li>Mehmonlar skaner qiladi, ism va samolyot rangini tanlaydi (12 kishigacha).</li>
+      <li><b>Start</b> — 3-2-1 dan keyin hamma telefoniga qichqiradi.</li>
+      <li>Birinchi marraga yetgan — g‘olib. Xohlasangiz <b>Final</b>: eng yaxshi uchtasi yana uchadi.</li>
+    </ol></div>
+  </div>
+</section>
+
 <!-- ================= MEHMONLAR ================= -->
 <section class="page" data-page="users">
   <div class="hero"><div><h2>Mehmonlar</h2><p>Surat yuklash sahifasini ochgan mehmonlar. Har bir telefon alohida hisoblanadi.</p></div></div>
@@ -725,6 +754,7 @@ const ICON = {
   cake: '<path d="M4 20h16v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7ZM4 15c2 1.5 4 1.5 5.3 0 1.4 1.5 4 1.5 5.4 0 1.3 1.5 3.3 1.5 5.3 0M12 11V8M12 5.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5Z"/>',
   film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
   music: '<path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  flag: '<path d="M5 21V4M5 4h11l-2 3.5L16 11H5"/>',
   game: '<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="15.5" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/>',
   qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h3M21 17v4"/>',
   off: '<path d="M12 3v8M6.3 7.5a8 8 0 1 0 11.4 0"/>',
@@ -846,7 +876,7 @@ function tilt(node, max, onMove) {
 }
 
 // ---------- Bo'limlar ----------
-const SCENE_TAB = { logo: 'logo', qr: 'suratlar', photos: 'suratlar', text: 'yozuv', birthday: 'tavallud', video: 'video', quiz: 'oyin' };
+const SCENE_TAB = { logo: 'logo', qr: 'suratlar', photos: 'suratlar', text: 'yozuv', birthday: 'tavallud', video: 'video', quiz: 'oyin', race: 'poyga' };
 function go(tab, sub) {
   $$('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
   $$('.page').forEach((p) => p.classList.toggle('show', p.dataset.page === tab));
@@ -854,6 +884,7 @@ function go(tab, sub) {
   try { localStorage.setItem('unoTab', tab); } catch {}
   if (tab === 'users') loadUsers();
   if (tab === 'oyin') loadQuiz();
+  if (tab === 'poyga') loadRace();
   if (tab === 'settings') { loadSettings(); loadSessions(); checkUpdate(); }
   if (tab === 'suratlar') { loadPhotos(); goSub(sub || (photos.some((x) => x.status === 'pending') ? 'check' : currentSub)); }
   if (tab === 'ekran') requestAnimationFrame(fitPreview);
@@ -918,7 +949,7 @@ function bgLabel(bg) {
 // ---------- EKRAN ----------
 $$('#scenes [data-scene]').forEach((b) => {
   tilt(b, 14);
-  b.onclick = () => (b.dataset.scene === 'live' ? openLive() : b.dataset.scene === 'quiz' ? go('oyin') : save({ scene: b.dataset.scene }, 'Ekranda: ' + b.querySelector('b').textContent));
+  b.onclick = () => (b.dataset.scene === 'live' ? openLive() : b.dataset.scene === 'quiz' ? go('oyin') : b.dataset.scene === 'race' ? go('poyga') : save({ scene: b.dataset.scene }, 'Ekranda: ' + b.querySelector('b').textContent));
 });
 // Jonli efir: kamera sahifasini ochadi (iPhone kamerani faqat https sahifaga beradi)
 async function openLive() {
@@ -1513,6 +1544,51 @@ function renderQuizState() {
   $('#qzTop').replaceChildren(...Q.leaderboard.slice(0, 10).map((r, i) => { const row = el('div', 'qzrow'); row.append(el('span', '', { textContent: (i + 1) + '. ' + r.name }), el('b', '', { textContent: r.score })); return row; }));
 }
 
+// ---------- UNO SAMOLYOT POYGASI ----------
+let rcState = null, rcInfo = { raceUrl: '', secure: true };
+async function loadRace() {
+  try { const r = await api('/api/race'); rcState = r.state; rcInfo = r; renderRaceCtl(); } catch (e) { toast(e.message); }
+}
+async function raceCmd(action, msg) {
+  try {
+    const r = await post('/api/race/control', { action, seconds: +$('#rcSeconds').value });
+    rcState = r.state; rcInfo = r; renderRaceCtl(); if (msg) toast(msg);
+  } catch (e) { toast(e.message); }
+}
+$('#rcSeconds').onchange = () => { if (rcState && rcState.phase !== 'idle') raceCmd('settings'); };
+const RC_PHASE = { idle: 'Poyga yopiq', lobby: 'Uchuvchilar qo‘shilmoqda — ekranda QR-kod', countdown: '3-2-1… start!', race: 'Poyga ketyapti — hamma qichqiryapti!', finish: 'Marra — ekranda g‘olib' };
+function renderRaceCtl() {
+  const R = rcState; if (!R) return;
+  const st = $('#rcStatus'); st.textContent = RC_PHASE[R.phase] || R.phase; st.className = 'status ' + (R.phase === 'idle' ? '' : R.phase === 'race' || R.phase === 'countdown' ? 'wait' : 'ok');
+  $('#rcWarnRow').classList.toggle('hidden', rcInfo.secure !== false);
+  $('#rcWarn').textContent = 'Mehmonlar telefonida mikrofon ishlamaydi: poyga sahifasi https emas. Sozlamalar → «Internetdan kirish — Cloudflare» ulangan bo‘lishi kerak.';
+  $('#rcPlayers').textContent = R.players.length;
+  $('#rcRound').textContent = R.phase === 'idle' ? '–' : R.round === 2 ? 'Final' : '1';
+  const best = R.phase === 'finish' ? (R.results[0] || null) : R.players.slice().sort((a, b) => b.progress - a.progress)[0];
+  $('#rcLeader').textContent = best && (R.phase === 'finish' || best.progress > 0) ? best.name : '–';
+  if (document.activeElement !== $('#rcSeconds')) $('#rcSeconds').value = String([15, 25, 40].includes(R.seconds) ? R.seconds : 25);
+  const B = (label, action, cls, msg) => Object.assign(el('button', 'btn ' + (cls || '') + ' full'), { textContent: label, onclick: () => raceCmd(action, msg) });
+  const btns = [];
+  if (R.phase === 'idle') btns.push(B('✈ Poygani ochish (ekranda QR-kod)', 'open', 'gold', 'Ekranda Samolyot poygasi'));
+  if (R.phase === 'lobby') btns.push(B('🚀 Start!', 'start', 'gold'));
+  if (R.phase === 'countdown' || R.phase === 'race') btns.push(B('⏹ Poygani to‘xtatish', 'stop'));
+  if (R.phase === 'finish') {
+    if (R.canFinal) btns.push(B('🏆 Final — eng yaxshi uchtasi', 'final', 'gold'));
+    btns.push(B('↻ Yana bir poyga (shu uchuvchilar)', 'again', R.canFinal ? '' : 'gold'));
+    btns.push(B('＋ Yangi uchuvchilar qo‘shilsin (QR-kod)', 'lobby'));
+  }
+  if (R.phase !== 'idle') btns.push(Object.assign(el('button', 'btn danger full'), { textContent: 'Poygani yopish', onclick: () => { if (confirm('Poyga yopilsinmi? Ekran oldingi sahifaga qaytadi.')) raceCmd('close', 'Poyga yopildi'); } }));
+  $('#rcButtons').replaceChildren(...btns);
+  const list = R.phase === 'finish' ? R.results : R.players;
+  $('#rcListBox').classList.toggle('hidden', !list.length);
+  $('#rcList').replaceChildren(...list.map((p, i) => {
+    const row = el('div', 'qzrow'); const dot = el('span'); dot.style.cssText = `display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;background:${p.color}`;
+    const nm = el('span'); nm.append(dot, document.createTextNode((R.phase === 'finish' ? (i + 1) + '. ' : '') + p.name));
+    row.append(nm, el('b', '', { textContent: R.phase === 'lobby' ? (p.live ? '🎤' : '') : Math.round(p.progress) + '%' }));
+    return row;
+  }));
+}
+
 // ---------- Holatni ko'rsatish ----------
 function renderAll() {
   if (!S) return;
@@ -1595,6 +1671,7 @@ es.addEventListener('admin', (e) => {
 es.addEventListener('photos', () => { if ($('[data-page=suratlar]').classList.contains('show')) loadPhotos(); });
 es.addEventListener('notice', (e) => { try { toast(JSON.parse(e.data).text); } catch (err) {} });
 es.addEventListener('quiz', (e) => { qzState = JSON.parse(e.data); renderQuizState(); });
+es.addEventListener('race', (e) => { rcState = JSON.parse(e.data); renderRaceCtl(); });
 
 // Kompyuter bilan aloqa yo'q bo'lsa — sababini aniq yozamiz va o'zi qayta ulanadi
 function showOffline(e) {
