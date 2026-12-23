@@ -149,6 +149,8 @@
   .rc-chip { display:flex; align-items:center; gap:1vh; padding:.6vh 2vh .6vh 1vh; border-radius:999px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18);
              font:700 2.6vh "Montserrat", Arial, sans-serif; color:#fff; animation:fadein .5s both; }
   .rc-chip svg { width:9vh; height:2.2vh; }
+  .rc-night { position:absolute; inset:0; z-index:1; pointer-events:none; background:radial-gradient(ellipse at 50% 40%, rgba(10,14,40,.9), rgba(2,3,12,.97)); animation:rcNight 1.6s ease-in forwards; }
+  @keyframes rcNight { from { opacity:0; } to { opacity:1; } }
   .rc-win { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:2; padding:12vh 8vw 4vh; }
   .rc-win .pl { width:46vh; animation:rcFly 3s ease-in-out infinite alternate; } .rc-win .pl svg { width:100%; display:block; filter:drop-shadow(0 2vh 3vh rgba(0,0,0,.5)); }
   @keyframes rcFly { from { transform:translateY(-1.5vh) rotate(-2deg); } to { transform:translateY(1.5vh) rotate(1deg); } }
@@ -557,11 +559,11 @@ function fxLoop() {
       // Mushaklar: tasodifiy joyda portlash, uchqunlar og'irlik bilan tushadi va so'nadi
       // Pastdan raketa ko'tariladi, tepada portlaydi; ba'zan ikkitasi birdan
       const k0 = H / 1080;
-      if (Math.random() < (fx.big ? 0.07 : 0.035) && fx.parts.length < 2400) {
+      if ((!fx.big || Date.now() > fx.bigAt) && Math.random() < (fx.big ? 0.07 : 0.035) && fx.parts.length < 2400) {
         const n = fx.big && Math.random() < 0.35 ? 2 : 1;
         for (let j = 0; j < n; j++) fx.parts.push({ rocket: 1, x: W * (0.1 + Math.random() * 0.8), y: H + 10, vx: (Math.random() - 0.5) * 1.5, vy: -(11 + Math.random() * 4) * k0, ty: H * (0.12 + Math.random() * 0.38), life: 1, c: (fx.big ? FW : CONF)[(Math.random() * (fx.big ? FW : CONF).length) | 0] });
       }
-      c.globalCompositeOperation = fx.big ? 'source-over' : 'lighter'; // yorug' osmonda ranglar oqarib ketmasin
+      c.globalCompositeOperation = 'lighter'; // qorong'i osmonda yorqin porlaydi
       const born = [];
       fx.parts = fx.parts.filter((p) => {
         if (p.rocket) {
@@ -1266,7 +1268,7 @@ function renderRace() {
     raceKey = key;
     clearInterval(raceTick);
     [...root.querySelectorAll(':scope > :not(.rc-cloud):not(.rc-bgl)')].forEach((n) => n.remove());
-    fx.big = R.phase === 'finish'; fxStart(R.phase === 'finish' ? 'fireworks' : '');
+    fx.big = R.phase === 'finish'; fx.bigAt = Date.now() + 1300; fxStart(R.phase === 'finish' ? 'fireworks' : '');
 
     if (R.phase === 'lobby' || R.phase === 'idle') {
       const w = el('div', 'rc-lobby fade-in');
@@ -1331,6 +1333,7 @@ function renderRace() {
     }
 
     if (R.phase === 'finish') {
+      root.append(el('div', 'rc-night'));                     // osmon asta qorong'ilashadi, keyin mushaklar
       const w = el('div', 'rc-win fade-in');
       const top = R.results[0];
       const pl = el('div', 'pl'); pl.innerHTML = planeSvg(top ? top.color : '#e2c98a');
