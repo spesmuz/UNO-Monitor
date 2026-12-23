@@ -44,6 +44,14 @@
   .track i { display:block; height:100%; width:0; background:linear-gradient(90deg, var(--gold-lo), var(--gold-hi)); transition:width .2s linear; }
   .big { font:800 26px system-ui, sans-serif; text-align:center; margin:8px 0; }
   .muted { color:var(--muted); }
+  #party { position:fixed; inset:0; z-index:9999; background:#fff; transition:background .08s; display:flex; align-items:center; justify-content:center; }
+  #party canvas { position:absolute; inset:0; width:100%; height:100%; }
+  #party .pt { position:relative; text-align:center; padding:24px 30px; border-radius:24px; background:rgba(7,11,22,.82); box-shadow:0 10px 40px rgba(0,0,0,.4); }
+  #party .cup { font-size:72px; animation:pcup .5s ease-in-out infinite alternate; }
+  #party b { display:block; font-size:40px; letter-spacing:.08em; color:var(--gold-hi); }
+  #party span { display:block; font-size:24px; font-weight:800; margin-top:4px; }
+  #party small { display:block; margin-top:12px; color:var(--muted); }
+  @keyframes pcup { to { transform:scale(1.18) rotate(-6deg); } }
 </style>
 </head>
 <body>
@@ -223,7 +231,58 @@ function render() {
       '<p class="sub">' + (win ? 'Tabriklaymiz, ' + esc(me.name) + '! Eng baland ovoz sizniki 🎉' : 'G‘olib: <b>' + esc(S.winner) + '</b>. Keyingi poygada omad!') + '</p>' +
       micBlock('Keyingi poygani kuting — sahifani yopmang');
     bindMic();
+    if (win && celebrated !== S.game + '-' + S.round) { celebrated = S.game + '-' + S.round; celebrate(me.name); }
   }
+}
+// ---------- G'olib bayrami: mushaklar, svetomuzika, fonarik, vibratsiya (~15 s, bosilsa to'xtaydi) ----------
+var celebrated = '';
+function celebrate(name) {
+  var DUR = 15000, t0 = Date.now(), timers = [], torch = null, raf = 0;
+  var ov = document.createElement('div'); ov.id = 'party';
+  ov.innerHTML = '<canvas></canvas><div class="pt"><div class="cup">🏆</div><b>G‘OLIB!</b><span>' + esc(name) + '</span><small>Bosib yopish</small></div>';
+  document.body.appendChild(ov);
+  var cv = ov.querySelector('canvas'), cx = cv.getContext('2d'), W, H, parts = [];
+  function size() { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; }
+  size(); addEventListener('resize', size);
+  // Svetomuzika: oq chaqnash va ranglar navbatma-navbat
+  var COLS = ['#ffffff', '#ff3b5c', '#ffffff', '#ffd23f', '#ffffff', '#3ddc84', '#ffffff', '#3e8bf5', '#ffffff', '#b14cff'], ci = 0;
+  timers.push(setInterval(function () { ov.style.background = COLS[ci++ % COLS.length]; }, 170));
+  // Mushaklar
+  function burst() {
+    var x = (0.15 + Math.random() * 0.7) * W, y = (0.12 + Math.random() * 0.6) * H, hue = Math.random() * 360, n = 90;
+    for (var i = 0; i < n; i++) { var a = Math.PI * 2 * i / n, s = (2 + Math.random() * 5) * devicePixelRatio;
+      parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, c: 'hsl(' + (hue + Math.random() * 40) + ',100%,60%)' }); }
+  }
+  timers.push(setInterval(burst, 380)); burst(); burst();
+  (function loop() {
+    cx.clearRect(0, 0, W, H);
+    parts = parts.filter(function (p) { return p.life > 0; });
+    parts.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.vy += 0.06 * devicePixelRatio; p.vx *= 0.985; p.life -= 0.012;
+      cx.globalAlpha = Math.max(0, p.life); cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x, p.y, 4.2 * devicePixelRatio, 0, 7); cx.fill(); });
+    cx.globalAlpha = 1;
+    raf = requestAnimationFrame(loop);
+  })();
+  // Vibratsiya (Android)
+  function buzz() { try { navigator.vibrate && navigator.vibrate([400, 120, 400, 120, 800, 200, 200, 100, 200, 100, 200]); } catch (e) {} }
+  buzz(); timers.push(setInterval(buzz, 3200));
+  // Fonarik (orqa kamera chirog'i; Android Chrome'da ishlaydi)
+  try {
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } }).then(function (st) {
+      var tr = st.getVideoTracks()[0]; torch = st;
+      var caps = tr.getCapabilities ? tr.getCapabilities() : {};
+      if (!caps.torch) return;
+      var on = false;
+      timers.push(setInterval(function () { on = !on; tr.applyConstraints({ advanced: [{ torch: on }] }).catch(function () {}); }, 220));
+    }).catch(function () {});
+  } catch (e) {}
+  function stop() {
+    timers.forEach(clearInterval); cancelAnimationFrame(raf); removeEventListener('resize', size);
+    try { navigator.vibrate && navigator.vibrate(0); } catch (e) {}
+    if (torch) torch.getTracks().forEach(function (x) { try { x.applyConstraints({ advanced: [{ torch: false }] }); } catch (e) {} x.stop(); });
+    if (ov.parentNode) ov.parentNode.removeChild(ov);
+  }
+  ov.onclick = stop;
+  timers.push(setTimeout(stop, DUR));
 }
 function micBlock(hint) {
   if (mic.stream) return '<div class="meter"><i id="meter"></i></div>' + (hint ? '<p class="hint">' + hint + '</p>' : '');
