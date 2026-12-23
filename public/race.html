@@ -10,7 +10,7 @@
 <style>
   :root { --bg:#070b16; --text:#f4ecdb; --muted:#9aa3b8; --gold:#e2c98a; --gold-hi:#f7e6b4; --gold-lo:#9c7633; --bad:#f2786d; --ok:#5fd38a; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { margin:0; min-height:100%; color:var(--text); font:16px/1.4 -apple-system, system-ui, "Segoe UI", Arial, sans-serif;
+  html, body { margin:0; min-height:100%; overflow-x:hidden; color:var(--text); font:16px/1.4 -apple-system, system-ui, "Segoe UI", Arial, sans-serif;
                background:radial-gradient(120% 70% at 50% 0%, #17264a 0%, #0b1226 55%, var(--bg) 100%) fixed; }
   body { display:flex; flex-direction:column; min-height:100vh; }
   header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; padding-top:max(14px, env(safe-area-inset-top)); border-bottom:1px solid rgba(226,201,138,.15); }
@@ -33,6 +33,12 @@
   .btn:disabled { opacity:.6; }
   .err { color:var(--bad); text-align:center; margin-top:12px; min-height:20px; }
   .center { text-align:center; }
+  .pfly { position:relative; }
+  .pfly svg { position:relative; z-index:1; }
+  .gsmoke { position:absolute; right:79%; top:56%; height:22%; transform:translateY(-50%); border-radius:999px; width:0; transition:width .3s ease-out, opacity .3s; filter:blur(3px); }
+  .gflame { position:absolute; z-index:2; right:78.2%; top:56%; height:15%; transform:translateY(-50%); width:0; transition:width .12s ease-out;
+    background:linear-gradient(270deg, #fff 0%, #fff6c2 18%, #ffc23d 42%, #ff6a1a 70%, rgba(255,60,0,0) 100%); clip-path:polygon(0 50%, 100% 8%, 100% 92%); filter:drop-shadow(0 0 5px #ff9a2a); animation:gflick .09s steps(2) infinite; }
+  @keyframes gflick { 0% { opacity:1; transform:translateY(-50%) scaleY(1); } 100% { opacity:.85; transform:translateY(-50%) scaleY(.78); } }
   .plane { width:70%; max-width:300px; margin:0 auto 10px; display:block; filter:drop-shadow(0 10px 18px rgba(0,0,0,.5)); }
   .meter { height:22px; border-radius:12px; background:rgba(255,255,255,.08); overflow:hidden; margin:16px 0 6px; }
   .meter i { display:block; height:100%; width:0; background:linear-gradient(90deg, #3fbf6f, #f5c531 60%, #e5484d); transition:width .08s linear; }
@@ -131,6 +137,11 @@ function micRead() {
   var lvl = Math.max(0, Math.min(1, (db - mic.floor - 8) / 28));
   mic.level = lvl; mic.acc += lvl; mic.n++;
   var m = $('#meter'); if (m) m.style.width = (lvl * 100).toFixed(0) + '%';
+  // Samolyot ortidagi olov va rangli tutun — ovozga qarab uzayadi
+  mic.vis = (mic.vis || 0) * 0.7 + lvl * 0.3;
+  var fl = $('#gfl'), sm = $('#gsm');
+  if (fl) fl.style.width = (mic.vis > 0.05 ? 10 + mic.vis * 70 : 0) + '%';
+  if (sm) { sm.style.width = (20 + mic.vis * 110) + '%'; sm.style.opacity = 0.45 + mic.vis * 0.55; }
 }
 function takeLevel() { var v = mic.n ? mic.acc / mic.n : 0; mic.acc = 0; mic.n = 0; return v; }
 
@@ -217,7 +228,7 @@ function render() {
     return;
   }
   if (S.phase === 'race') {
-    m.innerHTML = '<div class="shout">QICHQIRING! 📣</div><div class="plane" style="width:50%">' + planeSvg(col) + '</div>' +
+    m.innerHTML = '<div class="shout">QICHQIRING! 📣</div><div class="plane pfly" style="width:50%"><i class="gsmoke" id="gsm" style="background:linear-gradient(90deg, rgba(0,0,0,0) 0%, ' + col + '55 35%, ' + col + 'cc 80%, ' + col + ' 100%)"></i><i class="gflame" id="gfl"></i>' + planeSvg(col) + '</div>' +
       '<div class="meter"><i id="meter"></i></div><div class="track"><i id="prog"></i></div>' +
       '<div class="big" id="pos"></div><p class="hint">Telefonni og‘zingizga yaqin tuting. Ekranni yopmang.</p>';
     update();
