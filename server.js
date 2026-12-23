@@ -17,11 +17,13 @@ const { createQuiz } = require('./quiz');
 const { createRace } = require('./race');
 const { launchWindows } = require('./launcher');
 
-const VERSION = '2026.12.23-15'; // har bir o'zgarishda oshiriladi
+const VERSION = '2026.12.23-16'; // har bir o'zgarishda oshiriladi
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const UPLOAD_DIR = path.join(ROOT, 'uploads');
+const PARTS_DIR = path.join(UPLOAD_DIR, '.parts'); // bo'laklab yuklash uchun vaqtinchalik joy
+try { fs.rmSync(PARTS_DIR, { recursive: true, force: true }); } catch {} // yarim qolgan eski yuklashlar
 const GUEST_DIR = path.join(UPLOAD_DIR, 'guests');
 const DATA_DIR = path.join(ROOT, 'data');
 const STATE_FILE = path.join(ROOT, 'state.json');
@@ -881,6 +883,29 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/upload' && M === 'POST') {
       return send(res, 200, await saveUpload(req, url, UPLOAD_DIR, '/uploads/'));
+    }
+    // Katta fayllar (telefondan video) bo'laklab yuklanadi: har bo'lak alohida so'rov —
+    // Cloudflare 100 MB chegarasi va sekin internetdagi uzilishlar halaqit bermaydi.
+    if (p === '/api/upload/part' && M === 'POST') {
+      const id = String(url.searchParams.get('up') || ''), i = parseInt(url.searchParams.get('i'), 10);
+      if (!/^[a-z0-9]{6,40}$/.test(id) || !(i >= 0 && i < 2000)) return send(res, 400, { error: 'Noto‘g‘ri so‘rov' });
+      const dir = path.join(PARTS_DIR, id); fs.mkdirSync(dir, { recursive: true });
+      const data = await readBody(req, 16 * 1024 * 1024);
+      fs.writeFileSync(path.join(dir, String(i)), data);
+      return send(res, 200, { ok: true, i, size: data.length });
+    }
+    if (p === '/api/upload/done' && M === 'POST') {
+      const id = String(url.searchParams.get('up') || ''), n = parseInt(url.searchParams.get('n'), 10);
+      if (!/^[a-z0-9]{6,40}$/.test(id) || !(n > 0 && n <= 2000)) return send(res, 400, { error: 'Noto‘g‘ri so‘rov' });
+      const { base, ext } = safeName(url.searchParams.get('name') || 'fayl');
+      if (![...IMAGE_EXT, ...VIDEO_EXT].includes(ext)) return send(res, 400, { error: 'Faqat rasm yoki video fayl yuklash mumkin' });
+      const dir = path.join(PARTS_DIR, id);
+      for (let k = 0; k < n; k++) if (!fs.existsSync(path.join(dir, String(k)))) return send(res, 400, { error: 'Fayl to‘liq yetib kelmadi, qayta yuklang' });
+      const name = `${base}_${newId()}${ext}`, out = path.join(UPLOAD_DIR, name);
+      let total = 0;
+      for (let k = 0; k < n; k++) { const b = fs.readFileSync(path.join(dir, String(k))); total += b.length; if (total > MAX_UPLOAD) { fs.rmSync(dir, { recursive: true, force: true }); try { fs.unlinkSync(out); } catch {} return send(res, 400, { error: 'Fayl juda katta (500 MB dan oshmasin)' }); } fs.appendFileSync(out, b); }
+      fs.rmSync(dir, { recursive: true, force: true });
+      return send(res, 200, { url: '/uploads/' + encodeURIComponent(name), type: VIDEO_EXT.includes(ext) ? 'video' : 'image' });
     }
 
     // ---- Mehmonlar suratlari ----

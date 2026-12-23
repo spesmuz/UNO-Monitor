@@ -829,8 +829,25 @@ async function normalizeImage(file, maxSide = 1920) {
 }
 async function uploadFile(file, endpoint = '/api/upload', quiet = false) {
   if (file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name)) file = await normalizeImage(file);
+  if (file.size > 20 * 1024 * 1024 && endpoint === '/api/upload') return uploadChunked(file, quiet);
   if (!quiet) toast(`Yuklanmoqda: ${file.name}…`);
   return api(endpoint + '?name=' + encodeURIComponent(file.name), { method: 'POST', body: file });
+}
+// Katta video: 8 MB bo'laklarga bo'lib yuklaymiz (internet uzilsa — o'sha bo'lak qayta yuboriladi), foizi ko'rinib turadi
+async function uploadChunked(file, quiet) {
+  if (file.size > 500 * 1024 * 1024) throw new Error(`Fayl juda katta (${Math.round(file.size / 1048576)} MB). 500 MB gacha bo‘lsin`);
+  const CH = 8 * 1024 * 1024, n = Math.ceil(file.size / CH);
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const mb = (file.size / 1048576).toFixed(0);
+  for (let i = 0; i < n; i++) {
+    const part = file.slice(i * CH, Math.min(file.size, (i + 1) * CH));
+    for (let t = 1; ; t++) {
+      try { await api(`/api/upload/part?up=${id}&i=${i}`, { method: 'POST', body: part }); break; }
+      catch (e) { if (t >= 4 || /kiring/.test(e.message)) throw new Error('Yuklash uzildi: ' + e.message + '. Qayta urinib ko‘ring'); await new Promise((r) => setTimeout(r, 1500 * t)); }
+    }
+    if (!quiet) toast(`Yuklanmoqda: ${Math.round((i + 1) / n * 100)}% (${mb} MB)`);
+  }
+  return api(`/api/upload/done?up=${id}&n=${n}&name=${encodeURIComponent(file.name)}`, { method: 'POST' });
 }
 // Bir nechta faylni bir vaqtda (3 tadan) yuklash, natija tartibi saqlanadi
 async function uploadMany(files, endpoint, onDone) {
@@ -1008,7 +1025,9 @@ $('#brandSave').onclick = () => save({ brand: { name: $('#brandName').value.trim
 $('#videoUpload').onclick = async () => {
   const [f] = await pickFile('video/mp4,video/*');
   if (!f) return;
+  const b = $('#videoUpload'); b.disabled = true;
   try { const up = await uploadFile(f); save({ video: { src: up.url } }, 'Rolik yuklandi'); } catch (e) { toast(e.message); }
+  finally { b.disabled = false; }
 };
 $('#videoRemove').onclick = () => save({ video: { src: '' } }, 'Rolik olib tashlandi');
 
