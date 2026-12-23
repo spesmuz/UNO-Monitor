@@ -628,7 +628,7 @@ if ('serviceWorker' in navigator && /ngrok/.test(location.hostname)) {
       <div class="stat"><div class="n" id="rcRound">–</div><div class="k">tur</div></div>
       <div class="stat"><div class="n" id="rcLeader">–</div><div class="k">oldinda</div></div></div></div>
     <div class="row"><span class="lbl" style="margin:0">Poyga davomiyligi</span>
-      <select id="rcSeconds"><option value="15">Qisqa (~15 s)</option><option value="25">O‘rtacha (~25 s)</option><option value="40">Uzun (~40 s)</option></select></div>
+      <select id="rcSeconds"><option value="25">Qisqa (~25 s)</option><option value="40" selected>O‘rtacha (~40 s)</option><option value="60">Uzun (~1 daqiqa)</option><option value="90">Juda uzun (~1,5 daqiqa)</option></select></div>
     <div class="row col" id="rcButtons"></div>
   </div>
 
@@ -1566,7 +1566,7 @@ function renderRaceCtl() {
   $('#rcRound').textContent = R.phase === 'idle' ? '–' : R.round === 2 ? 'Final' : '1';
   const best = R.phase === 'finish' ? (R.results[0] || null) : R.players.slice().sort((a, b) => b.progress - a.progress)[0];
   $('#rcLeader').textContent = best && (R.phase === 'finish' || best.progress > 0) ? best.name : '–';
-  if (document.activeElement !== $('#rcSeconds')) $('#rcSeconds').value = String([15, 25, 40].includes(R.seconds) ? R.seconds : 25);
+  if (document.activeElement !== $('#rcSeconds')) $('#rcSeconds').value = String([25, 40, 60, 90].includes(R.seconds) ? R.seconds : 40);
   const B = (label, action, cls, msg) => Object.assign(el('button', 'btn ' + (cls || '') + ' full'), { textContent: label, onclick: () => raceCmd(action, msg) });
   const btns = [];
   if (R.phase === 'idle') btns.push(B('✈ Poygani ochish (ekranda QR-kod)', 'open', 'gold', 'Ekranda Samolyot poygasi'));
