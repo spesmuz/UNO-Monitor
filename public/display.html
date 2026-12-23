@@ -128,7 +128,15 @@
   .rc-wisp { position:absolute; height:.35vh; border-radius:999px; background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.35), rgba(255,255,255,0)); animation:rcWisp linear infinite; display:none; z-index:0; }
   .rc.rc-flying .rc-wisp { display:block; }
   @keyframes rcWisp { from { transform:translateX(105vw); } to { transform:translateX(-30vw); } }
-  .rc-trail { position:absolute; right:78.5%; top:53%; height:7%; border-radius:999px; background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.85)); transition:width .2s linear; filter:blur(.15vh); }
+  .rc-smoke { position:absolute; right:79%; top:56%; height:22%; transform:translateY(-50%); border-radius:999px; width:0; transition:width .35s ease-out, opacity .35s; filter:blur(.35vh); pointer-events:none; }
+  .rc-flame { position:absolute; right:78.2%; top:56%; height:15%; transform:translateY(-50%); width:0; transition:width .15s ease-out; pointer-events:none;
+    background:linear-gradient(270deg, #fff 0%, #fff6c2 18%, #ffc23d 42%, #ff6a1a 70%, rgba(255,60,0,0) 100%); clip-path:polygon(0 50%, 100% 8%, 100% 92%); filter:drop-shadow(0 0 .6vh #ff9a2a); animation:rcFlick .09s steps(2) infinite; }
+  .rc-flame::after { content:''; position:absolute; inset:0; background:radial-gradient(circle at 8% 50%, #fff 0 2px, transparent 3px), radial-gradient(circle at 30% 30%, #ffd36b 0 2px, transparent 3px), radial-gradient(circle at 55% 70%, #ffb13d 0 2px, transparent 3px); }
+  @keyframes rcFlick { 0% { opacity:1; transform:translateY(-50%) scaleY(1); } 100% { opacity:.85; transform:translateY(-50%) scaleY(.78); } }
+  .rc-grid.thin .rc-gn { padding:0 .6vh 0 .4vh; background:rgba(6,24,58,.5); line-height:1; border-radius:.4vh; }
+  .rc-grid.thin .rc-gl { overflow:visible; }
+  .rc-grid.tiny .rc-gl { border-bottom:0 !important; }
+  .rc-grid.thin .rc-gl { border-bottom-color:rgba(255,255,255,.12) !important; }
   .rc-count { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:3; pointer-events:none;
               font:900 30vh/1 "Montserrat", Arial, sans-serif; color:#f7e6b4; text-shadow:0 0 8vh rgba(247,230,180,.55); background:rgba(4,8,20,.45); }
   .rc-count small { font:800 6vh "Montserrat", Arial, sans-serif; color:#fff; letter-spacing:.08em; margin-top:2vh; }
@@ -1099,22 +1107,35 @@ function planeSvg(color) {
       : '<text x="254" y="122" font-size="52" font-weight="900" font-family="Arial" fill="#e2c98a" text-anchor="middle">U</text>') +
     '</svg>';
 }
+// Dvigatel: olov (uzunligi ovozga qarab) + samolyot rangidagi tutun izi
+function addExhaust(pl, color, i) {
+  const sm = el('div', 'rc-smoke', { id: 'rcSm' + i });
+  sm.style.background = `linear-gradient(90deg, rgba(0,0,0,0) 0%, ${color}55 35%, ${color}cc 80%, ${color} 100%)`;
+  pl.prepend(sm, el('div', 'rc-flame', { id: 'rcFl' + i }));
+}
+function exhaust(i, p, phase) {
+  const on = phase === 'race' && !p.done, lv = on ? p.level : 0;
+  const sm = document.getElementById('rcSm' + i), fl = document.getElementById('rcFl' + i);
+  if (fl) fl.style.width = (lv > 0.05 ? 10 + lv * 70 : 0) + '%';          // olov: jim — yo'q, baland — samolyot yarmicha
+  if (sm) { sm.style.width = (on ? 25 + lv * 175 : 0) + '%'; sm.style.opacity = on ? 0.55 + lv * 0.45 : 0; } // tutun: ovozga qarab uzayadi
+}
 // 12 dan ortiq uchuvchi: har biriga o'z yo'lagi va o'z samolyoti. Yo'laklar soni = o'yinchilar soni;
 // sig'masa ustunlarga bo'linadi (25 tadan): 18 → 1 ustun, 50 → 2, 100 → 4, 150 → 6
 function raceGrid(n) {
-  const cols = Math.max(1, Math.ceil(n / 25));
-  const rows = Math.ceil(n / cols);
-  return { cols, rows, board: cols <= 2 };
+  // Doim bitta ustun: o'yinchilar qancha ko'p bo'lsa, yo'laklar shuncha ingichka
+  return { cols: 1, rows: Math.max(1, n), board: true };
 }
 function buildSwarm(root, R) {
   const n = R.players.length;
   const g = raceGrid(n);
   const grid = el('div', 'rc-grid' + (g.board ? '' : ' wide'), { id: 'rcSky' });
   grid.style.gridTemplateColumns = `repeat(${g.cols}, 1fr)`;
-  const laneH = 78 / g.rows;                                   // vh
-  const ph = Math.min(5.2, laneH * 0.86);                       // samolyot balandligi
-  const fs = Math.max(1.25, Math.min(2.4, laneH * 0.5));        // ism shrifti
-  const nameW = g.cols >= 3 ? 11 : g.cols === 2 ? 15.5 : 18;      // ism ustuni kengligi, vh
+  const laneH = 76 / g.rows;                                   // vh
+  const ph = Math.min(5.2, laneH * 1.15);                       // samolyot balandligi (qo'shni yo'lakka biroz chiqsa ham ko'rinsin)
+  const fs = Math.max(0.62, Math.min(2.4, laneH * 0.72));       // ism shrifti
+  const nameW = laneH < 1.6 ? 13 : 18;                          // ism ustuni kengligi, vh
+  if (laneH < 2) grid.classList.add('thin');
+  if (laneH < 1.2) grid.classList.add('tiny');
   for (let c = 0; c < g.cols; c++) {
     const col = el('div', 'rc-col');
     for (let r = 0; r < g.rows; r++) {
@@ -1129,7 +1150,7 @@ function buildSwarm(root, R) {
         const pl = el('div', 'rc-plane', { id: 'rcPl' + i });
         pl.style.width = (ph * 3.6) + 'vh'; pl.style.height = (ph * 3.6 / 4.2) + 'vh'; pl.style.marginTop = (-ph * 3.6 / 8.4) + 'vh';
         pl.style.setProperty('--bd', (-(i * 0.73) % 2.8).toFixed(2) + 's');
-        pl.innerHTML = planeSvg(p.color);
+        pl.innerHTML = planeSvg(p.color); addExhaust(pl, p.color, i);
         tr.append(pl);
         lane.append(nm, tr);
       }
@@ -1151,6 +1172,7 @@ function updateSwarm(R) {
     const max = pl.parentNode.clientWidth - pl.offsetWidth - 4;
     pl.style.transform = `translateX(${Math.max(0, max * p.progress / 100)}px)`;
     pl.style.setProperty('--pitch', (R.phase === 'race' && !p.done ? -p.level * 7 : 0) + 'deg');
+    exhaust(i, p, R.phase);
   });
   const b = document.getElementById('rcBoard');
   if (b) b.replaceChildren(...order.slice(0, 10).map(([p], k) => {
@@ -1267,9 +1289,8 @@ function renderRace() {
         if (S.brand.logo && i === 0) lanes.append(Object.assign(el('img', 'rc-goal', { src: S.brand.logo })));
         const pl = el('div', 'rc-plane', { id: 'rcPl' + i });
         pl.style.width = (planeH * 3.6) + 'vh'; pl.style.height = (planeH * 3.6 / 4.2) + 'vh'; pl.style.marginTop = (-planeH * 3.6 / 8.4) + 'vh';
-        const trail = el('div', 'rc-trail', { id: 'rcTr' + i }); trail.style.width = '0';
         pl.style.setProperty('--bd', (-(i * 0.73) % 2.8).toFixed(2) + 's');
-        pl.innerHTML = planeSvg(p.color); pl.prepend(trail);
+        pl.innerHTML = planeSvg(p.color); addExhaust(pl, p.color, i);
         tr.append(pl);
         lane.append(nm, tr);
         lanes.append(lane);
@@ -1312,7 +1333,7 @@ function renderRace() {
       const max = tr.clientWidth - pl.offsetWidth - 4;
       pl.style.transform = `translateX(${Math.max(0, max * p.progress / 100)}px)`;
       pl.style.setProperty('--pitch', (R.phase === 'race' && !p.done ? -p.level * 7 : 0) + 'deg');
-      const trail = document.getElementById('rcTr' + i); if (trail) trail.style.width = (R.phase === 'race' ? p.level * 22 : 0) + 'vh';
+      exhaust(i, p, R.phase);
       const pc = document.getElementById('rcPct' + i); if (pc) pc.textContent = Math.round(p.progress) + '%';
       if (!best || p.progress > best.progress) best = p;
     });
